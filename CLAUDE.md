@@ -161,7 +161,24 @@ pnpm typecheck
 pnpm test
 pnpm db:migrate
 pnpm db:studio
+pnpm deploy          # web + móvil
+pnpm deploy:web      # solo web (incluye migraciones)
+pnpm deploy:mobile   # solo Metro/túnel Expo
 ```
+
+Usa `corepack pnpm …` si `pnpm` no está en el PATH.
+
+## Git y despliegue
+
+- Repo: `https://github.com/lluc898/nomads`, rama `main`. Este directorio (`/home/lluc/apps/viajeroshub`) es a la vez el clon de trabajo y el servidor de producción.
+- **Al terminar cada tarea**, cuando typecheck, lint y tests estén en verde:
+  1. Haz commit con un mensaje claro en inglés, en imperativo (como el historial), y `git push origin main`.
+  2. Despliega lo afectado con `scripts/deploy.sh web|mobile|all`. Si el cambio toca `packages/shared` o `packages/api-client`, despliega ambos.
+  3. Verifica: la web responde HTTP 200 en `https://viajes.llucbosch.com` y `https://viajes.llucbosch.com/expo` redirige al túnel Expo activo (es la URL para Expo Go).
+  4. Actualiza `docs/implementaciones-sesion.md` con lo implementado y el estado del despliegue.
+- El despliegue usa `deploy/compose.yml` con secretos en `deploy/.env`. Nunca hagas commit de `deploy/.env` ni de sus copias de seguridad.
+- La web se publica a través de Nginx Proxy Manager (`viajeroshub-web:3000`). El servicio móvil (`mobile-dev`, perfil `mobile`) mantiene Metro y el túnel Expo con watchdog.
+- Expo Go no admite push remotas; para probarlas hace falta una development build.
 
 ## Definición de terminado
 
@@ -173,3 +190,4 @@ pnpm db:studio
 - Paridad funcional comprobada en web y app móvil cuando el módulo tenga interfaz en ambas plataformas.
 - Accesible en teclado y móvil.
 - Sin secretos ni datos sensibles en el código.
+- Cambios subidos a `main` y desplegados (web y/o Expo), con la verificación hecha.

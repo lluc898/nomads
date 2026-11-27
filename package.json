@@ -18,7 +18,10 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "deploy": "scripts/deploy.sh all",
+    "deploy:web": "scripts/deploy.sh web",
+    "deploy:mobile": "scripts/deploy.sh mobile"
   },
   "devDependencies": {
     "pnpm": "10.18.3",
