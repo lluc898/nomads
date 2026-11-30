@@ -60,3 +60,9 @@ Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funci
 - Se reconstruyeron y desplegaron `web` y `mobile-dev` con Docker Compose. La migración 0015 se aplicó junto al despliegue de salida/unión.
 - En la última comprobación, web, base de datos y Metro estaban saludables; la web respondía HTTP 200 y `/expo` redirigía al túnel Expo activo.
 - URL de Expo Go: <https://viajes.llucbosch.com/expo>.
+
+## Barra de navegación móvil como isla flotante (2026-11-30)
+
+- `apps/mobile/components/floating-tab-bar.tsx`: la barra se posiciona en absoluto sobre el contenido (sin franja reservada) y el `BlurView` se recorta dentro de una cápsula con `overflow: hidden`, eliminando el fondo blanco cuadrado. Pestaña activa en forma de píldora.
+- `apps/mobile/lib/tab-bar-inset.ts`: constantes de altura y `useTabBarInset()` para que los scrolls de las pestañas reserven espacio inferior; `ProfileEditor` solo lo aplica dentro de las pestañas.
+- Typecheck, lint y tests en verde. Desplegado `mobile-dev` (healthy). Verificado a través del proxy local: web HTTP 200 y `/expo` → 302 al túnel Expo. Desde el propio servidor el dominio público no respondía (timeout de conexión al 443).
