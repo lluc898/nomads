@@ -13,6 +13,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE=(docker compose -f "$ROOT/deploy/compose.yml" --env-file "$ROOT/deploy/.env")
 TARGET="${1:-all}"
 SITE="https://viajes.llucbosch.com"
+# Este servidor no alcanza su propia IP pública (sin NAT loopback), así que la
+# verificación pasa por el Nginx Proxy Manager local con el certificado real.
+CURL=(curl --resolve "viajes.llucbosch.com:443:127.0.0.1" -m 20)
 
 if [[ ! -f "$ROOT/deploy/.env" ]]; then
   echo "Falta deploy/.env (copia deploy/.env.example y rellénalo)." >&2
@@ -39,13 +42,13 @@ deploy_web() {
   "${COMPOSE[@]}" build migrate web
   "${COMPOSE[@]}" up -d web
   wait_healthy viajeroshub-web
-  curl -fsS -o /dev/null -w "Web: HTTP %{http_code}\n" "$SITE/"
+  "${CURL[@]}" -fsS -o /dev/null -w "Web: HTTP %{http_code}\n" "$SITE/"
 }
 
 deploy_mobile() {
   "${COMPOSE[@]}" --profile mobile up -d --build mobile-dev
   wait_healthy viajeroshub-mobile-dev
-  curl -sS -o /dev/null -w "Expo: HTTP %{http_code} -> %{redirect_url}\n" "$SITE/expo"
+  "${CURL[@]}" -sS -o /dev/null -w "Expo: HTTP %{http_code} -> %{redirect_url}\n" "$SITE/expo"
 }
 
 case "$TARGET" in

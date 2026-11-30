@@ -1,8 +1,10 @@
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  AccessibilityInfo,
+  Animated,
   Image,
   Platform,
   Pressable,
@@ -11,11 +13,6 @@ import {
   View,
   type LayoutChangeEvent,
 } from "react-native";
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  withSpring,
-} from "react-native-reanimated";
 
 import { useAuth } from "@/lib/auth-context";
 import { absoluteMediaUrl } from "@/lib/config";
@@ -36,11 +33,39 @@ const ACTIVE_WEIGHT = 1.45;
 const INACTIVE_WEIGHT = 0.75;
 const ROW_PADDING = 6;
 const PILL_HEIGHT = TAB_BAR_HEIGHT - ROW_PADDING * 2;
-/** Mismo muelle para pestañas e indicador: así avanzan sincronizados. */
+/**
+ * Usa la API Animated del núcleo de React Native: no depende de módulos
+ * nativos adicionales y funciona igual en Expo Go y en development builds.
+ */
 const SPRING = { damping: 20, stiffness: 220, mass: 0.9 } as const;
 
-function tabWidth(focused: boolean, unit: number) {
-  return (focused ? ACTIVE_WEIGHT : INACTIVE_WEIGHT) * unit;
+/** Posición animada de la pestaña activa (índice continuo). */
+function useAnimatedIndex(index: number) {
+  const [position] = useState(() => new Animated.Value(index));
+
+  useEffect(() => {
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduceMotion) => {
+        if (cancelled) return;
+        if (reduceMotion) {
+          position.stopAnimation();
+          position.setValue(index);
+          return;
+        }
+        Animated.spring(position, {
+          toValue: index,
+          ...SPRING,
+          useNativeDriver: false,
+        }).start();
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [index, position]);
+
+  return position;
 }
 
 export function FloatingTabBar({
@@ -60,14 +85,7 @@ export function FloatingTabBar({
     innerWidth / (ACTIVE_WEIGHT + INACTIVE_WEIGHT * Math.max(tabCount - 1, 0));
   const measured = unit > 0;
 
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX: withSpring(state.index * INACTIVE_WEIGHT * unit, SPRING),
-      },
-    ],
-    width: withSpring(ACTIVE_WEIGHT * unit, SPRING),
-  }));
+  const position = useAnimatedIndex(state.index);
 
   const onRowLayout = (event: LayoutChangeEvent) => {
     const width = event.nativeEvent.layout.width - ROW_PADDING * 2;
@@ -140,11 +158,19 @@ export function FloatingTabBar({
                     position: "absolute",
                     top: ROW_PADDING,
                     left: ROW_PADDING,
+                    width: ACTIVE_WEIGHT * unit,
                     height: PILL_HEIGHT,
                     borderRadius: PILL_HEIGHT / 2,
                     backgroundColor: "rgba(219, 234, 254, 0.95)",
+                    transform: [
+                      {
+                        translateX: Animated.multiply(
+                          position,
+                          INACTIVE_WEIGHT * unit,
+                        ),
+                      },
+                    ],
                   },
-                  indicatorStyle,
                 ]}
               />
             ) : null}
@@ -166,6 +192,8 @@ export function FloatingTabBar({
               return (
                 <TabButton
                   key={route.key}
+                  index={index}
+                  position={position}
                   focused={focused}
                   unit={unit}
                   accessibilityLabel={
@@ -192,7 +220,7 @@ export function FloatingTabBar({
                   )}
                   {focused ? (
                     <Animated.Text
-                      entering={FadeIn.duration(220).delay(60)}
+                      style={{ opacity: labelOpacity(position, index) }}
                       numberOfLines={1}
                       className="text-brand-700 max-w-20 text-xs font-extrabold"
                     >
@@ -219,7 +247,17 @@ export function FloatingTabBar({
   );
 }
 
+function labelOpacity(position: Animated.Value, index: number) {
+  return position.interpolate({
+    inputRange: [index - 0.6, index, index + 0.6],
+    outputRange: [0, 1, 0],
+    extrapolate: "clamp",
+  });
+}
+
 function TabButton({
+  index,
+  position,
   focused,
   unit,
   accessibilityLabel,
@@ -227,6 +265,8 @@ function TabButton({
   onLongPress,
   children,
 }: {
+  index: number;
+  position: Animated.Value;
   focused: boolean;
   unit: number;
   accessibilityLabel: string;
@@ -235,16 +275,24 @@ function TabButton({
   children: React.ReactNode;
 }) {
   const measured = unit > 0;
-  const widthStyle = useAnimatedStyle(() =>
-    measured ? { width: withSpring(tabWidth(focused, unit), SPRING) } : {},
-  );
+  // Misma posición animada que el indicador: ambos avanzan sincronizados.
+  const width = position.interpolate({
+    inputRange: [index - 1, index, index + 1],
+    outputRange: [
+      INACTIVE_WEIGHT * unit,
+      ACTIVE_WEIGHT * unit,
+      INACTIVE_WEIGHT * unit,
+    ],
+    extrapolate: "clamp",
+  });
 
   return (
     <Animated.View
       style={[
         { height: PILL_HEIGHT },
-        measured ? null : { flex: focused ? ACTIVE_WEIGHT : INACTIVE_WEIGHT },
-        widthStyle,
+        measured
+          ? { width }
+          : { flex: focused ? ACTIVE_WEIGHT : INACTIVE_WEIGHT },
       ]}
     >
       <Pressable

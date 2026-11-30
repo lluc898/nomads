@@ -9,7 +9,7 @@ export async function GET() {
   const tunnelUrl = await readFile(tunnelFile, "utf8").catch(() => "");
   const match = tunnelUrl
     .trim()
-    .match(/^https:\/\/([a-z0-9.-]+\.on\.expo\.app)$/);
+    .match(/^https:\/\/([a-z0-9.-]+\.(?:on\.expo\.app|boltexpo\.dev))$/);
   if (!match?.[1]) return unavailable();
 
   return new Response(null, {

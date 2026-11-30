@@ -13,7 +13,8 @@ if (!localResponse.ok) process.exit(1);
 
 const tunnelFile = process.env.EXPO_TUNNEL_FILE ?? "/tmp/expo-tunnel-url";
 const tunnelUrl = (await readFile(tunnelFile, "utf8")).trim();
-if (!/^https:\/\/[a-z0-9.-]+\.on\.expo\.app$/.test(tunnelUrl)) process.exit(1);
+if (!/^https:\/\/[a-z0-9.-]+\.(?:on\.expo\.app|boltexpo\.dev)$/.test(tunnelUrl))
+  process.exit(1);
 
 const tunnelResponse = await fetch(tunnelUrl, {
   headers,

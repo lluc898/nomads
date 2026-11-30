@@ -30,7 +30,8 @@ export function getSafeMobileReturnUrl(value: string | null) {
     }
     if (
       url.protocol === "https:" &&
-      (url.hostname === "on.expo.app" || url.hostname.endsWith(".on.expo.app"))
+      (url.hostname.endsWith(".on.expo.app") ||
+        url.hostname.endsWith(".boltexpo.dev"))
     ) {
       return url;
     }

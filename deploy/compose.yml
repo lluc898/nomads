@@ -98,6 +98,8 @@ services:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${EXPO_PACKAGER_HOST:-192.168.1.200}
       EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-https://viajes.llucbosch.com/api}
       EXPO_TUNNEL_FILE: /app/state/tunnel-url
+      # Subdominio fijo del túnel: la URL de Expo Go no cambia entre despliegues.
+      EXPO_TUNNEL_SUBDOMAIN: ${EXPO_TUNNEL_SUBDOMAIN:-}
     volumes:
       - expo-state:/app/state
     healthcheck:

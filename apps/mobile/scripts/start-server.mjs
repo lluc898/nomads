@@ -13,10 +13,26 @@ let stopping = false;
 
 await writeFile(tunnelFile, "");
 
+/*
+ * Con un subdominio fijo el túnel conserva la misma URL entre reinicios y
+ * despliegues, así Expo Go puede recargar el proyecto guardado en lugar de
+ * dejarlo en gris. Expo CLI solo respeta EXPO_TUNNEL_SUBDOMAIN en el túnel
+ * anónimo (modo webcontainer); el túnel de cuenta genera un host aleatorio.
+ */
+const tunnelSubdomain = process.env.EXPO_TUNNEL_SUBDOMAIN?.trim();
+const expoEnv = tunnelSubdomain
+  ? {
+      ...process.env,
+      EXPO_FORCE_WEBCONTAINER_ENV: "1",
+      EXPO_UNSTABLE_HEADLESS: "0",
+      EXPO_TUNNEL_SUBDOMAIN: tunnelSubdomain,
+    }
+  : process.env;
+
 const expo = spawn(
   "pnpm",
   ["exec", "expo", "start", "--go", "--tunnel", "--port", "8081"],
-  { env: process.env, stdio: ["inherit", "pipe", "pipe"] },
+  { env: expoEnv, stdio: ["inherit", "pipe", "pipe"] },
 );
 
 for (const stream of [expo.stdout, expo.stderr]) {
@@ -74,7 +90,9 @@ function inspectOutput(output) {
   outputBuffer = `${outputBuffer}${output}`.slice(-8_000);
   const cleanOutput = outputBuffer.replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, "");
   const matches = [
-    ...cleanOutput.matchAll(/https?:\/\/([a-z0-9.-]+\.on\.expo\.app)/gi),
+    ...cleanOutput.matchAll(
+      /https?:\/\/([a-z0-9.-]+\.(?:on\.expo\.app|boltexpo\.dev))/gi,
+    ),
   ];
   const hostname = matches.at(-1)?.[1];
   if (!hostname) return;
