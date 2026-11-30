@@ -18,8 +18,10 @@ import {
 } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
+import { useTabBarInset } from "@/lib/tab-bar-inset";
 
 export default function MessagesScreen() {
+  const tabBarInset = useTabBarInset();
   const router = useRouter();
   const { listTripConversations } = useAuth();
   const { locale, t } = useI18n();
@@ -70,6 +72,7 @@ export default function MessagesScreen() {
       ) : (
         <ScrollView
           contentContainerClassName="grow px-5 py-4"
+          contentContainerStyle={{ paddingBottom: tabBarInset }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

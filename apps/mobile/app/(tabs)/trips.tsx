@@ -12,8 +12,10 @@ import {
 } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
+import { useTabBarInset } from "@/lib/tab-bar-inset";
 
 export default function TripsScreen() {
+  const tabBarInset = useTabBarInset();
   const router = useRouter();
   const { listMyTrips } = useAuth();
   const { locale, t } = useI18n();
@@ -42,7 +44,10 @@ export default function TripsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
-      <ScrollView contentContainerClassName="px-5 pb-10 pt-3">
+      <ScrollView
+        contentContainerClassName="px-5 pb-10 pt-3"
+        contentContainerStyle={{ paddingBottom: tabBarInset }}
+      >
         <Text className="text-3xl font-extrabold tracking-tight text-slate-950">
           {t("myTrips")}
         </Text>

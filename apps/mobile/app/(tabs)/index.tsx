@@ -24,8 +24,10 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { absoluteMediaUrl } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
+import { useTabBarInset } from "@/lib/tab-bar-inset";
 
 export default function HomeScreen() {
+  const tabBarInset = useTabBarInset();
   const router = useRouter();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const { width } = useWindowDimensions();
@@ -63,6 +65,7 @@ export default function HomeScreen() {
       <ScrollView
         ref={scrollRef}
         contentContainerClassName="pb-8"
+        contentContainerStyle={{ paddingBottom: tabBarInset }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

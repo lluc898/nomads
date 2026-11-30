@@ -23,10 +23,12 @@ import { LocationPicker } from "@/components/location-picker";
 import { TravelDatePicker } from "@/components/travel-date-picker";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
+import { useTabBarInset } from "@/lib/tab-bar-inset";
 
 type EditableLink = TripLinkInput & { key: string };
 
 export default function CreateScreen() {
+  const tabBarInset = useTabBarInset();
   const { createTrip } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
@@ -121,6 +123,7 @@ export default function CreateScreen() {
         <ScrollView
           ref={scrollRef}
           contentContainerClassName="px-5 pb-12"
+          contentContainerStyle={{ paddingBottom: tabBarInset }}
           keyboardShouldPersistTaps="handled"
         >
           <Text className="pt-3 text-xs font-bold uppercase tracking-widest text-brand-600">

@@ -1,13 +1,20 @@
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { Image, Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { useAuth } from "@/lib/auth-context";
 import { absoluteMediaUrl } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { useNotifications } from "@/lib/notifications-context";
+import { TAB_BAR_HEIGHT, useTabBarBottomOffset } from "@/lib/tab-bar-inset";
 
 const icons = {
   index: "home",
@@ -23,7 +30,7 @@ export function FloatingTabBar({
   emitter,
   navigateToTab,
 }: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
+  const bottomOffset = useTabBarBottomOffset();
   const { profile } = useAuth();
   const { t } = useI18n();
   const { unreadCount } = useNotifications();
@@ -33,35 +40,57 @@ export function FloatingTabBar({
     <View
       pointerEvents="box-none"
       style={{
-        paddingHorizontal: 16,
-        paddingTop: 8,
-        paddingBottom: Math.max(insets.bottom, 8),
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: bottomOffset,
+        alignItems: "center",
+        paddingHorizontal: 20,
         backgroundColor: "transparent",
       }}
     >
+      {/* Capa de sombra: sin overflow para que iOS pueda dibujarla. */}
       <View
         style={{
-          borderRadius: 28,
+          width: "100%",
+          maxWidth: 440,
+          height: TAB_BAR_HEIGHT,
+          borderRadius: TAB_BAR_HEIGHT / 2,
+          backgroundColor:
+            Platform.OS === "android" ? "#FFFFFF" : "transparent",
           shadowColor: "#0F172A",
-          shadowOpacity: 0.22,
-          shadowRadius: 22,
-          shadowOffset: { width: 0, height: 10 },
-          elevation: 12,
-          backgroundColor: "rgba(255, 255, 255, 0.12)",
+          shadowOpacity: 0.18,
+          shadowRadius: 20,
+          shadowOffset: { width: 0, height: 8 },
+          elevation: 10,
         }}
       >
-        <BlurView
-          intensity={82}
-          tint="systemChromeMaterialLight"
-          blurMethod="dimezisBlurViewSdk31Plus"
-          className="overflow-hidden rounded-[28px]"
+        {/* Cápsula recortada: el blur hereda las esquinas redondeadas. */}
+        <View
+          style={{
+            flex: 1,
+            borderRadius: TAB_BAR_HEIGHT / 2,
+            overflow: "hidden",
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: "rgba(15, 23, 42, 0.08)",
+          }}
         >
+          <BlurView
+            intensity={80}
+            tint="systemChromeMaterialLight"
+            blurMethod="dimezisBlurViewSdk31Plus"
+            style={[
+              StyleSheet.absoluteFill,
+              { borderRadius: TAB_BAR_HEIGHT / 2, overflow: "hidden" },
+            ]}
+          />
           <View
-            className="flex-row items-center rounded-[28px] border p-1.5"
             style={{
-              minHeight: 58,
-              backgroundColor: "rgba(255, 255, 255, 0.3)",
-              borderColor: "rgba(255, 255, 255, 0.72)",
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              padding: 6,
+              backgroundColor: "rgba(255, 255, 255, 0.72)",
             }}
           >
             {state.routes.map((route, index) => {
@@ -93,11 +122,13 @@ export function FloatingTabBar({
                   onLongPress={() =>
                     emitter.emit({ type: "tabLongPress", target: route.key })
                   }
-                  className="relative min-h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-2xl px-2"
+                  className="relative min-w-11 flex-row items-center justify-center gap-1.5 px-2"
                   style={{
+                    height: TAB_BAR_HEIGHT - 12,
+                    borderRadius: (TAB_BAR_HEIGHT - 12) / 2,
                     flex: focused ? 1.45 : 0.75,
                     backgroundColor: focused
-                      ? "rgba(239, 246, 255, 0.82)"
+                      ? "rgba(219, 234, 254, 0.9)"
                       : "transparent",
                   }}
                 >
@@ -124,7 +155,7 @@ export function FloatingTabBar({
                   {badge ? (
                     <View
                       accessible={false}
-                      className="absolute -right-1 -top-1 min-w-5 items-center rounded-full border border-white/80 bg-red-600 px-1"
+                      className="absolute right-1 top-0.5 min-w-5 items-center rounded-full border border-white/80 bg-red-600 px-1"
                     >
                       <Text className="text-[10px] font-bold leading-5 text-white">
                         {badge > 99 ? "99+" : badge}
@@ -135,7 +166,7 @@ export function FloatingTabBar({
               );
             })}
           </View>
-        </BlurView>
+        </View>
       </View>
     </View>
   );

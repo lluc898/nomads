@@ -19,11 +19,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/lib/auth-context";
 import { absoluteMediaUrl, API_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
+import { useTabBarInset } from "@/lib/tab-bar-inset";
 import { LanguageSelector } from "@/components/language-selector";
 
 type Availability = "idle" | "checking" | "available" | "taken" | "invalid";
 
 export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
+  const tabBarInset = useTabBarInset();
   const { t } = useI18n();
   const { profile, saveProfile, signOut } = useAuth();
   const [username, setUsername] = useState(profile?.username ?? "");
@@ -158,6 +160,9 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       >
         <ScrollView
           contentContainerClassName="px-5 pb-12"
+          contentContainerStyle={
+            tabBarInset ? { paddingBottom: tabBarInset } : undefined
+          }
           keyboardShouldPersistTaps="handled"
         >
           <View className="pb-5 pt-3">
