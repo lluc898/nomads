@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
+import { useState } from "react";
 import {
   Image,
   Platform,
@@ -8,7 +9,13 @@ import {
   StyleSheet,
   Text,
   View,
+  type LayoutChangeEvent,
 } from "react-native";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
 
 import { useAuth } from "@/lib/auth-context";
 import { absoluteMediaUrl } from "@/lib/config";
@@ -24,6 +31,18 @@ const icons = {
   profile: "user",
 } as const;
 
+/** Peso relativo de la pestaña activa frente a las inactivas. */
+const ACTIVE_WEIGHT = 1.45;
+const INACTIVE_WEIGHT = 0.75;
+const ROW_PADDING = 6;
+const PILL_HEIGHT = TAB_BAR_HEIGHT - ROW_PADDING * 2;
+/** Mismo muelle para pestañas e indicador: así avanzan sincronizados. */
+const SPRING = { damping: 20, stiffness: 220, mass: 0.9 } as const;
+
+function tabWidth(focused: boolean, unit: number) {
+  return (focused ? ACTIVE_WEIGHT : INACTIVE_WEIGHT) * unit;
+}
+
 export function FloatingTabBar({
   state,
   descriptors,
@@ -35,6 +54,25 @@ export function FloatingTabBar({
   const { t } = useI18n();
   const { unreadCount } = useNotifications();
   const avatar = absoluteMediaUrl(profile?.image ?? null);
+  const [innerWidth, setInnerWidth] = useState(0);
+  const tabCount = state.routes.length;
+  const unit =
+    innerWidth / (ACTIVE_WEIGHT + INACTIVE_WEIGHT * Math.max(tabCount - 1, 0));
+  const measured = unit > 0;
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX: withSpring(state.index * INACTIVE_WEIGHT * unit, SPRING),
+      },
+    ],
+    width: withSpring(ACTIVE_WEIGHT * unit, SPRING),
+  }));
+
+  const onRowLayout = (event: LayoutChangeEvent) => {
+    const width = event.nativeEvent.layout.width - ROW_PADDING * 2;
+    if (Math.abs(width - innerWidth) > 0.5) setInnerWidth(width);
+  };
 
   return (
     <View
@@ -85,14 +123,31 @@ export function FloatingTabBar({
             ]}
           />
           <View
+            onLayout={onRowLayout}
             style={{
               flex: 1,
               flexDirection: "row",
               alignItems: "center",
-              padding: 6,
+              padding: ROW_PADDING,
               backgroundColor: "rgba(255, 255, 255, 0.72)",
             }}
           >
+            {measured ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  {
+                    position: "absolute",
+                    top: ROW_PADDING,
+                    left: ROW_PADDING,
+                    height: PILL_HEIGHT,
+                    borderRadius: PILL_HEIGHT / 2,
+                    backgroundColor: "rgba(219, 234, 254, 0.95)",
+                  },
+                  indicatorStyle,
+                ]}
+              />
+            ) : null}
             {state.routes.map((route, index) => {
               const focused = state.index === index;
               const descriptor = descriptors[route.key];
@@ -109,28 +164,19 @@ export function FloatingTabBar({
               };
 
               return (
-                <Pressable
+                <TabButton
                   key={route.key}
-                  accessibilityRole="tab"
+                  focused={focused}
+                  unit={unit}
                   accessibilityLabel={
                     badge
                       ? `${label}, ${t("unreadCount", { count: badge })}`
                       : label
                   }
-                  accessibilityState={{ selected: focused }}
                   onPress={onPress}
                   onLongPress={() =>
                     emitter.emit({ type: "tabLongPress", target: route.key })
                   }
-                  className="relative min-w-11 flex-row items-center justify-center gap-1.5 px-2"
-                  style={{
-                    height: TAB_BAR_HEIGHT - 12,
-                    borderRadius: (TAB_BAR_HEIGHT - 12) / 2,
-                    flex: focused ? 1.45 : 0.75,
-                    backgroundColor: focused
-                      ? "rgba(219, 234, 254, 0.9)"
-                      : "transparent",
-                  }}
                 >
                   {route.name === "profile" && avatar ? (
                     <Image
@@ -145,12 +191,13 @@ export function FloatingTabBar({
                     />
                   )}
                   {focused ? (
-                    <Text
+                    <Animated.Text
+                      entering={FadeIn.duration(220).delay(60)}
                       numberOfLines={1}
                       className="text-brand-700 max-w-20 text-xs font-extrabold"
                     >
                       {label}
-                    </Text>
+                    </Animated.Text>
                   ) : null}
                   {badge ? (
                     <View
@@ -162,12 +209,55 @@ export function FloatingTabBar({
                       </Text>
                     </View>
                   ) : null}
-                </Pressable>
+                </TabButton>
               );
             })}
           </View>
         </View>
       </View>
     </View>
+  );
+}
+
+function TabButton({
+  focused,
+  unit,
+  accessibilityLabel,
+  onPress,
+  onLongPress,
+  children,
+}: {
+  focused: boolean;
+  unit: number;
+  accessibilityLabel: string;
+  onPress: () => void;
+  onLongPress: () => void;
+  children: React.ReactNode;
+}) {
+  const measured = unit > 0;
+  const widthStyle = useAnimatedStyle(() =>
+    measured ? { width: withSpring(tabWidth(focused, unit), SPRING) } : {},
+  );
+
+  return (
+    <Animated.View
+      style={[
+        { height: PILL_HEIGHT },
+        measured ? null : { flex: focused ? ACTIVE_WEIGHT : INACTIVE_WEIGHT },
+        widthStyle,
+      ]}
+    >
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ selected: focused }}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        className="relative flex-1 flex-row items-center justify-center gap-1.5 overflow-visible px-2"
+        style={{ borderRadius: PILL_HEIGHT / 2 }}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
   );
 }
