@@ -264,6 +264,10 @@ const es = {
   today: "Hoy",
   yesterday: "Ayer",
   manageParticipation: "Gestionar participación",
+  destinationPlaceholder: "Elige destino o «Cualquier lugar»",
+  searchMissingOrigin: "Elige desde dónde sales.",
+  searchMissingDestination: "Elige un destino o «Cualquier lugar».",
+  searchMissingDates: "Elige las fechas o un mes.",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -490,6 +494,10 @@ const en: Messages = {
   today: "Today",
   yesterday: "Yesterday",
   manageParticipation: "Manage participation",
+  destinationPlaceholder: "Choose a destination or “Anywhere”",
+  searchMissingOrigin: "Choose where you are leaving from.",
+  searchMissingDestination: "Choose a destination or “Anywhere”.",
+  searchMissingDates: "Choose your dates or a month.",
 };
 
 const ca: Messages = {
@@ -685,6 +693,10 @@ const ca: Messages = {
   today: "Avui",
   yesterday: "Ahir",
   manageParticipation: "Gestiona la participació",
+  destinationPlaceholder: "Tria destinació o «Qualsevol lloc»",
+  searchMissingOrigin: "Tria des d’on surts.",
+  searchMissingDestination: "Tria una destinació o «Qualsevol lloc».",
+  searchMissingDates: "Tria les dates o un mes.",
 };
 const fr: Messages = {
   ...en,
@@ -877,6 +889,10 @@ const fr: Messages = {
   today: "Aujourd’hui",
   yesterday: "Hier",
   manageParticipation: "Gérer la participation",
+  destinationPlaceholder: "Choisissez une destination ou « Partout »",
+  searchMissingOrigin: "Choisissez votre lieu de départ.",
+  searchMissingDestination: "Choisissez une destination ou « Partout ».",
+  searchMissingDates: "Choisissez vos dates ou un mois.",
 };
 const de: Messages = {
   ...en,
@@ -1068,6 +1084,10 @@ const de: Messages = {
   today: "Heute",
   yesterday: "Gestern",
   manageParticipation: "Teilnahme verwalten",
+  destinationPlaceholder: "Ziel wählen oder „Überall“",
+  searchMissingOrigin: "Wähle deinen Abflugort.",
+  searchMissingDestination: "Wähle ein Ziel oder „Überall“.",
+  searchMissingDates: "Wähle deine Reisedaten oder einen Monat.",
 };
 const it: Messages = {
   ...en,
@@ -1260,6 +1280,10 @@ const it: Messages = {
   today: "Oggi",
   yesterday: "Ieri",
   manageParticipation: "Gestisci la partecipazione",
+  destinationPlaceholder: "Scegli una destinazione o «Ovunque»",
+  searchMissingOrigin: "Scegli da dove parti.",
+  searchMissingDestination: "Scegli una destinazione o «Ovunque».",
+  searchMissingDates: "Scegli le date o un mese.",
 };
 const pt: Messages = {
   ...en,
@@ -1452,6 +1476,10 @@ const pt: Messages = {
   today: "Hoje",
   yesterday: "Ontem",
   manageParticipation: "Gerir participação",
+  destinationPlaceholder: "Escolha o destino ou «Qualquer lugar»",
+  searchMissingOrigin: "Escolha de onde parte.",
+  searchMissingDestination: "Escolha um destino ou «Qualquer lugar».",
+  searchMissingDates: "Escolha as datas ou um mês.",
 };
 const nl: Messages = {
   ...en,
@@ -1644,6 +1672,10 @@ const nl: Messages = {
   today: "Vandaag",
   yesterday: "Gisteren",
   manageParticipation: "Deelname beheren",
+  destinationPlaceholder: "Kies een bestemming of ‘Overal’",
+  searchMissingOrigin: "Kies waar je vertrekt.",
+  searchMissingDestination: "Kies een bestemming of ‘Overal’.",
+  searchMissingDates: "Kies je data of een maand.",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

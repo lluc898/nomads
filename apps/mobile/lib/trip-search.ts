@@ -21,15 +21,23 @@ export function serializeTripSearch(search: TripSearchSelection) {
   };
 }
 
-export function parseTripSearch(params: RouteParams): TripSearchSelection | null {
-  const parsedOrigin = travelLocationSchema.safeParse(parseJsonParam(params.origin));
+export function parseTripSearch(
+  params: RouteParams,
+): TripSearchSelection | null {
+  const parsedOrigin = travelLocationSchema.safeParse(
+    parseJsonParam(params.origin),
+  );
   const parsedDestination = travelLocationSchema.safeParse(
     parseJsonParam(params.destination),
   );
   const parsedDates = tripDateSelectionSchema.safeParse(
     parseJsonParam(params.dates),
   );
-  if (!parsedOrigin.success || !parsedDestination.success || !parsedDates.success)
+  if (
+    !parsedOrigin.success ||
+    !parsedDestination.success ||
+    !parsedDates.success
+  )
     return null;
   return {
     origin: parsedOrigin.data,
@@ -45,4 +53,19 @@ function parseJsonParam(value: string | string[] | undefined) {
   } catch {
     return null;
   }
+}
+
+export type TripSearchField = "origin" | "destination" | "dates";
+
+/** Fields still missing before a search can run, in on-screen order. */
+export function missingTripSearchFields(selection: {
+  origin: TravelLocation | null;
+  destination: TravelLocation | null;
+  dates: TripDateSelection | null;
+}): TripSearchField[] {
+  const missing: TripSearchField[] = [];
+  if (!selection.origin) missing.push("origin");
+  if (!selection.destination) missing.push("destination");
+  if (!selection.dates) missing.push("dates");
+  return missing;
 }

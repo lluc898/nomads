@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import type { TripDateSelection } from "@viajeroshub/shared";
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/lib/i18n-context";
@@ -30,18 +30,25 @@ function shortDate(value: string, locale: string) {
   }).format(new Date(year, month - 1, day));
 }
 
+export type TravelDatePickerHandle = { open: () => void };
+
 export function TravelDatePicker({
   onChange,
   exactOnly = false,
   initialValue = null,
+  invalid = false,
+  ref,
 }: {
   onChange: (selection: TripDateSelection | null) => void;
   exactOnly?: boolean;
   initialValue?: TripDateSelection | null;
+  invalid?: boolean;
+  ref?: Ref<TravelDatePickerHandle>;
 }) {
   const { locale, t } = useI18n();
   const today = new Date();
   const [expanded, setExpanded] = useState(false);
+  useImperativeHandle(ref, () => ({ open: () => setExpanded(true) }), []);
   const [mode, setMode] = useState<DateMode>(initialValue?.dateMode ?? "exact");
   const [visibleMonth, setVisibleMonth] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1),
@@ -135,7 +142,7 @@ export function TravelDatePicker({
         accessibilityLabel={`${t("when")}: ${label}`}
         accessibilityState={{ expanded }}
         onPress={() => setExpanded((current) => !current)}
-        className="min-h-14 flex-row items-center rounded-xl border border-slate-300 bg-white px-4 active:bg-slate-50"
+        className={`min-h-14 flex-row items-center rounded-xl border bg-white px-4 active:bg-slate-50 ${invalid ? "border-red-600" : "border-slate-300"}`}
       >
         <Feather
           aria-hidden

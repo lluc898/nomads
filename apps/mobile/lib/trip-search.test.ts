@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseTripSearch, serializeTripSearch } from "./trip-search";
+import {
+  missingTripSearchFields,
+  parseTripSearch,
+  serializeTripSearch,
+} from "./trip-search";
 
 const search = {
   origin: {
@@ -32,5 +36,24 @@ describe("trip search route params", () => {
 
   it("rejects incomplete or malformed route params", () => {
     expect(parseTripSearch({ origin: "not-json" })).toBeNull();
+  });
+});
+
+describe("missingTripSearchFields", () => {
+  it("lists every empty field in on-screen order", () => {
+    expect(
+      missingTripSearchFields({ origin: null, destination: null, dates: null }),
+    ).toEqual(["origin", "destination", "dates"]);
+  });
+
+  it("returns only what is still pending", () => {
+    expect(
+      missingTripSearchFields({
+        origin: search.origin,
+        destination: null,
+        dates: search.dates,
+      }),
+    ).toEqual(["destination"]);
+    expect(missingTripSearchFields(search)).toEqual([]);
   });
 });

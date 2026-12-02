@@ -1,11 +1,12 @@
 import { Feather } from "@expo/vector-icons";
 import type { TravelLocation } from "@viajeroshub/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 
@@ -22,6 +23,8 @@ type LocationPickerProps = {
   includeAnywhere?: boolean;
   value: TravelLocation | null;
   onChange: (location: TravelLocation | null) => void;
+  inputRef?: Ref<TextInputInstance>;
+  invalid?: boolean;
 };
 
 export function LocationPicker({
@@ -30,6 +33,8 @@ export function LocationPicker({
   includeAnywhere = false,
   value,
   onChange,
+  inputRef,
+  invalid = false,
 }: LocationPickerProps) {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
@@ -91,7 +96,9 @@ export function LocationPicker({
   return (
     <View>
       <Text className="text-sm font-bold text-slate-800">{label}</Text>
-      <View className="mt-2 flex-row items-center rounded-xl border border-slate-300 bg-white px-4">
+      <View
+        className={`mt-2 flex-row items-center rounded-xl border bg-white px-4 ${invalid ? "border-red-600" : "border-slate-300"}`}
+      >
         <Feather
           aria-hidden
           name="search"
@@ -100,6 +107,8 @@ export function LocationPicker({
           style={{ marginRight: 8 }}
         />
         <TextInput
+          ref={inputRef}
+          accessibilityLabel={label}
           value={query}
           onFocus={() => {
             setFocused(true);
