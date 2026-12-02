@@ -130,10 +130,8 @@ const es = {
     "Puedes ser la primera persona en publicar este viaje. Cuando haya planes compatibles aparecerán aquí.",
   public: "Público",
   private: "Privado",
-  availablePlaces: "plazas disponibles",
   unlimited: "Sin límite",
   guidePrice: "Precio orientativo",
-  priceFrom: "Desde {price} €",
   undefinedPrice: "Por definir",
   viewTrip: "Ver viaje",
   createTrip: "Crear un viaje",
@@ -257,6 +255,12 @@ const es = {
   muteChatNotifications: "Silenciar avisos del chat",
   unmuteChatNotifications: "Activar avisos del chat",
   usernameFixedLabel: "Nombre de usuario, {username}, no se puede cambiar",
+  priceFrom: "Desde {price}",
+  placesAvailableOne: "{count} plaza disponible",
+  placesAvailableOther: "{count} plazas disponibles",
+  participantsCountOne: "{count} integrante",
+  participantsCountOther: "{count} integrantes",
+  places: "Plazas",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -352,10 +356,8 @@ const en: Messages = {
     "You can be the first to publish this trip. Matching plans will appear here.",
   public: "Public",
   private: "Private",
-  availablePlaces: "places available",
   unlimited: "Unlimited",
   guidePrice: "Guide price",
-  priceFrom: "From €{price}",
   undefinedPrice: "To be decided",
   viewTrip: "View trip",
   createTrip: "Create a trip",
@@ -476,6 +478,12 @@ const en: Messages = {
   muteChatNotifications: "Mute chat notifications",
   unmuteChatNotifications: "Enable chat notifications",
   usernameFixedLabel: "Username, {username}, cannot be changed",
+  priceFrom: "From {price}",
+  placesAvailableOne: "{count} place available",
+  placesAvailableOther: "{count} places available",
+  participantsCountOne: "{count} member",
+  participantsCountOther: "{count} members",
+  places: "Places",
 };
 
 const ca: Messages = {
@@ -555,7 +563,6 @@ const ca: Messages = {
   noTripsRoute: "No hi ha viatges publicats per a aquesta ruta",
   public: "Públic",
   private: "Privat",
-  availablePlaces: "places disponibles",
   guidePrice: "Preu orientatiu",
   undefinedPrice: "Per definir",
   viewTrip: "Veure viatge",
@@ -663,6 +670,12 @@ const ca: Messages = {
   muteChatNotifications: "Silencia els avisos del xat",
   unmuteChatNotifications: "Activa els avisos del xat",
   usernameFixedLabel: "Nom d'usuari, {username}, no es pot canviar",
+  priceFrom: "Des de {price}",
+  placesAvailableOne: "{count} plaça disponible",
+  placesAvailableOther: "{count} places disponibles",
+  participantsCountOne: "{count} integrant",
+  participantsCountOther: "{count} integrants",
+  places: "Places",
 };
 const fr: Messages = {
   ...en,
@@ -741,7 +754,6 @@ const fr: Messages = {
   noTripsRoute: "Aucun voyage publié pour cet itinéraire",
   public: "Public",
   private: "Privé",
-  availablePlaces: "places disponibles",
   guidePrice: "Prix indicatif",
   undefinedPrice: "À définir",
   viewTrip: "Voir le voyage",
@@ -847,6 +859,12 @@ const fr: Messages = {
   muteChatNotifications: "Désactiver les notifications du chat",
   unmuteChatNotifications: "Activer les notifications du chat",
   usernameFixedLabel: "Nom d'utilisateur, {username}, non modifiable",
+  priceFrom: "À partir de {price}",
+  placesAvailableOne: "{count} place disponible",
+  placesAvailableOther: "{count} places disponibles",
+  participantsCountOne: "{count} membre",
+  participantsCountOther: "{count} membres",
+  places: "Places",
 };
 const de: Messages = {
   ...en,
@@ -924,7 +942,6 @@ const de: Messages = {
   noTripsRoute: "Für diese Route wurden noch keine Reisen veröffentlicht",
   public: "Öffentlich",
   private: "Privat",
-  availablePlaces: "Plätze verfügbar",
   guidePrice: "Richtpreis",
   undefinedPrice: "Noch offen",
   viewTrip: "Reise ansehen",
@@ -1030,6 +1047,12 @@ const de: Messages = {
   muteChatNotifications: "Chat-Benachrichtigungen stummschalten",
   unmuteChatNotifications: "Chat-Benachrichtigungen aktivieren",
   usernameFixedLabel: "Benutzername, {username}, kann nicht geändert werden",
+  priceFrom: "Ab {price}",
+  placesAvailableOne: "{count} Platz verfügbar",
+  placesAvailableOther: "{count} Plätze verfügbar",
+  participantsCountOne: "{count} Mitglied",
+  participantsCountOther: "{count} Mitglieder",
+  places: "Plätze",
 };
 const it: Messages = {
   ...en,
@@ -1108,7 +1131,6 @@ const it: Messages = {
   noTripsRoute: "Nessun viaggio pubblicato per questa rotta",
   public: "Pubblico",
   private: "Privato",
-  availablePlaces: "posti disponibili",
   guidePrice: "Prezzo indicativo",
   undefinedPrice: "Da definire",
   viewTrip: "Vedi viaggio",
@@ -1214,6 +1236,12 @@ const it: Messages = {
   muteChatNotifications: "Disattiva le notifiche della chat",
   unmuteChatNotifications: "Attiva le notifiche della chat",
   usernameFixedLabel: "Nome utente, {username}, non modificabile",
+  priceFrom: "Da {price}",
+  placesAvailableOne: "{count} posto disponibile",
+  placesAvailableOther: "{count} posti disponibili",
+  participantsCountOne: "{count} partecipante",
+  participantsCountOther: "{count} partecipanti",
+  places: "Posti",
 };
 const pt: Messages = {
   ...en,
@@ -1292,7 +1320,6 @@ const pt: Messages = {
   noTripsRoute: "Não há viagens publicadas para esta rota",
   public: "Público",
   private: "Privado",
-  availablePlaces: "lugares disponíveis",
   guidePrice: "Preço indicativo",
   undefinedPrice: "Por definir",
   viewTrip: "Ver viagem",
@@ -1398,6 +1425,12 @@ const pt: Messages = {
   muteChatNotifications: "Silenciar notificações do chat",
   unmuteChatNotifications: "Ativar notificações do chat",
   usernameFixedLabel: "Nome de utilizador, {username}, não pode ser alterado",
+  priceFrom: "A partir de {price}",
+  placesAvailableOne: "{count} lugar disponível",
+  placesAvailableOther: "{count} lugares disponíveis",
+  participantsCountOne: "{count} participante",
+  participantsCountOther: "{count} participantes",
+  places: "Lugares",
 };
 const nl: Messages = {
   ...en,
@@ -1476,7 +1509,6 @@ const nl: Messages = {
   noTripsRoute: "Er zijn geen reizen voor deze route gepubliceerd",
   public: "Openbaar",
   private: "Privé",
-  availablePlaces: "plaatsen beschikbaar",
   guidePrice: "Richtprijs",
   undefinedPrice: "Nog te bepalen",
   viewTrip: "Reis bekijken",
@@ -1582,6 +1614,12 @@ const nl: Messages = {
   muteChatNotifications: "Chatmeldingen dempen",
   unmuteChatNotifications: "Chatmeldingen inschakelen",
   usernameFixedLabel: "Gebruikersnaam, {username}, kan niet worden gewijzigd",
+  priceFrom: "Vanaf {price}",
+  placesAvailableOne: "{count} plaats beschikbaar",
+  placesAvailableOther: "{count} plaatsen beschikbaar",
+  participantsCountOne: "{count} deelnemer",
+  participantsCountOther: "{count} deelnemers",
+  places: "Plaatsen",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

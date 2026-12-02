@@ -1,4 +1,6 @@
 import {
+  formatPlaces,
+  formatPrice,
   translate,
   type SupportedLocale,
   type TripCard as TripCardData,
@@ -100,7 +102,9 @@ export function TripCard({
           </p>
           <p className="flex items-center gap-2">
             <UsersIcon className="size-4 text-slate-400" />
-            {trip.availablePlaces ?? t("unlimited")} {t("availablePlaces")}
+            {trip.availablePlaces === null
+              ? t("unlimited")
+              : formatPlaces(trip.availablePlaces, locale)}
           </p>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -118,7 +122,9 @@ export function TripCard({
             <span className="text-xs text-slate-500">{t("guidePrice")}</span>
             <p className="text-lg font-extrabold text-slate-950">
               {trip.priceFrom
-                ? t("priceFrom", { price: trip.priceFrom })
+                ? t("priceFrom", {
+                    price: formatPrice(trip.priceFrom, trip.currency, locale),
+                  })
                 : t("undefinedPrice")}
             </p>
           </div>

@@ -1,8 +1,10 @@
 import { Feather } from "@expo/vector-icons";
-import type {
-  TravelLocation,
-  TripDateSelection,
-  TripLinkInput,
+import {
+  formatDateRange,
+  formatPrice,
+  type TravelLocation,
+  type TripDateSelection,
+  type TripLinkInput,
 } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useRef, useState } from "react";
@@ -30,7 +32,7 @@ type EditableLink = TripLinkInput & { key: string };
 export default function CreateScreen() {
   const tabBarInset = useTabBarInset();
   const { createTrip } = useAuth();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const router = useRouter();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [step, setStep] = useState(0);
@@ -51,6 +53,8 @@ export default function CreateScreen() {
     t("privacy"),
     t("reviewAndPublish"),
   ];
+
+  const budgetValue = budget ? Number(budget.replace(",", ".")) : null;
 
   function go(next: number) {
     setError(null);
@@ -96,7 +100,7 @@ export default function CreateScreen() {
         returnDate: dates.returnDate,
         description,
         visibility,
-        budget: budget ? Number(budget.replace(",", ".")) : null,
+        budget: budgetValue,
         maxParticipants: maxParticipants ? Number(maxParticipants) : null,
         links: links.map(({ name, type, url }) => ({ name, type, url })),
       });
@@ -304,13 +308,19 @@ export default function CreateScreen() {
               </Text>
               <ReviewRow
                 label={t("routeAndDates")}
-                value={`${origin?.name ?? "-"} → ${destination?.name ?? "-"}\n${dates?.dateMode === "exact" ? `${dates.departureDate} - ${dates.returnDate}` : "-"}`}
+                value={`${origin?.name ?? "-"} → ${destination?.name ?? "-"}\n${dates?.dateMode === "exact" ? formatDateRange(dates.departureDate, dates.returnDate, locale) : "-"}`}
                 onEdit={() => go(0)}
               />
               <ReviewRow
                 label={t("tripDetails")}
                 value={
-                  [description, budget ? `${budget} EUR` : "", maxParticipants]
+                  [
+                    description,
+                    budgetValue !== null && Number.isFinite(budgetValue)
+                      ? formatPrice(budgetValue, "EUR", locale)
+                      : "",
+                    maxParticipants,
+                  ]
                     .filter(Boolean)
                     .join(" · ") || "-"
                 }

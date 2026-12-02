@@ -1,5 +1,5 @@
 import { getTripDetail } from "@viajeroshub/database";
-import { translate } from "@viajeroshub/shared";
+import { formatPlaces, formatPrice, translate } from "@viajeroshub/shared";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -253,14 +253,18 @@ export default async function TripDetailPage({
             <p className="mt-5 text-sm text-slate-500">
               {t("guidePrice")}
               <span className="mt-1 block text-2xl font-extrabold text-slate-950">
-                {trip.budget} {trip.currency}
+                {formatPrice(trip.budget, trip.currency, locale)}
               </span>
             </p>
           ) : null}
           <p className="mt-5 text-sm text-slate-500">
-            {trip.isFull ? t("tripFull") : t("availablePlaces")}
+            {t("places")}
             <span className="mt-1 block font-bold text-slate-900">
-              {trip.availablePlaces ?? t("unlimited")}
+              {trip.isFull
+                ? t("tripFull")
+                : trip.availablePlaces === null
+                  ? t("unlimited")
+                  : formatPlaces(trip.availablePlaces, locale)}
             </span>
           </p>
         </aside>

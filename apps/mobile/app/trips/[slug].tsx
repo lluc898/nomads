@@ -1,5 +1,9 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import type { TripDetail } from "@viajeroshub/shared";
+import {
+  formatPlaces,
+  formatPrice,
+  type TripDetail,
+} from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -442,31 +446,49 @@ export default function TripDetailScreen() {
               )}
 
               <View className="rounded-3xl border border-slate-200 bg-white p-5">
-                <Text className="text-sm text-slate-500">
-                  {t("createdBy", {
-                    name:
-                      trip.creator?.name ??
-                      trip.creator?.username ??
-                      "ViajerosHub",
-                  })}
-                </Text>
-                {trip.budget !== null ? (
-                  <View className="mt-5">
-                    <Text className="text-sm text-slate-500">
-                      {t("guidePrice")}
-                    </Text>
-                    <Text className="mt-1 text-2xl font-extrabold text-slate-950">
-                      {trip.budget} {trip.currency}
-                    </Text>
-                  </View>
+                {!trip.canViewPrivateContent || !trip.participants.length ? (
+                  <Text className="mb-5 text-sm text-slate-500">
+                    {t("createdBy", {
+                      name:
+                        trip.creator?.name ??
+                        trip.creator?.username ??
+                        "ViajerosHub",
+                    })}
+                  </Text>
                 ) : null}
-                <View className="mt-5">
-                  <Text className="text-sm text-slate-500">
-                    {trip.isFull ? t("tripFull") : t("availablePlaces")}
-                  </Text>
-                  <Text className="mt-1 font-bold text-slate-900">
-                    {trip.availablePlaces ?? t("unlimited")}
-                  </Text>
+                <View className="flex-row gap-4">
+                  {trip.budget !== null ? (
+                    <View className="flex-1">
+                      <Text className="text-sm text-slate-500">
+                        {t("guidePrice")}
+                      </Text>
+                      <Text className="mt-1 text-2xl font-extrabold text-slate-950">
+                        {formatPrice(trip.budget, trip.currency, locale)}
+                      </Text>
+                    </View>
+                  ) : null}
+                  <View className="flex-1">
+                    <Text className="text-sm text-slate-500">
+                      {t("places")}
+                    </Text>
+                    <View className="mt-1 flex-row items-center gap-1.5">
+                      <Feather
+                        aria-hidden
+                        name={trip.isFull ? "x-circle" : "users"}
+                        size={16}
+                        color={trip.isFull ? "#B91C1C" : "#15803D"}
+                      />
+                      <Text
+                        className={`flex-1 font-bold ${trip.isFull ? "text-red-700" : "text-green-700"}`}
+                      >
+                        {trip.isFull
+                          ? t("tripFull")
+                          : trip.availablePlaces === null
+                            ? t("unlimited")
+                            : formatPlaces(trip.availablePlaces, locale)}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
               </View>
 

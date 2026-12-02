@@ -23,6 +23,6 @@ describe("internationalization", () => {
   it("validates locales and interpolates messages", () => {
     expect(isSupportedLocale("de")).toBe(true);
     expect(isSupportedLocale("ja")).toBe(false);
-    expect(translate("en", "priceFrom", { price: 450 })).toBe("From €450");
+    expect(translate("en", "priceFrom", { price: "€450" })).toBe("From €450");
   });
 });

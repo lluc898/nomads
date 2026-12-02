@@ -1,4 +1,6 @@
 import {
+  formatPlaces,
+  formatPrice,
   translate,
   type SupportedLocale,
   type TripCard as TripCardData,
@@ -76,7 +78,8 @@ export function TripCard({
             className="absolute bottom-1 right-2 max-w-[55%] rounded bg-black/50 px-1.5 py-0.5"
           >
             <Text className="text-[9px] text-white/80" numberOfLines={1}>
-              {trip.destinationImage.author} {"\u00B7"} {trip.destinationImage.license}
+              {trip.destinationImage.author} {"\u00B7"}{" "}
+              {trip.destinationImage.license}
             </Text>
           </Pressable>
         ) : null}
@@ -84,14 +87,18 @@ export function TripCard({
       <View className="p-4">
         <Text className="font-semibold text-slate-700">{trip.dateLabel}</Text>
         <Text className="mt-2 text-sm text-slate-500">
-          {trip.availablePlaces ?? t("unlimited")} {t("availablePlaces")}
+          {trip.availablePlaces === null
+            ? t("unlimited")
+            : formatPlaces(trip.availablePlaces, locale)}
         </Text>
         <View className="mt-4 flex-row items-end justify-between border-t border-slate-100 pt-3">
           <View>
             <Text className="text-xs text-slate-500">{t("guidePrice")}</Text>
             <Text className="text-lg font-extrabold text-slate-950">
               {trip.priceFrom
-                ? t("priceFrom", { price: trip.priceFrom })
+                ? t("priceFrom", {
+                    price: formatPrice(trip.priceFrom, trip.currency, locale),
+                  })
                 : t("undefinedPrice")}
             </Text>
           </View>

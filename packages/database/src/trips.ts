@@ -1,8 +1,9 @@
-import type {
-  CreateTripInput,
-  SupportedLocale,
-  TripCard,
-  TripCardPage,
+import {
+  formatDateRange,
+  type CreateTripInput,
+  type SupportedLocale,
+  type TripCard,
+  type TripCardPage,
 } from "@viajeroshub/shared";
 import {
   and,
@@ -50,14 +51,20 @@ export async function archiveTrip(
 ) {
   return database.transaction(async (transaction) => {
     const [trip] = await transaction
-      .select({ id: trips.id, creatorId: trips.creatorId, status: trips.status })
+      .select({
+        id: trips.id,
+        creatorId: trips.creatorId,
+        status: trips.status,
+      })
       .from(trips)
       .where(eq(trips.slug, slug))
       .for("update")
       .limit(1);
     if (!trip) throw new TripNotFoundError("Viaje no encontrado.");
     if (trip.creatorId !== userId) {
-      throw new TripOwnerRequiredError("Solo el creador puede finalizar el viaje.");
+      throw new TripOwnerRequiredError(
+        "Solo el creador puede finalizar el viaje.",
+      );
     }
     if (trip.status === "archived") {
       throw new TripAlreadyArchivedError("El viaje ya está expirado.");
@@ -90,7 +97,11 @@ export async function leaveTrip(
 ) {
   return database.transaction(async (transaction) => {
     const [trip] = await transaction
-      .select({ id: trips.id, creatorId: trips.creatorId, status: trips.status })
+      .select({
+        id: trips.id,
+        creatorId: trips.creatorId,
+        status: trips.status,
+      })
       .from(trips)
       .where(
         and(
@@ -529,9 +540,7 @@ export async function findTripCardPage(
   const visibleRows = hasMore ? rows.slice(0, limit) : rows;
   const lastRow = visibleRows.at(-1);
   const nextCursor =
-    hasMore && lastRow
-      ? formatTripCursor(lastRow.createdAt, lastRow.id)
-      : null;
+    hasMore && lastRow ? formatTripCursor(lastRow.createdAt, lastRow.id) : null;
   const total = input.includeTotal
     ? Number(
         (
@@ -811,7 +820,8 @@ async function createMembershipSystemMessage(
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  const displayName = user?.name ?? (user?.username ? `@${user.username}` : "Un viajero");
+  const displayName =
+    user?.name ?? (user?.username ? `@${user.username}` : "Un viajero");
   let [conversation] = await database
     .insert(conversations)
     .values({ tripId })
@@ -932,16 +942,6 @@ function locationLabel(
     ? (new Intl.DisplayNames([locale], { type: "region" }).of(countryCode) ??
         fallback)
     : fallback;
-}
-
-function formatDateRange(from: string, to: string, locale: SupportedLocale) {
-  const formatter = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  return `${formatter.format(new Date(`${from}T00:00:00Z`))} – ${formatter.format(new Date(`${to}T00:00:00Z`))}`;
 }
 
 function creatorLabel(name: string | null, username: string | null) {

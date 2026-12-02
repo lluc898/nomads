@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  formatDateRange,
+  formatParticipants,
+  formatPlaces,
+  formatPrice,
+} from "./format";
+import { supportedLocales, translate } from "./i18n";
+
+const nbsp = /[  ]/g;
+const clean = (value: string) => value.replace(nbsp, " ");
+
+describe("formatPrice", () => {
+  it("uses the locale currency format without decimals", () => {
+    expect(clean(formatPrice(480, "EUR", "es"))).toBe("480 €");
+    expect(clean(formatPrice(480, "EUR", "en"))).toBe("€480");
+    expect(clean(formatPrice(12500, "EUR", "en"))).toBe("€12,500");
+    expect(clean(formatPrice(99.6, "EUR", "es"))).toBe("100 €");
+  });
+
+  it("falls back to the ISO code for unknown currencies", () => {
+    expect(formatPrice(50, "not-a-currency", "es")).toBe("50 not-a-currency");
+  });
+
+  it("feeds priceFrom with an already formatted price", () => {
+    expect(
+      clean(
+        translate("es", "priceFrom", { price: formatPrice(450, "EUR", "es") }),
+      ),
+    ).toBe("Desde 450 €");
+  });
+});
+
+describe("formatPlaces", () => {
+  it("pluralises in Spanish", () => {
+    expect(formatPlaces(1, "es")).toBe("1 plaza disponible");
+    expect(formatPlaces(2, "es")).toBe("2 plazas disponibles");
+    expect(formatPlaces(0, "es")).toBe("0 plazas disponibles");
+  });
+
+  it("uses each locale's plural rules", () => {
+    expect(formatPlaces(1, "en")).toBe("1 place available");
+    expect(formatPlaces(3, "de")).toBe("3 Plätze verfügbar");
+    // French treats 0 and 1 as singular.
+    expect(formatPlaces(0, "fr")).toBe("0 place disponible");
+  });
+
+  it("has distinct singular and plural texts in every locale", () => {
+    for (const { code } of supportedLocales) {
+      expect(formatPlaces(1, code)).toMatch(/^1 /);
+      expect(formatPlaces(5, code)).toMatch(/^5 /);
+      expect(formatPlaces(1, code)).not.toBe(
+        formatPlaces(5, code).replace("5", "1"),
+      );
+      expect(formatParticipants(1, code)).not.toBe(
+        formatParticipants(5, code).replace("5", "1"),
+      );
+    }
+  });
+});
+
+describe("formatParticipants", () => {
+  it("pluralises members", () => {
+    expect(formatParticipants(1, "es")).toBe("1 integrante");
+    expect(formatParticipants(3, "es")).toBe("3 integrantes");
+    expect(formatParticipants(3, "en")).toBe("3 members");
+  });
+});
+
+describe("formatDateRange", () => {
+  it("formats ISO dates without shifting the day", () => {
+    expect(formatDateRange("2026-12-16", "2026-12-20", "es")).toBe(
+      "16 dic 2026 – 20 dic 2026",
+    );
+    expect(formatDateRange("2027-01-01", "2027-01-31", "en")).toBe(
+      "Jan 1, 2027 – Jan 31, 2027",
+    );
+  });
+});

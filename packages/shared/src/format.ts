@@ -1,0 +1,63 @@
+import { translate, type SupportedLocale } from "./i18n";
+
+/**
+ * Formats an indicative price with the locale's currency rules and no
+ * decimals. Falls back to "<amount> <ISO code>" when the runtime does not
+ * recognise the currency code.
+ */
+export function formatPrice(
+  amount: number,
+  currency: string,
+  locale: SupportedLocale,
+) {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(amount);
+  } catch {
+    return `${Math.round(amount)} ${currency}`;
+  }
+}
+
+function pluralKey<One extends string, Other extends string>(
+  count: number,
+  locale: SupportedLocale,
+  one: One,
+  other: Other,
+) {
+  return new Intl.PluralRules(locale).select(count) === "one" ? one : other;
+}
+
+export function formatPlaces(count: number, locale: SupportedLocale) {
+  return translate(
+    locale,
+    pluralKey(count, locale, "placesAvailableOne", "placesAvailableOther"),
+    { count },
+  );
+}
+
+export function formatParticipants(count: number, locale: SupportedLocale) {
+  return translate(
+    locale,
+    pluralKey(count, locale, "participantsCountOne", "participantsCountOther"),
+    { count },
+  );
+}
+
+/** Formats two ISO calendar dates (YYYY-MM-DD) as "16 dic 2026 – 20 dic 2026". */
+export function formatDateRange(
+  start: string,
+  end: string,
+  locale: SupportedLocale,
+) {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  return `${formatter.format(new Date(`${start}T00:00:00Z`))} – ${formatter.format(new Date(`${end}T00:00:00Z`))}`;
+}
