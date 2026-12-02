@@ -256,6 +256,7 @@ const es = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Silenciar avisos del chat",
   unmuteChatNotifications: "Activar avisos del chat",
+  usernameFixedLabel: "Nombre de usuario, {username}, no se puede cambiar",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -474,6 +475,7 @@ const en: Messages = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Mute chat notifications",
   unmuteChatNotifications: "Enable chat notifications",
+  usernameFixedLabel: "Username, {username}, cannot be changed",
 };
 
 const ca: Messages = {
@@ -660,6 +662,7 @@ const ca: Messages = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Silencia els avisos del xat",
   unmuteChatNotifications: "Activa els avisos del xat",
+  usernameFixedLabel: "Nom d'usuari, {username}, no es pot canviar",
 };
 const fr: Messages = {
   ...en,
@@ -843,6 +846,7 @@ const fr: Messages = {
   notificationChatMessage: "{actor} : {preview}",
   muteChatNotifications: "Désactiver les notifications du chat",
   unmuteChatNotifications: "Activer les notifications du chat",
+  usernameFixedLabel: "Nom d'utilisateur, {username}, non modifiable",
 };
 const de: Messages = {
   ...en,
@@ -1025,6 +1029,7 @@ const de: Messages = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Chat-Benachrichtigungen stummschalten",
   unmuteChatNotifications: "Chat-Benachrichtigungen aktivieren",
+  usernameFixedLabel: "Benutzername, {username}, kann nicht geändert werden",
 };
 const it: Messages = {
   ...en,
@@ -1208,6 +1213,7 @@ const it: Messages = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Disattiva le notifiche della chat",
   unmuteChatNotifications: "Attiva le notifiche della chat",
+  usernameFixedLabel: "Nome utente, {username}, non modificabile",
 };
 const pt: Messages = {
   ...en,
@@ -1391,6 +1397,7 @@ const pt: Messages = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Silenciar notificações do chat",
   unmuteChatNotifications: "Ativar notificações do chat",
+  usernameFixedLabel: "Nome de utilizador, {username}, não pode ser alterado",
 };
 const nl: Messages = {
   ...en,
@@ -1574,6 +1581,7 @@ const nl: Messages = {
   notificationChatMessage: "{actor}: {preview}",
   muteChatNotifications: "Chatmeldingen dempen",
   unmuteChatNotifications: "Chatmeldingen inschakelen",
+  usernameFixedLabel: "Gebruikersnaam, {username}, kan niet worden gewijzigd",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

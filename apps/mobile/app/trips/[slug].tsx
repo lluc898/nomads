@@ -181,10 +181,10 @@ export default function TripDetailScreen() {
           className="ml-auto h-11 w-11 items-center justify-center rounded-full bg-brand-50 active:opacity-70"
         >
           <View className="h-6 w-6 items-center">
-            <Text className="text-brand-700 absolute -top-2 text-2xl font-bold">
+            <Text className="absolute -top-2 text-2xl font-bold text-brand-600">
               ↑
             </Text>
-            <View className="border-brand-700 absolute bottom-0 h-3 w-5 rounded-sm border-2 border-t-0" />
+            <View className="absolute bottom-0 h-3 w-5 rounded-sm border-2 border-t-0 border-brand-600" />
           </View>
         </Pressable>
       </View>
@@ -233,7 +233,7 @@ export default function TripDetailScreen() {
                 </>
               ) : null}
               <View className="self-start rounded-full bg-white/95 px-3 py-1">
-                <Text className="text-brand-700 text-xs font-bold">
+                <Text className="text-xs font-bold text-brand-600">
                   {trip.status === "archived"
                     ? t("tripClosed")
                     : trip.visibility === "public"
@@ -378,7 +378,7 @@ export default function TripDetailScreen() {
                             />
                           ) : (
                             <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-50">
-                              <Text className="text-brand-700 font-bold">
+                              <Text className="font-bold text-brand-600">
                                 {(request.name ??
                                   request.username ??
                                   "V")[0]?.toUpperCase()}
@@ -494,7 +494,7 @@ export default function TripDetailScreen() {
                           />
                         ) : (
                           <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-50">
-                            <Text className="text-brand-700 font-bold">
+                            <Text className="font-bold text-brand-600">
                               {(participant.name ??
                                 participant.username ??
                                 "V")[0]?.toUpperCase()}
@@ -536,10 +536,10 @@ export default function TripDetailScreen() {
                         }
                         className="min-h-14 flex-row items-center justify-between rounded-xl border border-blue-200 px-4 active:bg-blue-50"
                       >
-                        <Text className="text-brand-700 flex-1 font-bold">
+                        <Text className="flex-1 font-bold text-brand-600">
                           {link.type === "flight" ? "✈️" : "🏨"} {link.name}
                         </Text>
-                        <Text className="text-brand-700 ml-3 text-xl">↗</Text>
+                        <Text className="ml-3 text-xl text-brand-600">↗</Text>
                       </Pressable>
                     ))}
                   </View>

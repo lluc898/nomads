@@ -222,7 +222,7 @@ export function FloatingTabBar({
                     <Animated.Text
                       style={{ opacity: labelOpacity(position, index) }}
                       numberOfLines={1}
-                      className="text-brand-700 max-w-20 text-xs font-extrabold"
+                      className="max-w-20 text-xs font-extrabold text-brand-600"
                     >
                       {label}
                     </Animated.Text>

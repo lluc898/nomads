@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { PROFILE_PHOTO_MAX_BYTES, usernameSchema } from "@viajeroshub/shared";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -213,28 +214,44 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
             <Text className="text-sm font-bold text-slate-800">
               {t("username")}
             </Text>
-            <View className="mt-2 flex-row items-center rounded-xl border border-slate-300 bg-white px-4">
-              <Text className="text-base text-slate-500">@</Text>
-              <TextInput
-                value={username}
-                editable={!usernameIsFixed}
-                onChangeText={(value) => {
-                  const normalized = value.replace(/^@/, "").toLowerCase();
-                  setUsername(normalized);
-                  setAvailability(
-                    usernameSchema.safeParse(normalized).success
-                      ? "checking"
-                      : normalized
-                        ? "invalid"
-                        : "idle",
-                  );
-                }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="tu_nombre"
-                className="h-13 flex-1 text-base text-slate-950 disabled:text-slate-500"
-              />
-            </View>
+            {usernameIsFixed ? (
+              <View
+                accessible
+                accessibilityLabel={t("usernameFixedLabel", {
+                  username: `@${username}`,
+                })}
+                className="mt-2 min-h-14 flex-row items-center gap-3 rounded-xl bg-slate-50 px-4"
+              >
+                <Text className="flex-1 text-base font-semibold leading-6 text-slate-900">
+                  @{username}
+                </Text>
+                <Feather name="lock" size={16} color="#64748B" />
+              </View>
+            ) : (
+              <View className="mt-2 min-h-14 flex-row items-center rounded-xl border border-slate-300 bg-white px-4">
+                <Text className="text-base leading-6 text-slate-500">@</Text>
+                <TextInput
+                  value={username}
+                  accessibilityLabel={t("username")}
+                  onChangeText={(value) => {
+                    const normalized = value.replace(/^@/, "").toLowerCase();
+                    setUsername(normalized);
+                    setAvailability(
+                      usernameSchema.safeParse(normalized).success
+                        ? "checking"
+                        : normalized
+                          ? "invalid"
+                          : "idle",
+                    );
+                  }}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="tu_nombre"
+                  placeholderTextColor="#94A3B8"
+                  className="h-14 flex-1 text-base leading-6 text-slate-950"
+                />
+              </View>
+            )}
             {usernameIsFixed ? (
               <Text className="mt-2 text-xs leading-5 text-slate-500">
                 {t("usernameFixed")}
@@ -255,7 +272,8 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
               keyboardType="url"
               placeholder="@tu_usuario"
               placeholderTextColor="#94A3B8"
-              className="h-13 mt-2 rounded-xl border border-slate-300 px-4 text-base text-slate-950"
+              accessibilityLabel={t("instagramOptional")}
+              className="mt-2 h-14 rounded-xl border border-slate-300 px-4 text-base text-slate-950"
             />
             <FieldError messages={fieldErrors.instagram} />
           </View>

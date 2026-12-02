@@ -91,7 +91,7 @@ export default function PublicTravelerScreen() {
                     className="h-full w-full"
                   />
                 ) : (
-                  <Text className="text-brand-700 text-4xl font-extrabold">
+                  <Text className="text-4xl font-extrabold text-brand-600">
                     {(profile.name ?? profile.username)[0]?.toUpperCase()}
                   </Text>
                 )}
@@ -99,7 +99,7 @@ export default function PublicTravelerScreen() {
               <Text className="mt-5 text-center text-3xl font-extrabold text-slate-950">
                 {profile.name ?? `@${profile.username}`}
               </Text>
-              <Text className="text-brand-700 mt-1 font-bold">
+              <Text className="mt-1 font-bold text-brand-600">
                 @{profile.username}
               </Text>
               {profile.instagramUrl ? (

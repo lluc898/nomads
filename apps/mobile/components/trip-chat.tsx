@@ -204,53 +204,53 @@ export function TripChat({
                 </Text>
               </View>
             ) : (
-            <View
-              key={message.id}
-              className={`flex-row gap-2 ${message.isOwn ? "justify-end" : "justify-start"}`}
-            >
-              {!message.isOwn ? (
-                absoluteMediaUrl(message.author.image) ? (
-                  <Image
-                    source={{ uri: absoluteMediaUrl(message.author.image)! }}
-                    className="h-9 w-9 rounded-full bg-slate-200"
-                  />
-                ) : (
-                  <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-50">
-                    <Text className="text-brand-700 text-xs font-bold">
-                      {(message.author.name ??
-                        message.author.username ??
-                        "V")[0]?.toUpperCase()}
-                    </Text>
-                  </View>
-                )
-              ) : null}
               <View
-                className={`max-w-[78%] rounded-2xl px-4 py-3 ${
-                  message.isOwn
-                    ? "rounded-tr-sm bg-brand-500"
-                    : "rounded-tl-sm border border-slate-200 bg-white"
-                }`}
+                key={message.id}
+                className={`flex-row gap-2 ${message.isOwn ? "justify-end" : "justify-start"}`}
               >
                 {!message.isOwn ? (
-                  <Text className="text-brand-700 mb-1 text-xs font-bold">
-                    {message.author.name ?? `@${message.author.username}`}
-                  </Text>
+                  absoluteMediaUrl(message.author.image) ? (
+                    <Image
+                      source={{ uri: absoluteMediaUrl(message.author.image)! }}
+                      className="h-9 w-9 rounded-full bg-slate-200"
+                    />
+                  ) : (
+                    <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-50">
+                      <Text className="text-xs font-bold text-brand-600">
+                        {(message.author.name ??
+                          message.author.username ??
+                          "V")[0]?.toUpperCase()}
+                      </Text>
+                    </View>
+                  )
                 ) : null}
-                <Text
-                  className={message.isOwn ? "text-white" : "text-slate-800"}
+                <View
+                  className={`max-w-[78%] rounded-2xl px-4 py-3 ${
+                    message.isOwn
+                      ? "rounded-tr-sm bg-brand-500"
+                      : "rounded-tl-sm border border-slate-200 bg-white"
+                  }`}
                 >
-                  {message.content}
-                </Text>
-                <Text
-                  className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-blue-100" : "text-slate-400"}`}
-                >
-                  {new Intl.DateTimeFormat(locale, {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }).format(new Date(message.createdAt))}
-                </Text>
+                  {!message.isOwn ? (
+                    <Text className="mb-1 text-xs font-bold text-brand-600">
+                      {message.author.name ?? `@${message.author.username}`}
+                    </Text>
+                  ) : null}
+                  <Text
+                    className={message.isOwn ? "text-white" : "text-slate-800"}
+                  >
+                    {message.content}
+                  </Text>
+                  <Text
+                    className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-blue-100" : "text-slate-400"}`}
+                  >
+                    {new Intl.DateTimeFormat(locale, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    }).format(new Date(message.createdAt))}
+                  </Text>
+                </View>
               </View>
-            </View>
             ),
           )
         ) : (
@@ -269,25 +269,25 @@ export function TripChat({
           {t("chatReadOnly")}
         </Text>
       ) : (
-      <View className="mt-4 flex-row items-end gap-2">
-        <TextInput
-          value={content}
-          onChangeText={setContent}
-          maxLength={CHAT_MESSAGE_MAX_LENGTH}
-          multiline
-          placeholder={t("messagePlaceholder")}
-          className="max-h-28 min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900"
-        />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("send")}
-          disabled={!content.trim() || sending}
-          onPress={submit}
-          className="h-12 w-12 items-center justify-center rounded-full bg-brand-500 disabled:opacity-50"
-        >
-          <Text className="text-xl font-extrabold text-white">➤</Text>
-        </Pressable>
-      </View>
+        <View className="mt-4 flex-row items-end gap-2">
+          <TextInput
+            value={content}
+            onChangeText={setContent}
+            maxLength={CHAT_MESSAGE_MAX_LENGTH}
+            multiline
+            placeholder={t("messagePlaceholder")}
+            className="max-h-28 min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("send")}
+            disabled={!content.trim() || sending}
+            onPress={submit}
+            className="h-12 w-12 items-center justify-center rounded-full bg-brand-500 disabled:opacity-50"
+          >
+            <Text className="text-xl font-extrabold text-white">➤</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );
