@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { TripConversationSummary } from "@viajeroshub/shared";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -101,7 +102,12 @@ export default function MessagesScreen() {
                   className="flex-row items-center gap-3 border-b border-slate-100 p-4 active:bg-slate-50"
                 >
                   <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-50">
-                    <View className="h-5 w-6 rounded-md border-[1.5px] border-brand-600" />
+                    <Feather
+                      aria-hidden
+                      name="message-circle"
+                      size={22}
+                      color="#0857C9"
+                    />
                   </View>
                   <View className="min-w-0 flex-1">
                     <Text

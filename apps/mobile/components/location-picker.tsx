@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { TravelLocation } from "@viajeroshub/shared";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -10,6 +11,10 @@ import {
 
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
+
+function locationIcon(kind: TravelLocation["kind"]) {
+  return kind === "airport" ? "map-pin" : "globe";
+}
 
 type LocationPickerProps = {
   label: string;
@@ -64,13 +69,13 @@ export function LocationPicker({
           }}
           className="mt-2 flex-row items-center rounded-xl border border-blue-200 bg-brand-50 p-4"
         >
-          <Text className="mr-3 text-xl">
-            {value.kind === "airport"
-              ? "✈"
-              : value.kind === "country"
-                ? "◎"
-                : "✦"}
-          </Text>
+          <Feather
+            aria-hidden
+            name={locationIcon(value.kind)}
+            size={20}
+            color="#0B6EFD"
+            style={{ marginRight: 12 }}
+          />
           <View className="min-w-0 flex-1">
             <Text className="font-bold text-slate-950">{value.name}</Text>
             <Text className="mt-0.5 text-xs text-slate-500" numberOfLines={1}>
@@ -87,7 +92,13 @@ export function LocationPicker({
     <View>
       <Text className="text-sm font-bold text-slate-800">{label}</Text>
       <View className="mt-2 flex-row items-center rounded-xl border border-slate-300 bg-white px-4">
-        <Text className="mr-2 text-lg text-brand-500">⌕</Text>
+        <Feather
+          aria-hidden
+          name="search"
+          size={20}
+          color="#0B6EFD"
+          style={{ marginRight: 8 }}
+        />
         <TextInput
           value={query}
           onFocus={() => {
@@ -125,13 +136,13 @@ export function LocationPicker({
                 }}
                 className="flex-row items-center border-b border-slate-100 p-3 active:bg-slate-50"
               >
-                <Text className="mr-3 text-xl">
-                  {location.kind === "airport"
-                    ? "✈"
-                    : location.kind === "country"
-                      ? "◎"
-                      : "✦"}
-                </Text>
+                <Feather
+                  aria-hidden
+                  name={locationIcon(location.kind)}
+                  size={20}
+                  color="#0B6EFD"
+                  style={{ marginRight: 12 }}
+                />
                 <View className="min-w-0 flex-1">
                   <Text className="font-bold text-slate-900" numberOfLines={1}>
                     {location.name}

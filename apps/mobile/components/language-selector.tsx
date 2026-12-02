@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { supportedLocales } from "@viajeroshub/shared";
 import { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
@@ -15,9 +16,7 @@ export function LanguageSelector() {
         onPress={() => setOpen(true)}
         className="h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 active:bg-slate-100"
       >
-        <Text aria-hidden className="text-base">
-          🌐
-        </Text>
+        <Feather aria-hidden name="globe" size={18} color="#334155" />
         <Text className="text-xs font-extrabold uppercase text-slate-700">
           {locale}
         </Text>
@@ -53,7 +52,7 @@ export function LanguageSelector() {
                   {option.label}
                 </Text>
                 {locale === option.code ? (
-                  <Text className="text-brand-500">✓</Text>
+                  <Feather aria-hidden name="check" size={20} color="#0B6EFD" />
                 ) : null}
               </Pressable>
             ))}

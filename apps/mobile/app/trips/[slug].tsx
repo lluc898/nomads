@@ -1,3 +1,4 @@
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import type { TripDetail } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -169,7 +170,7 @@ export default function TripDetailScreen() {
           onPress={() => router.back()}
           className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:opacity-70"
         >
-          <Text className="text-2xl font-bold text-slate-800">‹</Text>
+          <Feather aria-hidden name="chevron-left" size={22} color="#0F172A" />
         </Pressable>
         <Text className="ml-3 text-lg font-extrabold text-slate-950">
           {t("tripDetails")}
@@ -180,12 +181,7 @@ export default function TripDetailScreen() {
           onPress={handleShare}
           className="ml-auto h-11 w-11 items-center justify-center rounded-full bg-brand-50 active:opacity-70"
         >
-          <View className="h-6 w-6 items-center">
-            <Text className="absolute -top-2 text-2xl font-bold text-brand-600">
-              ↑
-            </Text>
-            <View className="absolute bottom-0 h-3 w-5 rounded-sm border-2 border-t-0 border-brand-600" />
-          </View>
+          <Feather aria-hidden name="share" size={22} color="#0857C9" />
         </Pressable>
       </View>
 
@@ -395,7 +391,12 @@ export default function TripDetailScreen() {
                               </Text>
                             ) : null}
                           </View>
-                          <Text className="text-xl text-slate-400">›</Text>
+                          <Feather
+                            aria-hidden
+                            name="chevron-right"
+                            size={16}
+                            color="#94A3B8"
+                          />
                         </Pressable>
                         <View className="mt-3 flex-row gap-2">
                           <Pressable
@@ -511,7 +512,12 @@ export default function TripDetailScreen() {
                               : t("participant")}
                           </Text>
                         </View>
-                        <Text className="text-xl text-slate-400">›</Text>
+                        <Feather
+                          aria-hidden
+                          name="chevron-right"
+                          size={16}
+                          color="#94A3B8"
+                        />
                       </Pressable>
                     ))}
                   </View>
@@ -536,10 +542,25 @@ export default function TripDetailScreen() {
                         }
                         className="min-h-14 flex-row items-center justify-between rounded-xl border border-blue-200 px-4 active:bg-blue-50"
                       >
+                        <MaterialCommunityIcons
+                          aria-hidden
+                          name={
+                            link.type === "flight" ? "airplane" : "bed-outline"
+                          }
+                          size={20}
+                          color="#0857C9"
+                          style={{ marginRight: 12 }}
+                        />
                         <Text className="flex-1 font-bold text-brand-600">
-                          {link.type === "flight" ? "✈️" : "🏨"} {link.name}
+                          {link.name}
                         </Text>
-                        <Text className="ml-3 text-xl text-brand-600">↗</Text>
+                        <Feather
+                          aria-hidden
+                          name="external-link"
+                          size={20}
+                          color="#0857C9"
+                          style={{ marginLeft: 12 }}
+                        />
                       </Pressable>
                     ))}
                   </View>
@@ -554,7 +575,12 @@ export default function TripDetailScreen() {
                   onPress={() => router.push(`/messages/${trip.slug}`)}
                   className="min-h-14 flex-row items-center justify-center gap-3 rounded-2xl bg-brand-500 px-5 active:opacity-80"
                 >
-                  <View className="h-5 w-6 rounded-md border-[1.5px] border-white" />
+                  <Feather
+                    aria-hidden
+                    name="message-circle"
+                    size={20}
+                    color="white"
+                  />
                   <Text className="font-extrabold text-white">
                     {t("openGroupChat")}
                   </Text>

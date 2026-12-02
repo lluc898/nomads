@@ -201,7 +201,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
                 </View>
               )}
               <View className="absolute bottom-0 right-0 h-11 w-11 items-center justify-center rounded-full border-4 border-white bg-brand-500">
-                <Text className="text-lg text-white">✎</Text>
+                <Feather aria-hidden name="edit-2" size={18} color="white" />
               </View>
             </Pressable>
             <Text className="mt-3 text-sm font-semibold text-brand-600">

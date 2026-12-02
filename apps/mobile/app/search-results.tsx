@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { TripCard as TripCardData } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -105,7 +106,12 @@ export default function SearchResultsScreen() {
             onPress={() => router.back()}
             className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
           >
-            <Text className="text-2xl text-slate-800">‹</Text>
+            <Feather
+              aria-hidden
+              name="chevron-left"
+              size={22}
+              color="#0F172A"
+            />
           </Pressable>
           <View className="flex-1">
             <Text className="text-xs font-bold uppercase tracking-widest text-brand-600">
@@ -215,7 +221,7 @@ export default function SearchResultsScreen() {
         {!loading && !error && !trips.length ? (
           <View className="rounded-3xl border border-slate-200 bg-white p-6">
             <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-              <Text className="text-2xl text-brand-600">⌕</Text>
+              <Feather aria-hidden name="search" size={26} color="#0857C9" />
             </View>
             <Text className="mt-5 text-xl font-extrabold text-slate-950">
               {t("noTripsRoute")}

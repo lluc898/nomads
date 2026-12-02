@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -60,7 +61,7 @@ export default function NotificationsScreen() {
           onPress={() => router.back()}
           className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-slate-100"
         >
-          <Text className="text-2xl text-slate-800">‹</Text>
+          <Feather aria-hidden name="chevron-left" size={22} color="#0F172A" />
         </Pressable>
         <Text className="flex-1 text-2xl font-extrabold text-slate-950">
           {t("notifications")}
@@ -107,7 +108,7 @@ export default function NotificationsScreen() {
           ) : !notifications.length ? (
             <View className="flex-1 items-center justify-center px-8">
               <View className="h-16 w-16 items-center justify-center rounded-2xl bg-brand-50">
-                <Text className="text-3xl">🔔</Text>
+                <Feather aria-hidden name="bell" size={30} color="#0B6EFD" />
               </View>
               <Text className="mt-5 text-center font-semibold text-slate-600">
                 {t("noNotifications")}

@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { ChatMessage } from "@viajeroshub/shared";
 import { CHAT_MESSAGE_MAX_LENGTH } from "@viajeroshub/shared";
 import { useCallback, useEffect, useState } from "react";
@@ -174,7 +175,12 @@ export function TripChat({
             chatMuted ? "bg-slate-200" : "bg-brand-50"
           }`}
         >
-          <Text className="text-lg">{chatMuted ? "🔕" : "🔔"}</Text>
+          <Feather
+            aria-hidden
+            name={chatMuted ? "bell-off" : "bell"}
+            size={22}
+            color={chatMuted ? "#334155" : "#0857C9"}
+          />
         </Pressable>
       </View>
       <ScrollView
@@ -285,7 +291,7 @@ export function TripChat({
             onPress={submit}
             className="h-12 w-12 items-center justify-center rounded-full bg-brand-500 disabled:opacity-50"
           >
-            <Text className="text-xl font-extrabold text-white">➤</Text>
+            <Feather aria-hidden name="send" size={20} color="white" />
           </Pressable>
         </View>
       )}

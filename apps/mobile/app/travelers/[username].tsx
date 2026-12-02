@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { PublicProfile } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -60,7 +61,7 @@ export default function PublicTravelerScreen() {
           onPress={() => router.back()}
           className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:opacity-70"
         >
-          <Text className="text-2xl font-bold text-slate-800">‹</Text>
+          <Feather aria-hidden name="chevron-left" size={22} color="#0F172A" />
         </Pressable>
         <Text className="ml-3 text-lg font-extrabold text-slate-950">
           {profile ? `@${profile.username}` : "Perfil"}

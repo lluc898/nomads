@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { TravelLocation, TripDateSelection } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -77,7 +78,13 @@ export function HomeSearch({
           <ActivityIndicator color="white" />
         ) : (
           <>
-            <Text className="mr-2 text-lg text-white">⌕</Text>
+            <Feather
+              aria-hidden
+              name="search"
+              size={20}
+              color="white"
+              style={{ marginRight: 8 }}
+            />
             <Text className="text-base font-bold text-white">
               {t("searchTrips")}
             </Text>

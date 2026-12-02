@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import type { TripDateSelection } from "@viajeroshub/shared";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -41,9 +42,7 @@ export function TravelDatePicker({
   const { locale, t } = useI18n();
   const today = new Date();
   const [expanded, setExpanded] = useState(false);
-  const [mode, setMode] = useState<DateMode>(
-    initialValue?.dateMode ?? "exact",
-  );
+  const [mode, setMode] = useState<DateMode>(initialValue?.dateMode ?? "exact");
   const [visibleMonth, setVisibleMonth] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1),
   );
@@ -138,7 +137,13 @@ export function TravelDatePicker({
         onPress={() => setExpanded((current) => !current)}
         className="min-h-14 flex-row items-center rounded-xl border border-slate-300 bg-white px-4 active:bg-slate-50"
       >
-        <Text className="mr-3 text-xl text-brand-500">▣</Text>
+        <Feather
+          aria-hidden
+          name="calendar"
+          size={20}
+          color="#0B6EFD"
+          style={{ marginRight: 12 }}
+        />
         <View className="flex-1">
           <Text className="text-xs font-semibold text-slate-500">
             {mode === "exact" ? t("exactDates") : t("flexibleMonth")}
@@ -153,7 +158,12 @@ export function TravelDatePicker({
             {label}
           </Text>
         </View>
-        <Text className="text-slate-500">{expanded ? "⌃" : "⌄"}</Text>
+        <Feather
+          aria-hidden
+          name={expanded ? "chevron-up" : "chevron-down"}
+          size={20}
+          color="#64748B"
+        />
       </Pressable>
 
       {expanded ? (
@@ -192,7 +202,12 @@ export function TravelDatePicker({
                   onPress={() => moveMonth(-1)}
                   className="h-11 w-11 items-center justify-center rounded-xl active:bg-slate-200 disabled:opacity-30"
                 >
-                  <Text className="text-2xl text-slate-700">‹</Text>
+                  <Feather
+                    aria-hidden
+                    name="chevron-left"
+                    size={22}
+                    color="#334155"
+                  />
                 </Pressable>
                 <Text className="font-extrabold text-slate-950">
                   {months[month]} {year}
@@ -203,7 +218,12 @@ export function TravelDatePicker({
                   onPress={() => moveMonth(1)}
                   className="h-11 w-11 items-center justify-center rounded-xl active:bg-slate-200"
                 >
-                  <Text className="text-2xl text-slate-700">›</Text>
+                  <Feather
+                    aria-hidden
+                    name="chevron-right"
+                    size={22}
+                    color="#334155"
+                  />
                 </Pressable>
               </View>
               <View className="flex-row">
@@ -284,7 +304,12 @@ export function TravelDatePicker({
                   onPress={() => setFlexibleYear((current) => current - 1)}
                   className="h-11 w-11 items-center justify-center rounded-xl active:bg-slate-200 disabled:opacity-30"
                 >
-                  <Text className="text-2xl text-slate-700">‹</Text>
+                  <Feather
+                    aria-hidden
+                    name="chevron-left"
+                    size={22}
+                    color="#334155"
+                  />
                 </Pressable>
                 <Text className="font-extrabold text-slate-950">
                   {flexibleYear}
@@ -295,7 +320,12 @@ export function TravelDatePicker({
                   onPress={() => setFlexibleYear((current) => current + 1)}
                   className="h-11 w-11 items-center justify-center rounded-xl active:bg-slate-200"
                 >
-                  <Text className="text-2xl text-slate-700">›</Text>
+                  <Feather
+                    aria-hidden
+                    name="chevron-right"
+                    size={22}
+                    color="#334155"
+                  />
                 </Pressable>
               </View>
               <View className="flex-row flex-wrap">

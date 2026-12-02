@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   KeyboardAvoidingView,
@@ -23,7 +24,7 @@ export default function GroupChatScreen() {
           onPress={() => router.back()}
           className="h-11 w-11 items-center justify-center rounded-full bg-slate-100"
         >
-          <Text className="text-2xl text-slate-800">{"\u2190"}</Text>
+          <Feather aria-hidden name="chevron-left" size={22} color="#0F172A" />
         </Pressable>
         <Text className="ml-3 flex-1 text-lg font-extrabold text-slate-950">
           {t("chat")}

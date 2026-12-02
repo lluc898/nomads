@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -38,7 +39,7 @@ export default function AccessScreen() {
           <LanguageSelector />
         </View>
         <View className="mt-14 h-16 w-16 items-center justify-center rounded-2xl bg-brand-500">
-          <Text className="text-3xl text-white">✦</Text>
+          <Feather aria-hidden name="compass" size={30} color="white" />
         </View>
         <Text className="mt-7 text-4xl font-extrabold leading-[44px] tracking-tight text-slate-950">
           {t("accessTitle")}
