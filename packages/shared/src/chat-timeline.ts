@@ -29,15 +29,13 @@ export type ChatTimelineItem<M extends TimelineMessage> =
  * Without `timeZone`, the runtime's local zone is used.
  */
 export function chatDayKey(value: string | Date, timeZone?: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(value));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((item) => item.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
+  const date = new Date(value);
+  if (!timeZone) {
+    // Local zone: plain Date getters (Hermes lacks reliable formatToParts).
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+  const shifted = new Date(date.toLocaleString("en-US", { timeZone }));
+  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, "0")}-${String(shifted.getDate()).padStart(2, "0")}`;
 }
 
 function dayIndex(dayKey: string) {

@@ -22,13 +22,21 @@ export function formatPrice(
   }
 }
 
+/**
+ * CLDR "one" category for whole counts in the supported locales. Implemented
+ * by hand because Hermes (React Native) does not ship Intl.PluralRules.
+ */
+export function isSingular(count: number, locale: SupportedLocale) {
+  return locale === "fr" ? count === 0 || count === 1 : count === 1;
+}
+
 function pluralKey<One extends string, Other extends string>(
   count: number,
   locale: SupportedLocale,
   one: One,
   other: Other,
 ) {
-  return new Intl.PluralRules(locale).select(count) === "one" ? one : other;
+  return isSingular(count, locale) ? one : other;
 }
 
 export function formatPlaces(count: number, locale: SupportedLocale) {

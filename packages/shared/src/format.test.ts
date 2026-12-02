@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   formatDateRange,
   formatParticipants,
   formatPlaces,
   formatPrice,
+  isSingular,
 } from "./format";
 import { supportedLocales, translate } from "./i18n";
 
@@ -57,6 +58,28 @@ describe("formatPlaces", () => {
         formatParticipants(5, code).replace("5", "1"),
       );
     }
+  });
+});
+
+describe("plural rules without Intl.PluralRules (Hermes)", () => {
+  it("does not depend on Intl.PluralRules", () => {
+    vi.stubGlobal("Intl", { ...Intl, PluralRules: undefined });
+    try {
+      expect(formatPlaces(1, "es")).toBe("1 plaza disponible");
+      expect(formatParticipants(4, "es")).toBe("4 integrantes");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("matches Intl.PluralRules for whole counts in every locale", () => {
+    for (const { code } of supportedLocales)
+      for (let count = 0; count <= 25; count++)
+        expect(isSingular(count, code), `${code} ${count}`).toBe(
+          // The pt texts are European Portuguese.
+          new Intl.PluralRules(code === "pt" ? "pt-PT" : code).select(count) ===
+            "one",
+        );
   });
 });
 
