@@ -268,6 +268,15 @@ const es = {
   searchMissingOrigin: "Elige desde dónde sales.",
   searchMissingDestination: "Elige un destino o «Cualquier lugar».",
   searchMissingDates: "Elige las fechas o un mes.",
+  publishError:
+    "No hemos podido publicar el viaje. Revisa tu conexión e inténtalo de nuevo; no se ha perdido nada de lo que has escrito.",
+  fixStep: "Corregir «{step}»",
+  linkNumber: "Enlace {n}",
+  removeLinkNumber: "Eliminar enlace {n}",
+  linkType: "Tipo de enlace",
+  linkNameInvalid: "Escribe un nombre de al menos 2 caracteres.",
+  linkUrlInvalid: "Usa un enlace que empiece por https://",
+  perPersonSuffix: "€ por persona",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -498,6 +507,15 @@ const en: Messages = {
   searchMissingOrigin: "Choose where you are leaving from.",
   searchMissingDestination: "Choose a destination or “Anywhere”.",
   searchMissingDates: "Choose your dates or a month.",
+  publishError:
+    "We couldn’t publish the trip. Check your connection and try again; nothing you wrote has been lost.",
+  fixStep: "Fix “{step}”",
+  linkNumber: "Link {n}",
+  removeLinkNumber: "Remove link {n}",
+  linkType: "Link type",
+  linkNameInvalid: "Enter a name with at least 2 characters.",
+  linkUrlInvalid: "Use a link starting with https://",
+  perPersonSuffix: "€ per person",
 };
 
 const ca: Messages = {
@@ -697,6 +715,15 @@ const ca: Messages = {
   searchMissingOrigin: "Tria des d’on surts.",
   searchMissingDestination: "Tria una destinació o «Qualsevol lloc».",
   searchMissingDates: "Tria les dates o un mes.",
+  publishError:
+    "No hem pogut publicar el viatge. Revisa la connexió i torna-ho a provar; no s’ha perdut res del que has escrit.",
+  fixStep: "Corregeix «{step}»",
+  linkNumber: "Enllaç {n}",
+  removeLinkNumber: "Elimina l’enllaç {n}",
+  linkType: "Tipus d’enllaç",
+  linkNameInvalid: "Escriu un nom d’almenys 2 caràcters.",
+  linkUrlInvalid: "Fes servir un enllaç que comenci per https://",
+  perPersonSuffix: "€ per persona",
 };
 const fr: Messages = {
   ...en,
@@ -893,6 +920,15 @@ const fr: Messages = {
   searchMissingOrigin: "Choisissez votre lieu de départ.",
   searchMissingDestination: "Choisissez une destination ou « Partout ».",
   searchMissingDates: "Choisissez vos dates ou un mois.",
+  publishError:
+    "Nous n’avons pas pu publier le voyage. Vérifiez votre connexion et réessayez ; rien de ce que vous avez saisi n’a été perdu.",
+  fixStep: "Corriger « {step} »",
+  linkNumber: "Lien {n}",
+  removeLinkNumber: "Supprimer le lien {n}",
+  linkType: "Type de lien",
+  linkNameInvalid: "Saisissez un nom d’au moins 2 caractères.",
+  linkUrlInvalid: "Utilisez un lien commençant par https://",
+  perPersonSuffix: "€ par personne",
 };
 const de: Messages = {
   ...en,
@@ -1088,6 +1124,15 @@ const de: Messages = {
   searchMissingOrigin: "Wähle deinen Abflugort.",
   searchMissingDestination: "Wähle ein Ziel oder „Überall“.",
   searchMissingDates: "Wähle deine Reisedaten oder einen Monat.",
+  publishError:
+    "Wir konnten die Reise nicht veröffentlichen. Prüfe deine Verbindung und versuche es erneut; deine Eingaben bleiben erhalten.",
+  fixStep: "„{step}“ korrigieren",
+  linkNumber: "Link {n}",
+  removeLinkNumber: "Link {n} entfernen",
+  linkType: "Linktyp",
+  linkNameInvalid: "Gib einen Namen mit mindestens 2 Zeichen ein.",
+  linkUrlInvalid: "Verwende einen Link, der mit https:// beginnt.",
+  perPersonSuffix: "€ pro Person",
 };
 const it: Messages = {
   ...en,
@@ -1284,6 +1329,15 @@ const it: Messages = {
   searchMissingOrigin: "Scegli da dove parti.",
   searchMissingDestination: "Scegli una destinazione o «Ovunque».",
   searchMissingDates: "Scegli le date o un mese.",
+  publishError:
+    "Non siamo riusciti a pubblicare il viaggio. Controlla la connessione e riprova; nulla di ciò che hai scritto è andato perso.",
+  fixStep: "Correggi «{step}»",
+  linkNumber: "Link {n}",
+  removeLinkNumber: "Rimuovi link {n}",
+  linkType: "Tipo di link",
+  linkNameInvalid: "Inserisci un nome di almeno 2 caratteri.",
+  linkUrlInvalid: "Usa un link che inizi con https://",
+  perPersonSuffix: "€ a persona",
 };
 const pt: Messages = {
   ...en,
@@ -1480,6 +1534,15 @@ const pt: Messages = {
   searchMissingOrigin: "Escolha de onde parte.",
   searchMissingDestination: "Escolha um destino ou «Qualquer lugar».",
   searchMissingDates: "Escolha as datas ou um mês.",
+  publishError:
+    "Não foi possível publicar a viagem. Verifique a ligação e tente novamente; nada do que escreveu se perdeu.",
+  fixStep: "Corrigir «{step}»",
+  linkNumber: "Link {n}",
+  removeLinkNumber: "Remover link {n}",
+  linkType: "Tipo de link",
+  linkNameInvalid: "Escreva um nome com pelo menos 2 caracteres.",
+  linkUrlInvalid: "Use um link que comece por https://",
+  perPersonSuffix: "€ por pessoa",
 };
 const nl: Messages = {
   ...en,
@@ -1676,6 +1739,15 @@ const nl: Messages = {
   searchMissingOrigin: "Kies waar je vertrekt.",
   searchMissingDestination: "Kies een bestemming of ‘Overal’.",
   searchMissingDates: "Kies je data of een maand.",
+  publishError:
+    "We konden de reis niet publiceren. Controleer je verbinding en probeer het opnieuw; er is niets verloren gegaan van wat je hebt geschreven.",
+  fixStep: "‘{step}’ aanpassen",
+  linkNumber: "Link {n}",
+  removeLinkNumber: "Link {n} verwijderen",
+  linkType: "Type link",
+  linkNameInvalid: "Vul een naam in van minstens 2 tekens.",
+  linkUrlInvalid: "Gebruik een link die begint met https://",
+  perPersonSuffix: "€ per persoon",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

@@ -24,6 +24,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LocationPicker } from "@/components/location-picker";
 import { TravelDatePicker } from "@/components/travel-date-picker";
 import { useAuth } from "@/lib/auth-context";
+import { createTripErrorStep, linkFieldErrors } from "@/lib/create-trip";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
 
@@ -46,6 +47,8 @@ export default function CreateScreen() {
   const [links, setLinks] = useState<EditableLink[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorStep, setErrorStep] = useState<number | null>(null);
+  const [showLinkErrors, setShowLinkErrors] = useState(false);
   const titles = [
     t("routeAndDates"),
     t("tripDetails"),
@@ -58,6 +61,7 @@ export default function CreateScreen() {
 
   function go(next: number) {
     setError(null);
+    setErrorStep(null);
     setStep(next);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   }
@@ -70,12 +74,16 @@ export default function CreateScreen() {
       setError(t("routeRequired"));
       return;
     }
-    if (
-      step === 2 &&
-      links.some((link) => !link.name.trim() || !/^https:\/\//i.test(link.url))
-    ) {
-      setError(t("linkRequired"));
-      return;
+    if (step === 2) {
+      const invalid = links.some((link) => {
+        const errors = linkFieldErrors(link);
+        return errors.name || errors.url;
+      });
+      setShowLinkErrors(invalid);
+      if (invalid) {
+        setError(t("linkRequired"));
+        return;
+      }
     }
     go(Math.min(4, step + 1));
   }
@@ -91,6 +99,7 @@ export default function CreateScreen() {
       return;
     setPending(true);
     setError(null);
+    setErrorStep(null);
     try {
       await createTrip({
         origin: origin.id as `country:${string}` | `airport:${number}`,
@@ -107,7 +116,9 @@ export default function CreateScreen() {
       router.replace("/(tabs)/trips");
     } catch (caught) {
       console.warn("Trip publication failed", caught);
-      setError(t("loadError"));
+      const fieldError = createTripErrorStep(caught);
+      setError(fieldError?.message ?? t("publishError"));
+      setErrorStep(fieldError?.step ?? null);
       setPending(false);
     }
   }
@@ -187,8 +198,9 @@ export default function CreateScreen() {
 
           {step === 1 ? (
             <View className="mt-4 rounded-3xl border border-slate-200 bg-white p-5">
-              <FieldLabel text={t("description")} />
+              <FieldLabel first text={t("description")} />
               <TextInput
+                accessibilityLabel={t("description")}
                 value={description}
                 onChangeText={setDescription}
                 multiline
@@ -199,16 +211,23 @@ export default function CreateScreen() {
                 className="mt-2 min-h-32 rounded-xl border border-slate-300 p-4 text-base text-slate-950"
               />
               <FieldLabel text={t("budgetOptional")} />
-              <TextInput
-                value={budget}
-                onChangeText={setBudget}
-                keyboardType="decimal-pad"
-                placeholder="EUR"
-                placeholderTextColor="#94A3B8"
-                className="mt-2 h-14 rounded-xl border border-slate-300 px-4 text-base text-slate-950"
-              />
+              <View className="mt-2 h-14 flex-row items-center rounded-xl border border-slate-300 px-4">
+                <TextInput
+                  accessibilityLabel={`${t("budgetOptional")}, ${t("perPersonSuffix")}`}
+                  value={budget}
+                  onChangeText={setBudget}
+                  keyboardType="decimal-pad"
+                  placeholder="480"
+                  placeholderTextColor="#94A3B8"
+                  className="h-14 flex-1 text-base text-slate-950"
+                />
+                <Text aria-hidden className="ml-2 text-base text-slate-500">
+                  {t("perPersonSuffix")}
+                </Text>
+              </View>
               <FieldLabel text={t("groupSizeOptional")} />
               <TextInput
+                accessibilityLabel={t("groupSizeOptional")}
                 value={maxParticipants}
                 onChangeText={setMaxParticipants}
                 keyboardType="number-pad"
@@ -224,49 +243,85 @@ export default function CreateScreen() {
               <Text className="text-sm leading-5 text-slate-600">
                 {t("bookingLinksHelp")}
               </Text>
-              {links.map((link) => (
-                <View
-                  key={link.key}
-                  className="mt-4 rounded-2xl bg-slate-50 p-4"
-                >
-                  <TextInput
-                    value={link.name}
-                    onChangeText={(name) => updateLink(link.key, { name })}
-                    placeholder={t("linkName")}
-                    placeholderTextColor="#94A3B8"
-                    className="h-14 rounded-xl border border-slate-300 bg-white px-4 text-slate-950"
-                  />
-                  <SegmentedRadio
-                    label={t("bookingLinks")}
-                    value={link.type}
-                    options={["flight", "accommodation"]}
-                    onChange={(type) => updateLink(link.key, { type })}
-                  />
-                  <TextInput
-                    value={link.url}
-                    onChangeText={(url) => updateLink(link.key, { url })}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="url"
-                    placeholder={t("linkUrl")}
-                    placeholderTextColor="#94A3B8"
-                    className="mt-3 h-14 rounded-xl border border-slate-300 bg-white px-4 text-slate-950"
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() =>
-                      setLinks((current) =>
-                        current.filter((item) => item.key !== link.key),
-                      )
-                    }
-                    className="mt-2 min-h-11 justify-center self-start"
+              {links.map((link, index) => {
+                const number = index + 1;
+                const errors = showLinkErrors
+                  ? linkFieldErrors(link)
+                  : { name: false, url: false };
+                return (
+                  <View
+                    key={link.key}
+                    className="mt-4 rounded-2xl bg-slate-50 p-4"
                   >
-                    <Text className="font-bold text-red-600">
-                      {t("remove")}
-                    </Text>
-                  </Pressable>
-                </View>
-              ))}
+                    <View className="flex-row items-center justify-between">
+                      <Text
+                        accessibilityRole="header"
+                        className="text-sm font-bold text-slate-800"
+                      >
+                        {t("linkNumber", { n: number })}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t("removeLinkNumber", {
+                          n: number,
+                        })}
+                        onPress={() =>
+                          setLinks((current) =>
+                            current.filter((item) => item.key !== link.key),
+                          )
+                        }
+                        className="h-11 min-w-11 flex-row items-center justify-center gap-1.5 rounded-xl px-2 active:bg-red-50"
+                      >
+                        <Feather
+                          aria-hidden
+                          name="trash-2"
+                          size={18}
+                          color="#DC2626"
+                        />
+                        <Text className="font-bold text-red-600">
+                          {t("remove")}
+                        </Text>
+                      </Pressable>
+                    </View>
+                    <FieldLabel text={t("linkName")} spacing="mt-3" />
+                    <TextInput
+                      accessibilityLabel={t("linkName")}
+                      value={link.name}
+                      onChangeText={(name) => updateLink(link.key, { name })}
+                      placeholderTextColor="#94A3B8"
+                      className={`mt-2 h-14 rounded-xl border bg-white px-4 text-base text-slate-950 ${errors.name ? "border-red-600" : "border-slate-300"}`}
+                    />
+                    {errors.name ? (
+                      <Text className="mt-1 text-xs font-semibold text-red-700">
+                        {t("linkNameInvalid")}
+                      </Text>
+                    ) : null}
+                    <SegmentedRadio
+                      label={t("linkType")}
+                      value={link.type}
+                      options={["flight", "accommodation"]}
+                      onChange={(type) => updateLink(link.key, { type })}
+                    />
+                    <FieldLabel text={t("linkUrl")} spacing="mt-4" />
+                    <TextInput
+                      accessibilityLabel={t("linkUrl")}
+                      value={link.url}
+                      onChangeText={(url) => updateLink(link.key, { url })}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="url"
+                      placeholder="https://"
+                      placeholderTextColor="#94A3B8"
+                      className={`mt-2 h-14 rounded-xl border bg-white px-4 text-base text-slate-950 ${errors.url ? "border-red-600" : "border-slate-300"}`}
+                    />
+                    {errors.url ? (
+                      <Text className="mt-1 text-xs font-semibold text-red-700">
+                        {t("linkUrlInvalid")}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })}
               <Pressable
                 accessibilityRole="button"
                 disabled={links.length >= 20}
@@ -342,12 +397,25 @@ export default function CreateScreen() {
           ) : null}
 
           {error ? (
-            <Text
-              accessibilityRole="alert"
-              className="mt-4 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700"
-            >
-              {error}
-            </Text>
+            <View className="mt-4 rounded-xl bg-red-50 p-4">
+              <Text
+                accessibilityRole="alert"
+                className="text-sm font-semibold leading-5 text-red-700"
+              >
+                {error}
+              </Text>
+              {errorStep !== null ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => go(errorStep)}
+                  className="mt-2 min-h-11 justify-center self-start"
+                >
+                  <Text className="font-bold text-brand-600">
+                    {t("fixStep", { step: titles[errorStep] ?? "" })}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
           ) : null}
           <View className="mt-5 flex-row gap-3">
             {step > 0 ? (
@@ -381,8 +449,23 @@ export default function CreateScreen() {
   );
 }
 
-function FieldLabel({ text }: { text: string }) {
-  return <Text className="mt-5 text-sm font-bold text-slate-800">{text}</Text>;
+function FieldLabel({
+  text,
+  first = false,
+  spacing = "mt-5",
+}: {
+  text: string;
+  /** First field of a card: the card padding already provides the spacing. */
+  first?: boolean;
+  spacing?: "mt-3" | "mt-4" | "mt-5";
+}) {
+  return (
+    <Text
+      className={`text-sm font-bold text-slate-800 ${first ? "" : spacing}`}
+    >
+      {text}
+    </Text>
+  );
 }
 
 function SegmentedRadio<
