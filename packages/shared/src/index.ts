@@ -1,4 +1,5 @@
 export * from "./chat";
+export * from "./chat-timeline";
 export * from "./format";
 export * from "./locations";
 export * from "./i18n";

@@ -261,6 +261,8 @@ const es = {
   participantsCountOne: "{count} integrante",
   participantsCountOther: "{count} integrantes",
   places: "Plazas",
+  today: "Hoy",
+  yesterday: "Ayer",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -484,6 +486,8 @@ const en: Messages = {
   participantsCountOne: "{count} member",
   participantsCountOther: "{count} members",
   places: "Places",
+  today: "Today",
+  yesterday: "Yesterday",
 };
 
 const ca: Messages = {
@@ -676,6 +680,8 @@ const ca: Messages = {
   participantsCountOne: "{count} integrant",
   participantsCountOther: "{count} integrants",
   places: "Places",
+  today: "Avui",
+  yesterday: "Ahir",
 };
 const fr: Messages = {
   ...en,
@@ -865,6 +871,8 @@ const fr: Messages = {
   participantsCountOne: "{count} membre",
   participantsCountOther: "{count} membres",
   places: "Places",
+  today: "Aujourd’hui",
+  yesterday: "Hier",
 };
 const de: Messages = {
   ...en,
@@ -1053,6 +1061,8 @@ const de: Messages = {
   participantsCountOne: "{count} Mitglied",
   participantsCountOther: "{count} Mitglieder",
   places: "Plätze",
+  today: "Heute",
+  yesterday: "Gestern",
 };
 const it: Messages = {
   ...en,
@@ -1242,6 +1252,8 @@ const it: Messages = {
   participantsCountOne: "{count} partecipante",
   participantsCountOther: "{count} partecipanti",
   places: "Posti",
+  today: "Oggi",
+  yesterday: "Ieri",
 };
 const pt: Messages = {
   ...en,
@@ -1431,6 +1443,8 @@ const pt: Messages = {
   participantsCountOne: "{count} participante",
   participantsCountOther: "{count} participantes",
   places: "Lugares",
+  today: "Hoje",
+  yesterday: "Ontem",
 };
 const nl: Messages = {
   ...en,
@@ -1620,6 +1634,8 @@ const nl: Messages = {
   participantsCountOne: "{count} deelnemer",
   participantsCountOther: "{count} deelnemers",
   places: "Plaatsen",
+  today: "Vandaag",
+  yesterday: "Gisteren",
 };
 
 const translations: Record<SupportedLocale, Messages> = {
