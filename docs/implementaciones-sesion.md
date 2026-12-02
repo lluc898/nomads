@@ -74,3 +74,25 @@ Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funci
 - **URL estable del túnel:** el túnel de cuenta de Expo genera un host aleatorio (`c-…-<aleatorio>.on.expo.app`) en cada arranque, por eso el proyecto guardado en Expo Go quedaba en gris. `apps/mobile/scripts/start-server.mjs` usa ahora el túnel anónimo con subdominio fijo (`EXPO_TUNNEL_SUBDOMAIN` en `deploy/.env`, no versionado) → `https://<subdominio>.boltexpo.dev`, que se mantiene entre reinicios y despliegues. Healthcheck, `/expo` y la lista de retorno OAuth móvil aceptan `boltexpo.dev`.
 - `scripts/deploy.sh` verifica a través del proxy local (`curl --resolve … 127.0.0.1`) porque el servidor no alcanza su propia IP pública.
 - Verificado: typecheck, lint, tests y `expo export --platform ios` en verde; web healthy; `mobile-dev` healthy; `/expo` → `exp://<subdominio>.boltexpo.dev/`; tras `docker restart` la URL es idéntica y el manifiesto responde 200.
+
+## Revisión de UI de la app móvil (2026-12-02)
+
+Implementado el handoff `design-plans/ui-review-app-2026-12-02.md` (UI-001 a UI-015), un commit por grupo de la secuencia (`720bb08` … `64c3d60`). Detalle completo, desviaciones y validación en la sección "Completion evidence" del handoff.
+
+- **Tokens y campos:** `brand-700` (inexistente) → `brand-600`; inputs de perfil a `h-14`; username fijo como dato de solo lectura con candado.
+- **Iconografía:** Feather en toda la app (MaterialCommunityIcons solo para avión y cama en enlaces de reserva); fuera los glifos Unicode, los emoji y los iconos dibujados con `View`.
+- **Formato compartido:** `packages/shared/src/format.ts` (`formatPrice`, `formatPlaces`, `formatParticipants`, `formatDateRange`) con plurales en 8 idiomas. `priceFrom` recibe el precio ya formateado; web (`trip-card.tsx`, `viajes/[slug]/page.tsx`) y app actualizadas a la vez.
+- **Chat:** abre en el último mensaje y sigue los nuevos salvo si se lee historial; separadores de día y agrupación (`packages/shared/src/chat-timeline.ts`); cabecera con viaje, integrantes y campana; botón de envío con estados claros.
+- **Detalle:** chat primero en la tarjeta de estado; abandonar o finalizar al final como acción `ghost` destructiva (confirmaciones intactas); precio y plazas con formato; créditos de la foto legibles bajo la portada.
+- **Buscador de Inicio:** el botón ya no se deshabilita en silencio; indica qué falta y enfoca el primer campo. El placeholder de destino es una instrucción y no se preselecciona "Cualquier lugar".
+- **Crear viaje:** sin hueco en el paso 2, sufijo "€ por persona", enlaces numerados con etiquetas visibles y validación por campo, `publishError` y salto al paso con error de servidor.
+- **Accesibilidad:** nombres y roles en atrás, filas, integrantes, solicitudes y selector de ubicación; calendario con objetivos de 44 pt; `components/avatar.tsx` con alternativa si falla la imagen.
+- **Pulido:** tarjetas finalizadas legibles con badge e icono; hero y cabeceras más compactos; lista de Mensajes con fechas relativas.
+
+### Verificación y despliegue
+
+- `corepack pnpm typecheck`, `lint` y `test` (shared 44, mobile 8, web 12) en verde; `expo export --platform ios` OK; greps de clases inexistentes y glifos sin resultados.
+- `scripts/deploy.sh all`: web (con migraciones) y `mobile-dev` reconstruidos y healthy. Vía proxy local: web HTTP 200 y `/expo` → 302 a `exp://viajeroshub-b3427f4329.boltexpo.dev/` (manifiesto 200).
+- Web comprobada en el HTML renderizado: "1 plaza disponible", "Desde 6464 €" y detalle con "Plazas" y "6464 €".
+- **Pendiente en dispositivo:** repetir las capturas C1–C11 en iPhone (Expo Go), una pasada en Android, VoiceOver/TalkBack y iPhone SE. No se ha podido verificar visualmente la app en este entorno.
+- **Decisiones abiertas de producto:** atribución con botón de info en tarjetas (hoy, línea siempre visible) y copy del hero para que "Buscar viajes" quepa sin scroll en 375 x 667.

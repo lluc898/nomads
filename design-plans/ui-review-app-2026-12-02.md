@@ -589,11 +589,86 @@ Cada grupo: typecheck, lint y test en verde antes del siguiente commit.
 
 The development agent must update this section after implementation:
 
-- [ ] Each correction marked complete or explicitly deferred with reason.
-- [ ] Validation matrix executed with results.
-- [ ] Repository checks executed with results.
-- [ ] Screenshots or recordings added where visual verification is required and supported.
-- [ ] Deviations from this handoff documented with evidence.
+- [x] Each correction marked complete or explicitly deferred with reason.
+- [x] Validation matrix executed with results (lo que no se pudo ejecutar está marcado como **no verificado**).
+- [x] Repository checks executed with results.
+- [ ] Screenshots or recordings added where visual verification is required and supported. → **No soportado en este entorno**: no hay dispositivo, simulador ni `react-native-web` (no se añaden dependencias), así que la app no se puede renderizar aquí. Playwright tampoco está instalado en el servidor; la web se verificó con el HTML renderizado en servidor.
+- [x] Deviations from this handoff documented with evidence.
+
+Implementado el 2026-12-02 sobre `f172e5d`, un commit por grupo de la secuencia:
+
+| Grupo | Commit | Correcciones |
+| --- | --- | --- |
+| 1 | `720bb08` | UI-001, UI-002 (+ este handoff) |
+| 2 | `fd6c565` | UI-003 |
+| 3 | `62be2df` | UI-008 |
+| 4 | `f62ee09` | UI-005, UI-006 |
+| 5 | `ce0a538` | UI-007 |
+| 6 | `3a16e73` | UI-004 |
+| 7 | `2dc11dc` | UI-009, UI-010 |
+| 8 | `d3e8d6f` | UI-011, UI-012 |
+| 9 | `64c3d60` | UI-013, UI-014, UI-015 |
+
+### Estado por corrección
+
+- **UI-001 — Completada.** 12 clases `brand-700` → `brand-600`. Grep de regresión sin resultados.
+- **UI-002 — Completada.** Inputs a `h-14` / `min-h-14` con `leading-6`. Con el username fijo se muestra como valor de solo lectura (`bg-slate-50`, `@usuario` en `slate-900` seminegrita, `Feather lock` 16 px `slate-500`) con `accessibilityLabel` nuevo `usernameFixedLabel` ("Nombre de usuario, @llu, no se puede cambiar"). `placeholderTextColor` añadido. Instagram también recibe `accessibilityLabel`.
+- **UI-003 — Completada.** Feather en todos los archivos citados (y `MaterialCommunityIcons` `airplane`/`bed-outline` solo en los enlaces de reserva). Atrás idéntico (`chevron-left` 22 px) en Detalle, Chat, Notificaciones, Resultados y Perfil público. Iconos decorativos con `aria-hidden`. Grep de glifos sin resultados.
+- **UI-004 — Completada.** Botón siempre habilitado salvo `loading`. Al pulsar con datos incompletos se muestra un texto `accessibilityRole="alert"` con lo que falta (`searchMissingOrigin/Destination/Dates`), el campo pendiente se marca en rojo y se enfoca el primero (`TextInput.focus()` para ubicaciones, apertura del calendario para fechas). Placeholder de "Hacia" = `destinationPlaceholder` ("Elige destino o «Cualquier lugar»"). **No** se preselecciona "Cualquier lugar" (stop condition respetada). Lógica en `apps/mobile/lib/trip-search.ts` (`missingTripSearchFields`) con test.
+- **UI-005 — Completada.** `ScrollView` con `ref`: `scrollToEnd` sin animación tras la primera carga y animado al enviar (siempre) o recibir (solo si la distancia al final < 120 pt). Separadores de día ("Hoy", "Ayer", "16 de diciembre", con año si no es el actual) con `buildChatTimeline` / `formatChatDay` en `packages/shared/src/chat-timeline.ts`, con tests de cambio de día, de año y de zona horaria local.
+- **UI-006 — Completada.** Cabecera única con atrás, título del viaje (`tripTo`) + "N integrantes" (`formatParticipants`) como `Pressable` `accessibilityRole="link"` al detalle, y campana Feather a la derecha. Sin título/subtítulo internos ni tarjeta en modo independiente; fondo `bg-slate-50`, barra de entrada `bg-white` con borde superior y `12 + insets.bottom` (sin el inset con el teclado abierto). Agrupación < 5 min del mismo autor (hueco de 36 pt, `mt-1`, hora solo en el último). Envío: `bg-slate-200` + icono `#94A3B8` deshabilitado, `bg-brand-500` + blanco habilitado, `ActivityIndicator` al enviar, `accessibilityState`. Mensajes de sistema sin hora repetida en el mismo minuto. El modo incrustado se conserva.
+- **UI-007 — Completada.** Tarjeta de estado: `check-circle` + "Ya formas parte del viaje" y debajo el CTA "Ir al chat del grupo" (primario para miembros activos). Al final, sección "Gestionar participación" (`manageParticipation`) con "Abandonar viaje" / "Finalizar viaje" como botón `ghost` destructivo (`text-red-700`, sin borde, `min-h-12`, icono `log-out` / `archive`). Los `Alert` de confirmación no cambian.
+- **UI-008 — Completada.** `packages/shared/src/format.ts`: `formatPrice`, `formatPlaces`, `formatParticipants`, `formatDateRange` con tests. `priceFrom` = "Desde {price}" en los 8 idiomas, que recibe el precio ya formateado. Consumidores app (tarjeta, detalle, revisión de Crear) y web (`trip-card.tsx`, `viajes/[slug]/page.tsx`) actualizados a la vez. Detalle: precio y plazas en fila con etiquetas con mayúscula inicial (`guidePrice`, nueva `places`), plazas en `green-700` con icono `users` (o `x-circle` + `red-700` si está completo). "Creado por" solo cuando no hay lista de integrantes visible.
+- **UI-009 — Completada.** `FieldLabel first` sin margen superior. Presupuesto con placeholder "480" y sufijo visible "€ por persona" (`perPersonSuffix`). Cada enlace: encabezado "Enlace n", botón "Eliminar" con `trash-2` (44 pt, `accessibilityLabel` "Eliminar enlace n"), etiquetas visibles "Nombre del enlace", "Tipo de enlace" (`linkType`) y "Enlace HTTPS" con placeholder `https://`. `accessibilityLabel` en todos los `TextInput`. Validación por campo con borde `red-600` y mensaje (`linkNameInvalid`, `linkUrlInvalid`).
+- **UI-010 — Completada.** `publishError` en los 8 idiomas. Si el API devuelve `errors` de Zod, se muestra el primero del paso más temprano con un botón "Corregir «paso»" (`fixStep`) que lleva a ese paso (`createTripErrorStep` en `apps/mobile/lib/create-trip.ts`, con test). Los datos se conservan y "Publicar viaje" reintenta.
+- **UI-011 — Completada.** Sin `opacity-60`. Viaje finalizado: overlay `bg-black/50`, badge `bg-slate-900/80` con `archive` + "Viaje finalizado", CTA `bg-slate-100 text-slate-700` y plazas ocultas. El texto del cuerpo mantiene sus colores.
+- **UI-012 — Completada.** Atrás con rol y `t("back")`. Filas de conversación como `button` con etiqueta compuesta. Integrantes y solicitudes como `link` con "{nombre}, {rol}" y pista `openProfileHint`. `LocationPicker` seleccionado = "{etiqueta}: {valor}. Cambiar" y resultados con rol. Unirse, aceptar y rechazar con rol y estado. Celdas del calendario de 44 pt (círculo visual de 36 pt dentro) y conmutador `min-h-11`. Nuevo `components/avatar.tsx` con `onError` → inicial, que sustituye las cinco copias.
+- **UI-013 — Completada con la variante "siempre visible"** (ver desviaciones). Línea de 12 px "Foto: {autor} · {licencia}" (hasta 2 líneas, `slate-500` sobre blanco ≈ 4.8:1) bajo la imagen en la tarjeta y bajo la portada en el detalle, como enlace de 44 pt de alto a `sourceUrl`, con `accessibilityLabel` `photoCreditLabel`. En la tarjeta no dispara la navegación (`stopPropagation`).
+- **UI-014 — Completada parcialmente.** Inicio: eliminado `homeQuestion`, H1 a `text-3xl leading-9`, `pt-6` y avatar pulsable hacia Perfil (`navProfile`). Crear: eliminado el eyebrow redundante. Detalle: subtítulo "Desde {origen}". El criterio "Buscar viajes visible sin scroll en 375 x 667" **no se cumple solo con estos cambios** (ver desviaciones): requiere decisión de producto sobre el copy del hero (stop condition).
+- **UI-015 — Completada salvo la vista previa de sistema.** Fechas relativas con `formatConversationTime` (hora hoy, "Ayer", día de la semana < 7 días, "14 nov" o "14 nov 2025"). Sin borde en la última fila. Chats vacíos en cursiva "Sin mensajes todavía" (`noMessagesYet`). **Aplazado**: la vista previa sin prefijo para mensajes de sistema, porque `TripConversationSummary` no expone el tipo y no se cambia el contrato sin versión.
+
+### Comandos y resultados
+
+| Comando | Resultado |
+| --- | --- |
+| `corepack pnpm typecheck` | 6/6 tareas OK, 0 errores (tras cada grupo y al final) |
+| `corepack pnpm lint` | 6/6 tareas OK, 0 errores y 0 avisos (web con `--max-warnings=0`) |
+| `corepack pnpm test` | 7/7 tareas OK. shared 44 tests (incluye `format.test.ts` y `chat-timeline.test.ts`), mobile 8 (incluye `create-trip.test.ts` y `missingTripSearchFields`), web 12 |
+| `corepack pnpm --filter @viajeroshub/mobile build` | `expo export --platform ios` OK; bundle Hermes de 5,2 MB |
+| `grep -rnE "(text\|bg\|border)-brand-(100…900)\|h-13" apps/mobile/app apps/mobile/components` | Sin resultados |
+| `grep -rnE "⌕\|▣\|➤\|✎\|🔔\|🔕\|✈\|🏨\|◎\|✦\|↗\|‹\|›\|⌄\|⌃\|\\u2190" apps/mobile/app apps/mobile/components` | Sin resultados |
+| `git push origin main` | `f172e5d..64c3d60` |
+| `scripts/deploy.sh all` | web reconstruida + migraciones (`migrate`), `viajeroshub-web` y `viajeroshub-mobile-dev` healthy |
+| `curl --resolve viajes.llucbosch.com:443:127.0.0.1 https://viajes.llucbosch.com` | HTTP 200 |
+| `… /expo` | HTTP 302 → `exp://viajeroshub-b3427f4329.boltexpo.dev/`; el manifiesto del túnel responde 200 |
+
+### Validation matrix — resultados
+
+| Fila | Resultado |
+| --- | --- |
+| iOS Inicio (6.9" y 375 pt) | **No verificado en dispositivo.** Código: mensaje de campos pendientes + foco, iconos Feather, `useTabBarInset` sin cambios. Estimación de altura para 375 x 667 en desviaciones. |
+| iOS Detalle (owner, aprobado, pendiente, anónimo, finalizado) + VoiceOver | **No verificado en dispositivo ni con VoiceOver.** Revisado por código: orden chat primero / salida al final, `Alert` intactos, `brand-600`, `formatPlaces` ("1 plaza disponible", test), `formatPrice`, atrás con etiqueta. |
+| iOS Chat (> 30 mensajes, varios días, solo lectura, silenciado, teclado) | **No verificado en dispositivo.** Agrupación y separadores cubiertos por tests unitarios. Anclaje, teclado (`keyboardVerticalOffset={insets.top}`) y anuncio "Enviar, atenuado" pendientes de comprobar en iPhone. |
+| iOS Crear 1–5 (texto máximo, enlace inválido, modo avión) | **No verificado en dispositivo.** Asignación de errores a pasos y validación por campo cubiertas por tests. |
+| iOS Mis viajes | **No verificado en dispositivo.** Contraste del texto de una tarjeta finalizada: ya no hay opacidad, así que valen los colores base (`slate-700`/`slate-500` sobre blanco ≥ 4.7:1). |
+| iOS Mensajes | **No verificado en dispositivo.** Formato relativo cubierto por tests. |
+| iOS Perfil (texto máximo) | **No verificado en dispositivo.** |
+| Android (Expo Go) + TalkBack | **No verificado** (sin dispositivo). Todos los nombres de icono existen en los glyphmaps de `@expo/vector-icons` 15.1.1, así que no debería aparecer "tofu". `Intl.PluralRules`/`NumberFormat`/`formatToParts` dependen de Hermes Intl: pendiente de confirmar en Android. |
+| Web `/` y `/viajes/[slug]` | **Verificado (HTML renderizado en servidor, `es`)**: tarjetas "1 plaza disponible", "4 plazas disponibles", "Desde 6464 €", "Desde 480 €", "Desde 950 €"; detalle `abidjan-abj-d07e66a9`: "Precio orientativo 6464 €", "Plazas · 1 plaza disponible", sin "EUR" visible. No se pudieron tomar capturas a 360/1440 px (Playwright no está instalado en el servidor). |
+
+Verificación visual en la app: **ninguna** (ver arriba). Pendiente: repetir C1–C11 en el iPhone de las capturas con Expo Go (`https://viajes.llucbosch.com/expo`), y hacer una pasada en Android.
+
+### Desviaciones justificadas
+
+1. **UI-013 (atribución):** en lugar del botón de info en las tarjetas se usa la alternativa de la stop condition, una línea de 12 px siempre visible bajo la imagen, también en el detalle. Motivo: el encargo pide no cambiar los requisitos de atribución sin confirmación, y ocultar los créditos tras un botón reduce la visibilidad actual de la atribución CC BY-SA. Si producto o legal confirman que basta un botón de info, el cambio se limita a `trip-card.tsx`.
+2. **UI-014 (iPhone SE):** con los cambios pedidos, la altura estimada en 375 x 667 pt es de unos 650 pt hasta el final del botón "Buscar viajes" (cabecera unos 56, hero con eyebrow, H1 de 2 líneas y subtítulo de 3 líneas unos 190, buscador unos 410), frente a unos 553 pt visibles por encima de la isla. Para cumplirlo habría que quitar el subtítulo `homeSubtitle` o el eyebrow, que es el copy del hero que la stop condition reserva a producto. No se toca.
+3. **UI-006:** en vez de elevar `getTrip` a la pantalla, `TripChat` en modo `standalone` renderiza la cabecera completa (atrás, título, integrantes, campana) y carga el viaje una sola vez. Así el estado de silencio y su error siguen en un único componente. `messages/[slug].tsx` queda como contenedor con `SafeAreaView`.
+4. **UI-003:** no se crea `components/icon.tsx`: `MaterialCommunityIcons` se usa en un único punto (enlaces de reserva), así que se importa directamente como hace la isla. También se sustituyeron glifos no listados: `🌐` y `✓` de `LanguageSelector` (`globe`, `check`) y `✦` de `acceso.tsx` / `placeholder-screen.tsx` (`compass`).
+5. **UI-015 / contraste:** el handoff pedía `italic text-slate-400` para los chats vacíos, pero `slate-400` sobre blanco da unos 2.6:1 y no cumple AA (`CLAUDE.md`). Se usa `italic text-slate-500` (unos 4.8:1). Por lo mismo, la fecha de la fila pasa de `text-[11px] slate-400` a `text-xs slate-500`.
+6. **UI-008:** `ca` hereda de `es` y `fr/de/it/pt/nl` heredan de `en` (`...es` / `...en`), por eso `priceFrom` solo existía en dos bloques. Todas las claves nuevas se han añadido explícitamente en los 8 bloques. Se añade la etiqueta `places` ("Plazas") y se elimina la clave sin uso `availablePlaces`. `packages/database` reutiliza `formatDateRange` de shared (misma implementación; Prettier reformateó además unas líneas largas de ese archivo, sin cambios de comportamiento).
+7. **UI-009:** la validación por campo usa `tripLinkInputSchema.shape` de shared (la misma regla que el servidor), que exige un nombre de al menos 2 caracteres. Antes bastaba con que no estuviera vacío. El sufijo es "€" porque Crear no envía moneda y la base de datos usa `EUR` por defecto.
+8. **UI-012 (extra):** la etiqueta accesible de cada día del calendario era `"{día} de {mes} de {año}"` con "de" fijo en español; ahora usa `Intl.DateTimeFormat(locale, { dateStyle: "full" })`.
+9. **UI-007:** como no existía una "etiqueta secundaria" para `left`/`expired`/finalizado, el acceso al chat de solo lectura usa el mismo texto con estilo secundario (contorno azul).
 
 ## Development-agent prompt
 
