@@ -159,6 +159,16 @@ export default function TripDetailScreen() {
     }
   }
 
+  const activeMember =
+    trip?.status === "published" &&
+    (trip.viewerMembershipStatus === "owner" ||
+      trip.viewerMembershipStatus === "approved");
+  const hasChatAccess =
+    trip?.viewerMembershipStatus === "owner" ||
+    trip?.viewerMembershipStatus === "approved" ||
+    trip?.viewerMembershipStatus === "left" ||
+    trip?.viewerMembershipStatus === "expired";
+
   async function handleShare() {
     if (!trip) return;
     const title = t("tripTo", { destination: trip.destination });
@@ -296,9 +306,17 @@ export default function TripDetailScreen() {
                   </View>
                 ) : trip.viewerMembershipStatus === "owner" ||
                   trip.viewerMembershipStatus === "approved" ? (
-                  <Text className="font-bold text-green-700">
-                    {t("alreadyMember")}
-                  </Text>
+                  <View className="flex-row items-center gap-2">
+                    <Feather
+                      aria-hidden
+                      name="check-circle"
+                      size={18}
+                      color="#15803D"
+                    />
+                    <Text className="flex-1 font-bold text-green-700">
+                      {t("alreadyMember")}
+                    </Text>
+                  </View>
                 ) : trip.viewerMembershipStatus === "pending" ? (
                   <Text className="font-bold text-amber-700">
                     {t("requestPending")}
@@ -325,27 +343,26 @@ export default function TripDetailScreen() {
                     {notice}
                   </Text>
                 ) : null}
-                {trip.status === "published" &&
-                trip.viewerMembershipStatus === "owner" ? (
+                {hasChatAccess ? (
                   <Pressable
-                    disabled={busy}
-                    onPress={handleArchiveTrip}
-                    className="mt-4 min-h-12 items-center justify-center rounded-xl border border-red-200 disabled:opacity-50"
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/messages/${trip.slug}`)}
+                    className={`mt-4 min-h-14 flex-row items-center justify-center gap-3 rounded-xl px-5 ${
+                      activeMember
+                        ? "bg-brand-500 active:bg-brand-600"
+                        : "border border-blue-200 bg-white active:bg-brand-50"
+                    }`}
                   >
-                    <Text className="font-bold text-red-700">
-                      {t("closeTrip")}
-                    </Text>
-                  </Pressable>
-                ) : null}
-                {trip.status === "published" &&
-                trip.viewerMembershipStatus === "approved" ? (
-                  <Pressable
-                    disabled={busy}
-                    onPress={handleLeaveTrip}
-                    className="mt-4 min-h-12 items-center justify-center rounded-xl border border-red-200 disabled:opacity-50"
-                  >
-                    <Text className="font-bold text-red-700">
-                      {t("leaveTrip")}
+                    <Feather
+                      aria-hidden
+                      name="message-circle"
+                      size={20}
+                      color={activeMember ? "white" : "#0857C9"}
+                    />
+                    <Text
+                      className={`font-extrabold ${activeMember ? "text-white" : "text-brand-600"}`}
+                    >
+                      {t("openGroupChat")}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -589,24 +606,41 @@ export default function TripDetailScreen() {
                 </View>
               ) : null}
 
-              {trip.viewerMembershipStatus === "owner" ||
-              trip.viewerMembershipStatus === "approved" ||
-              trip.viewerMembershipStatus === "left" ||
-              trip.viewerMembershipStatus === "expired" ? (
-                <Pressable
-                  onPress={() => router.push(`/messages/${trip.slug}`)}
-                  className="min-h-14 flex-row items-center justify-center gap-3 rounded-2xl bg-brand-500 px-5 active:opacity-80"
-                >
-                  <Feather
-                    aria-hidden
-                    name="message-circle"
-                    size={20}
-                    color="white"
-                  />
-                  <Text className="font-extrabold text-white">
-                    {t("openGroupChat")}
+              {trip.status === "published" &&
+              (trip.viewerMembershipStatus === "owner" ||
+                trip.viewerMembershipStatus === "approved") ? (
+                <View className="rounded-3xl border border-slate-200 bg-white px-5 py-4">
+                  <Text className="text-sm font-bold text-slate-500">
+                    {t("manageParticipation")}
                   </Text>
-                </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: busy }}
+                    disabled={busy}
+                    onPress={
+                      trip.viewerMembershipStatus === "owner"
+                        ? handleArchiveTrip
+                        : handleLeaveTrip
+                    }
+                    className="mt-1 min-h-12 flex-row items-center gap-2 self-start rounded-xl active:opacity-60 disabled:opacity-50"
+                  >
+                    <Feather
+                      aria-hidden
+                      name={
+                        trip.viewerMembershipStatus === "owner"
+                          ? "archive"
+                          : "log-out"
+                      }
+                      size={18}
+                      color="#B91C1C"
+                    />
+                    <Text className="font-bold text-red-700">
+                      {trip.viewerMembershipStatus === "owner"
+                        ? t("closeTrip")
+                        : t("leaveTrip")}
+                    </Text>
+                  </Pressable>
+                </View>
               ) : null}
             </View>
           </ScrollView>

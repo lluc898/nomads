@@ -263,6 +263,7 @@ const es = {
   places: "Plazas",
   today: "Hoy",
   yesterday: "Ayer",
+  manageParticipation: "Gestionar participación",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -488,6 +489,7 @@ const en: Messages = {
   places: "Places",
   today: "Today",
   yesterday: "Yesterday",
+  manageParticipation: "Manage participation",
 };
 
 const ca: Messages = {
@@ -682,6 +684,7 @@ const ca: Messages = {
   places: "Places",
   today: "Avui",
   yesterday: "Ahir",
+  manageParticipation: "Gestiona la participació",
 };
 const fr: Messages = {
   ...en,
@@ -873,6 +876,7 @@ const fr: Messages = {
   places: "Places",
   today: "Aujourd’hui",
   yesterday: "Hier",
+  manageParticipation: "Gérer la participation",
 };
 const de: Messages = {
   ...en,
@@ -1063,6 +1067,7 @@ const de: Messages = {
   places: "Plätze",
   today: "Heute",
   yesterday: "Gestern",
+  manageParticipation: "Teilnahme verwalten",
 };
 const it: Messages = {
   ...en,
@@ -1254,6 +1259,7 @@ const it: Messages = {
   places: "Posti",
   today: "Oggi",
   yesterday: "Ieri",
+  manageParticipation: "Gestisci la partecipazione",
 };
 const pt: Messages = {
   ...en,
@@ -1445,6 +1451,7 @@ const pt: Messages = {
   places: "Lugares",
   today: "Hoje",
   yesterday: "Ontem",
+  manageParticipation: "Gerir participação",
 };
 const nl: Messages = {
   ...en,
@@ -1636,6 +1643,7 @@ const nl: Messages = {
   places: "Plaatsen",
   today: "Vandaag",
   yesterday: "Gisteren",
+  manageParticipation: "Deelname beheren",
 };
 
 const translations: Record<SupportedLocale, Messages> = {
