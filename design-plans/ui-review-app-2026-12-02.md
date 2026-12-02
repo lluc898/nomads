@@ -670,6 +670,8 @@ Verificación visual en la app: **ninguna** (ver arriba). Pendiente: repetir C1�
 8. **UI-012 (extra):** la etiqueta accesible de cada día del calendario era `"{día} de {mes} de {año}"` con "de" fijo en español; ahora usa `Intl.DateTimeFormat(locale, { dateStyle: "full" })`.
 9. **UI-007:** como no existía una "etiqueta secundaria" para `left`/`expired`/finalizado, el acceso al chat de solo lectura usa el mismo texto con estilo secundario (contorno azul).
 
+10. **Hermes / `Intl` (fallo encontrado en dispositivo, corregido en `03141e4`):** `formatPlaces`/`formatParticipants` usaban `Intl.PluralRules`, que no existe en Hermes, y la app fallaba al renderizar `TripCard` ("undefined cannot be used as a constructor"). Se sustituye por reglas explícitas (`isSingular`), contrastadas con `Intl.PluralRules` en los tests (`pt` = pt-PT, porque las traducciones son de Portugal). `chatDayKey` ya no usa `formatToParts` en el dispositivo. Lección: `Intl` en Hermes es parcial; los tests en Node no lo detectan.
+
 ## Development-agent prompt
 
 ```text
