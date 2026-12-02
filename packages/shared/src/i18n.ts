@@ -277,6 +277,7 @@ const es = {
   linkNameInvalid: "Escribe un nombre de al menos 2 caracteres.",
   linkUrlInvalid: "Usa un enlace que empiece por https://",
   perPersonSuffix: "€ por persona",
+  openProfileHint: "Abre el perfil",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -516,6 +517,7 @@ const en: Messages = {
   linkNameInvalid: "Enter a name with at least 2 characters.",
   linkUrlInvalid: "Use a link starting with https://",
   perPersonSuffix: "€ per person",
+  openProfileHint: "Opens the profile",
 };
 
 const ca: Messages = {
@@ -724,6 +726,7 @@ const ca: Messages = {
   linkNameInvalid: "Escriu un nom d’almenys 2 caràcters.",
   linkUrlInvalid: "Fes servir un enllaç que comenci per https://",
   perPersonSuffix: "€ per persona",
+  openProfileHint: "Obre el perfil",
 };
 const fr: Messages = {
   ...en,
@@ -929,6 +932,7 @@ const fr: Messages = {
   linkNameInvalid: "Saisissez un nom d’au moins 2 caractères.",
   linkUrlInvalid: "Utilisez un lien commençant par https://",
   perPersonSuffix: "€ par personne",
+  openProfileHint: "Ouvre le profil",
 };
 const de: Messages = {
   ...en,
@@ -1133,6 +1137,7 @@ const de: Messages = {
   linkNameInvalid: "Gib einen Namen mit mindestens 2 Zeichen ein.",
   linkUrlInvalid: "Verwende einen Link, der mit https:// beginnt.",
   perPersonSuffix: "€ pro Person",
+  openProfileHint: "Öffnet das Profil",
 };
 const it: Messages = {
   ...en,
@@ -1338,6 +1343,7 @@ const it: Messages = {
   linkNameInvalid: "Inserisci un nome di almeno 2 caratteri.",
   linkUrlInvalid: "Usa un link che inizi con https://",
   perPersonSuffix: "€ a persona",
+  openProfileHint: "Apre il profilo",
 };
 const pt: Messages = {
   ...en,
@@ -1543,6 +1549,7 @@ const pt: Messages = {
   linkNameInvalid: "Escreva um nome com pelo menos 2 caracteres.",
   linkUrlInvalid: "Use um link que comece por https://",
   perPersonSuffix: "€ por pessoa",
+  openProfileHint: "Abre o perfil",
 };
 const nl: Messages = {
   ...en,
@@ -1748,6 +1755,7 @@ const nl: Messages = {
   linkNameInvalid: "Vul een naam in van minstens 2 tekens.",
   linkUrlInvalid: "Gebruik een link die begint met https://",
   perPersonSuffix: "€ per persoon",
+  openProfileHint: "Opent het profiel",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

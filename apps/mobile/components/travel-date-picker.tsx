@@ -72,6 +72,7 @@ export function TravelDatePicker({
       new Date(2026, index, 1),
     ),
   );
+  const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
   const weekdays = Array.from({ length: 7 }, (_, index) =>
     new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(
       new Date(2026, 0, 5 + index),
@@ -183,7 +184,7 @@ export function TravelDatePicker({
                   accessibilityRole="button"
                   accessibilityState={{ selected: mode === option }}
                   onPress={() => changeMode(option)}
-                  className={`min-h-10 flex-1 items-center justify-center rounded-lg ${
+                  className={`min-h-11 flex-1 items-center justify-center rounded-lg ${
                     mode === option ? "bg-white" : "bg-transparent"
                   }`}
                 >
@@ -248,7 +249,7 @@ export function TravelDatePicker({
                     return (
                       <View
                         key={`empty-${index}`}
-                        className="h-10"
+                        className="h-11"
                         style={{ width: "14.2857%" }}
                       />
                     );
@@ -261,35 +262,41 @@ export function TravelDatePicker({
                     value > departureDate &&
                     value < returnDate;
                   return (
-                    <View
-                      key={value}
-                      className="h-10 items-center justify-center"
-                      style={{ width: "14.2857%" }}
-                    >
+                    <View key={value} style={{ width: "14.2857%" }}>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`${day} de ${months[month]} de ${year}`}
+                        accessibilityLabel={fullDate.format(
+                          new Date(year, month, day),
+                        )}
                         accessibilityState={{
                           disabled: value < todayIso,
                           selected: endpoint || inRange,
                         }}
                         disabled={value < todayIso}
                         onPress={() => selectExactDate(value)}
-                        className={`h-9 w-9 items-center justify-center rounded-full disabled:opacity-25 ${
-                          endpoint
-                            ? "bg-brand-500"
-                            : inRange
-                              ? "bg-brand-50"
-                              : "bg-transparent active:bg-slate-200"
-                        }`}
+                        className="h-11 w-full items-center justify-center disabled:opacity-25"
                       >
-                        <Text
-                          className={`text-sm font-semibold ${
-                            endpoint ? "text-white" : "text-slate-700"
-                          }`}
-                        >
-                          {day}
-                        </Text>
+                        {({ pressed }) => (
+                          <View
+                            className={`h-9 w-9 items-center justify-center rounded-full ${
+                              endpoint
+                                ? "bg-brand-500"
+                                : inRange
+                                  ? "bg-brand-50"
+                                  : pressed
+                                    ? "bg-slate-200"
+                                    : "bg-transparent"
+                            }`}
+                          >
+                            <Text
+                              className={`text-sm font-semibold ${
+                                endpoint ? "text-white" : "text-slate-700"
+                              }`}
+                            >
+                              {day}
+                            </Text>
+                          </View>
+                        )}
                       </Pressable>
                     </View>
                   );

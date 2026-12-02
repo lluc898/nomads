@@ -67,6 +67,8 @@ export function LocationPicker({
       <View>
         <Text className="text-sm font-bold text-slate-800">{label}</Text>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${value.name}. ${t("change")}`}
           onPress={() => {
             onChange(null);
             setQuery("");
@@ -138,6 +140,8 @@ export function LocationPicker({
             results.map((location) => (
               <Pressable
                 key={location.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${location.name}, ${location.subtitle}`}
                 onPress={() => {
                   onChange(location);
                   setFocused(false);

@@ -21,9 +21,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
 import { DetailSkeleton, ErrorState } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
-import { absoluteMediaUrl, WEB_URL } from "@/lib/config";
+import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 
 export default function TripDetailScreen() {
@@ -181,6 +182,7 @@ export default function TripDetailScreen() {
       <View className="flex-row items-center border-b border-slate-200 bg-white px-4 py-3">
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={t("back")}
           onPress={() => router.back()}
           className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:opacity-70"
         >
@@ -327,6 +329,8 @@ export default function TripDetailScreen() {
                   </Text>
                 ) : (
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: busy, busy }}
                     disabled={busy}
                     onPress={handleJoin}
                     className="min-h-14 items-center justify-center rounded-xl bg-brand-500 px-5 disabled:opacity-50"
@@ -381,6 +385,9 @@ export default function TripDetailScreen() {
                         className="rounded-xl bg-slate-50 p-4"
                       >
                         <Pressable
+                          accessibilityRole="link"
+                          accessibilityLabel={`${request.name ?? `@${request.username}`}, ${t("joinRequests")}`}
+                          accessibilityHint={t("openProfileHint")}
                           disabled={!request.username}
                           onPress={() =>
                             request.username &&
@@ -388,20 +395,10 @@ export default function TripDetailScreen() {
                           }
                           className="flex-row items-center gap-3 active:opacity-60"
                         >
-                          {absoluteMediaUrl(request.image) ? (
-                            <Image
-                              source={{ uri: absoluteMediaUrl(request.image)! }}
-                              className="h-11 w-11 rounded-full bg-slate-200"
-                            />
-                          ) : (
-                            <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-50">
-                              <Text className="font-bold text-brand-600">
-                                {(request.name ??
-                                  request.username ??
-                                  "V")[0]?.toUpperCase()}
-                              </Text>
-                            </View>
-                          )}
+                          <Avatar
+                            image={request.image}
+                            name={request.name ?? request.username}
+                          />
                           <View className="flex-1">
                             <Text className="font-bold text-slate-900">
                               {request.name ?? `@${request.username}`}
@@ -421,6 +418,10 @@ export default function TripDetailScreen() {
                         </Pressable>
                         <View className="mt-3 flex-row gap-2">
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{
+                              disabled: busy || trip.isFull,
+                            }}
                             disabled={busy || trip.isFull}
                             onPress={() => handleReview(request.id, "accept")}
                             className="min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-500 disabled:opacity-50"
@@ -430,6 +431,8 @@ export default function TripDetailScreen() {
                             </Text>
                           </Pressable>
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: busy }}
                             disabled={busy}
                             onPress={() => handleReview(request.id, "reject")}
                             className="min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 disabled:opacity-50"
@@ -518,6 +521,9 @@ export default function TripDetailScreen() {
                     {trip.participants.map((participant) => (
                       <Pressable
                         key={participant.userId}
+                        accessibilityRole="link"
+                        accessibilityLabel={`${participant.name ?? `@${participant.username}`}, ${participant.role === "owner" ? t("owner") : t("participant")}`}
+                        accessibilityHint={t("openProfileHint")}
                         disabled={!participant.username}
                         onPress={() =>
                           participant.username &&
@@ -525,22 +531,10 @@ export default function TripDetailScreen() {
                         }
                         className="flex-row items-center gap-3 rounded-xl border border-slate-200 p-4"
                       >
-                        {absoluteMediaUrl(participant.image) ? (
-                          <Image
-                            source={{
-                              uri: absoluteMediaUrl(participant.image)!,
-                            }}
-                            className="h-11 w-11 rounded-full bg-slate-200"
-                          />
-                        ) : (
-                          <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-50">
-                            <Text className="font-bold text-brand-600">
-                              {(participant.name ??
-                                participant.username ??
-                                "V")[0]?.toUpperCase()}
-                            </Text>
-                          </View>
-                        )}
+                        <Avatar
+                          image={participant.image}
+                          name={participant.name ?? participant.username}
+                        />
                         <View className="flex-1">
                           <Text className="font-bold text-slate-900">
                             {participant.name ?? `@${participant.username}`}

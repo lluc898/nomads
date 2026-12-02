@@ -96,6 +96,21 @@ export default function MessagesScreen() {
               {conversations.map((conversation) => (
                 <Pressable
                   key={conversation.tripSlug}
+                  accessibilityRole="button"
+                  accessibilityLabel={[
+                    conversation.tripTitle,
+                    conversation.lastMessage
+                      ? `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
+                      : t("noMessages"),
+                    conversation.lastMessageAt
+                      ? dates.format(new Date(conversation.lastMessageAt))
+                      : null,
+                    conversation.unreadCount
+                      ? t("unreadCount", { count: conversation.unreadCount })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ")}
                   onPress={() =>
                     router.push(`/messages/${conversation.tripSlug}`)
                   }

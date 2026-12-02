@@ -1,3 +1,4 @@
+import { Feather } from "@expo/vector-icons";
 import {
   formatPlaces,
   formatPrice,
@@ -29,6 +30,7 @@ export function TripCard({
   locale?: SupportedLocale;
 }) {
   const router = useRouter();
+  const archived = trip.status === "archived";
   const t = (
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
@@ -38,9 +40,7 @@ export function TripCard({
       accessibilityRole="button"
       accessibilityLabel={t("tripTo", { destination: trip.destination })}
       onPress={() => router.push(`/trips/${trip.slug}`)}
-      className={`mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white active:opacity-90 ${
-        trip.status === "archived" ? "opacity-60" : ""
-      }`}
+      className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white active:opacity-90"
     >
       <View className={`h-32 justify-end p-4 ${tones[trip.tone]}`}>
         {trip.destinationImage ? (
@@ -51,16 +51,24 @@ export function TripCard({
             resizeMode="cover"
           />
         ) : null}
-        <View style={StyleSheet.absoluteFill} className="bg-black/30" />
-        <View className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1">
-          <Text className="text-xs font-bold text-slate-800">
-            {trip.status === "archived"
-              ? t("tripClosed")
-              : trip.visibility === "public"
-                ? t("public")
-                : t("private")}
-          </Text>
-        </View>
+        <View
+          style={StyleSheet.absoluteFill}
+          className={archived ? "bg-black/50" : "bg-black/30"}
+        />
+        {archived ? (
+          <View className="absolute right-4 top-4 flex-row items-center gap-1.5 rounded-full bg-slate-900/80 px-3 py-1">
+            <Feather aria-hidden name="archive" size={12} color="white" />
+            <Text className="text-xs font-bold text-white">
+              {t("tripClosed")}
+            </Text>
+          </View>
+        ) : (
+          <View className="absolute right-4 top-4 rounded-full bg-white/90 px-3 py-1">
+            <Text className="text-xs font-bold text-slate-800">
+              {trip.visibility === "public" ? t("public") : t("private")}
+            </Text>
+          </View>
+        )}
         <Text className="text-xs font-semibold text-white/80">
           {t("from").toUpperCase()} {trip.origin.toUpperCase()}
         </Text>
@@ -86,11 +94,13 @@ export function TripCard({
       </View>
       <View className="p-4">
         <Text className="font-semibold text-slate-700">{trip.dateLabel}</Text>
-        <Text className="mt-2 text-sm text-slate-500">
-          {trip.availablePlaces === null
-            ? t("unlimited")
-            : formatPlaces(trip.availablePlaces, locale)}
-        </Text>
+        {archived ? null : (
+          <Text className="mt-2 text-sm text-slate-500">
+            {trip.availablePlaces === null
+              ? t("unlimited")
+              : formatPlaces(trip.availablePlaces, locale)}
+          </Text>
+        )}
         <View className="mt-4 flex-row items-end justify-between border-t border-slate-100 pt-3">
           <View>
             <Text className="text-xs text-slate-500">{t("guidePrice")}</Text>
@@ -102,8 +112,14 @@ export function TripCard({
                 : t("undefinedPrice")}
             </Text>
           </View>
-          <View className="rounded-xl bg-brand-50 px-4 py-3">
-            <Text className="font-bold text-brand-600">{t("viewTrip")}</Text>
+          <View
+            className={`rounded-xl px-4 py-3 ${archived ? "bg-slate-100" : "bg-brand-50"}`}
+          >
+            <Text
+              className={`font-bold ${archived ? "text-slate-700" : "text-brand-600"}`}
+            >
+              {t("viewTrip")}
+            </Text>
           </View>
         </View>
       </View>

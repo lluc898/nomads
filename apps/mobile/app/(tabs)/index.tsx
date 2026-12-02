@@ -2,7 +2,6 @@ import type { TripCard as TripCardData } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  Image,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -11,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
 import { HomeSearch } from "@/components/home-search";
 import {
   CardListSkeleton,
@@ -22,7 +22,6 @@ import { NotificationBell } from "@/components/notification-bell";
 import { TripCard } from "@/components/trip-card";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { absoluteMediaUrl } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
 
@@ -33,7 +32,6 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { profile } = useAuth();
   const { locale, t } = useI18n();
-  const avatarUrl = absoluteMediaUrl(profile?.image ?? null);
   const [featuredTrips, setFeaturedTrips] = useState<TripCardData[]>([]);
   const [loadingTrips, setLoadingTrips] = useState(true);
   const [tripsError, setTripsError] = useState<string | null>(null);
@@ -82,18 +80,7 @@ export default function HomeScreen() {
             <View className="flex-row items-center gap-2">
               <LanguageSelector />
               <NotificationBell />
-              {avatarUrl ? (
-                <Image
-                  source={{ uri: avatarUrl }}
-                  className="h-11 w-11 rounded-full bg-slate-200"
-                />
-              ) : (
-                <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-500">
-                  <Text className="font-bold text-white">
-                    {profile?.name?.[0]?.toUpperCase() ?? "V"}
-                  </Text>
-                </View>
-              )}
+              <Avatar solid image={profile?.image} name={profile?.name} />
             </View>
           </View>
 

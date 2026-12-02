@@ -11,7 +11,6 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -27,8 +26,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
 import { useAuth } from "@/lib/auth-context";
-import { absoluteMediaUrl } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 
 /** Beyond this distance from the end the user is reading history: don't jump. */
@@ -303,7 +302,8 @@ export function TripChat({
                 groupedWithPrevious ? (
                   <View className="w-9" />
                 ) : (
-                  <ChatAvatar
+                  <Avatar
+                    size="sm"
                     image={message.author.image}
                     name={message.author.name ?? message.author.username}
                   />
@@ -471,30 +471,6 @@ export function TripChat({
           {composer}
         </View>
       </KeyboardAvoidingView>
-    </View>
-  );
-}
-
-function ChatAvatar({
-  image,
-  name,
-}: {
-  image: string | null;
-  name: string | null;
-}) {
-  const url = absoluteMediaUrl(image);
-  if (url)
-    return (
-      <Image
-        source={{ uri: url }}
-        className="h-9 w-9 rounded-full bg-slate-200"
-      />
-    );
-  return (
-    <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-50">
-      <Text className="text-xs font-bold text-brand-600">
-        {(name ?? "V")[0]?.toUpperCase()}
-      </Text>
     </View>
   );
 }

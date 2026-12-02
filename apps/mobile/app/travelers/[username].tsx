@@ -2,19 +2,12 @@ import { Feather } from "@expo/vector-icons";
 import type { PublicProfile } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Image,
-  Linking,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
 import { DetailSkeleton, ErrorState } from "@/components/content-state";
 import { api } from "@/lib/api";
-import { absoluteMediaUrl } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 
 export default function PublicTravelerScreen() {
@@ -58,6 +51,7 @@ export default function PublicTravelerScreen() {
       <View className="flex-row items-center border-b border-slate-200 bg-white px-4 py-3">
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={t("back")}
           onPress={() => router.back()}
           className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:opacity-70"
         >
@@ -86,16 +80,11 @@ export default function PublicTravelerScreen() {
             <View className="h-28 bg-brand-500" />
             <View className="items-center px-6 pb-8">
               <View className="-mt-16 h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-brand-50">
-                {absoluteMediaUrl(profile.image) ? (
-                  <Image
-                    source={{ uri: absoluteMediaUrl(profile.image)! }}
-                    className="h-full w-full"
-                  />
-                ) : (
-                  <Text className="text-4xl font-extrabold text-brand-600">
-                    {(profile.name ?? profile.username)[0]?.toUpperCase()}
-                  </Text>
-                )}
+                <Avatar
+                  size="fill"
+                  image={profile.image}
+                  name={profile.name ?? profile.username}
+                />
               </View>
               <Text className="mt-5 text-center text-3xl font-extrabold text-slate-950">
                 {profile.name ?? `@${profile.username}`}
