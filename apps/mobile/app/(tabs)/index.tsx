@@ -2,6 +2,7 @@ import type { TripCard as TripCardData } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
+  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -69,26 +70,31 @@ export default function HomeScreen() {
       >
         <View className="bg-brand-50 px-5 pb-8 pt-3">
           <View className="flex-row items-center justify-between">
-            <View>
-              <Text className="text-xl font-extrabold tracking-tight text-slate-950">
-                Viajeros<Text className="text-brand-500">Hub</Text>
-              </Text>
-              <Text className="mt-1 text-sm text-slate-500">
-                {t("homeQuestion")}
-              </Text>
-            </View>
+            <Text
+              accessibilityRole="header"
+              className="text-xl font-extrabold tracking-tight text-slate-950"
+            >
+              Viajeros<Text className="text-brand-500">Hub</Text>
+            </Text>
             <View className="flex-row items-center gap-2">
               <LanguageSelector />
               <NotificationBell />
-              <Avatar solid image={profile?.image} name={profile?.name} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t("navProfile")}
+                onPress={() => router.push("/(tabs)/profile")}
+                className="rounded-full active:opacity-70"
+              >
+                <Avatar solid image={profile?.image} name={profile?.name} />
+              </Pressable>
             </View>
           </View>
 
-          <View className="pb-6 pt-8">
+          <View className="pb-6 pt-6">
             <Text className="text-xs font-bold uppercase tracking-widest text-brand-600">
               {t("homeEyebrow")}
             </Text>
-            <Text className="mt-3 text-4xl font-extrabold leading-[44px] tracking-tight text-slate-950">
+            <Text className="mt-3 text-3xl font-extrabold leading-9 tracking-tight text-slate-950">
               {t("homeTitle")}{" "}
               <Text className="text-brand-500">{t("homeTitleAccent")}</Text>
             </Text>

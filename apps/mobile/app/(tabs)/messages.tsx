@@ -1,5 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import type { TripConversationSummary } from "@viajeroshub/shared";
+import {
+  formatConversationTime,
+  type TripConversationSummary,
+} from "@viajeroshub/shared";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
@@ -49,10 +52,7 @@ export default function MessagesScreen() {
       void load();
     }, [load]),
   );
-  const dates = new Intl.DateTimeFormat(locale, {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
+  const now = new Date();
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
       <View className="flex-row items-center px-5 pb-3 pt-4">
@@ -93,7 +93,7 @@ export default function MessagesScreen() {
           ) : null}
           {!error && conversations.length ? (
             <View className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-              {conversations.map((conversation) => (
+              {conversations.map((conversation, index) => (
                 <Pressable
                   key={conversation.tripSlug}
                   accessibilityRole="button"
@@ -101,9 +101,13 @@ export default function MessagesScreen() {
                     conversation.tripTitle,
                     conversation.lastMessage
                       ? `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
-                      : t("noMessages"),
+                      : t("noMessagesYet"),
                     conversation.lastMessageAt
-                      ? dates.format(new Date(conversation.lastMessageAt))
+                      ? formatConversationTime(
+                          conversation.lastMessageAt,
+                          locale,
+                          now,
+                        )
                       : null,
                     conversation.unreadCount
                       ? t("unreadCount", { count: conversation.unreadCount })
@@ -114,7 +118,11 @@ export default function MessagesScreen() {
                   onPress={() =>
                     router.push(`/messages/${conversation.tripSlug}`)
                   }
-                  className="flex-row items-center gap-3 border-b border-slate-100 p-4 active:bg-slate-50"
+                  className={`flex-row items-center gap-3 p-4 active:bg-slate-50 ${
+                    index < conversations.length - 1
+                      ? "border-b border-slate-100"
+                      : ""
+                  }`}
                 >
                   <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-50">
                     <Feather
@@ -131,19 +139,30 @@ export default function MessagesScreen() {
                     >
                       {conversation.tripTitle}
                     </Text>
-                    <Text
-                      className="mt-1 text-sm text-slate-500"
-                      numberOfLines={1}
-                    >
-                      {conversation.lastMessage
-                        ? `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
-                        : t("noMessages")}
-                    </Text>
+                    {conversation.lastMessage ? (
+                      <Text
+                        className="mt-1 text-sm text-slate-500"
+                        numberOfLines={1}
+                      >
+                        {`${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`}
+                      </Text>
+                    ) : (
+                      <Text
+                        className="mt-1 text-sm italic text-slate-500"
+                        numberOfLines={1}
+                      >
+                        {t("noMessagesYet")}
+                      </Text>
+                    )}
                   </View>
                   <View className="items-end gap-2">
                     {conversation.lastMessageAt ? (
-                      <Text className="text-[11px] text-slate-400">
-                        {dates.format(new Date(conversation.lastMessageAt))}
+                      <Text className="text-xs text-slate-500">
+                        {formatConversationTime(
+                          conversation.lastMessageAt,
+                          locale,
+                          now,
+                        )}
                       </Text>
                     ) : null}
                     {conversation.unreadCount ? (

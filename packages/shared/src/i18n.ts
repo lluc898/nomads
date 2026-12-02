@@ -278,6 +278,9 @@ const es = {
   linkUrlInvalid: "Usa un enlace que empiece por https://",
   perPersonSuffix: "€ por persona",
   openProfileHint: "Abre el perfil",
+  photoCredit: "Foto: {author} · {license}",
+  photoCreditLabel: "Créditos de la foto: {author}, {license}. Abre la fuente",
+  noMessagesYet: "Sin mensajes todavía",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -518,6 +521,9 @@ const en: Messages = {
   linkUrlInvalid: "Use a link starting with https://",
   perPersonSuffix: "€ per person",
   openProfileHint: "Opens the profile",
+  photoCredit: "Photo: {author} · {license}",
+  photoCreditLabel: "Photo credits: {author}, {license}. Opens the source",
+  noMessagesYet: "No messages yet",
 };
 
 const ca: Messages = {
@@ -727,6 +733,9 @@ const ca: Messages = {
   linkUrlInvalid: "Fes servir un enllaç que comenci per https://",
   perPersonSuffix: "€ per persona",
   openProfileHint: "Obre el perfil",
+  photoCredit: "Foto: {author} · {license}",
+  photoCreditLabel: "Crèdits de la foto: {author}, {license}. Obre la font",
+  noMessagesYet: "Encara no hi ha missatges",
 };
 const fr: Messages = {
   ...en,
@@ -933,6 +942,9 @@ const fr: Messages = {
   linkUrlInvalid: "Utilisez un lien commençant par https://",
   perPersonSuffix: "€ par personne",
   openProfileHint: "Ouvre le profil",
+  photoCredit: "Photo : {author} · {license}",
+  photoCreditLabel: "Crédits photo : {author}, {license}. Ouvre la source",
+  noMessagesYet: "Pas encore de messages",
 };
 const de: Messages = {
   ...en,
@@ -1138,6 +1150,9 @@ const de: Messages = {
   linkUrlInvalid: "Verwende einen Link, der mit https:// beginnt.",
   perPersonSuffix: "€ pro Person",
   openProfileHint: "Öffnet das Profil",
+  photoCredit: "Foto: {author} · {license}",
+  photoCreditLabel: "Fotonachweis: {author}, {license}. Öffnet die Quelle",
+  noMessagesYet: "Noch keine Nachrichten",
 };
 const it: Messages = {
   ...en,
@@ -1344,6 +1359,9 @@ const it: Messages = {
   linkUrlInvalid: "Usa un link che inizi con https://",
   perPersonSuffix: "€ a persona",
   openProfileHint: "Apre il profilo",
+  photoCredit: "Foto: {author} · {license}",
+  photoCreditLabel: "Crediti della foto: {author}, {license}. Apre la fonte",
+  noMessagesYet: "Ancora nessun messaggio",
 };
 const pt: Messages = {
   ...en,
@@ -1550,6 +1568,9 @@ const pt: Messages = {
   linkUrlInvalid: "Use um link que comece por https://",
   perPersonSuffix: "€ por pessoa",
   openProfileHint: "Abre o perfil",
+  photoCredit: "Foto: {author} · {license}",
+  photoCreditLabel: "Créditos da foto: {author}, {license}. Abre a fonte",
+  noMessagesYet: "Ainda sem mensagens",
 };
 const nl: Messages = {
   ...en,
@@ -1756,6 +1777,9 @@ const nl: Messages = {
   linkUrlInvalid: "Gebruik een link die begint met https://",
   perPersonSuffix: "€ per persoon",
   openProfileHint: "Opent het profiel",
+  photoCredit: "Foto: {author} · {license}",
+  photoCreditLabel: "Fotocredits: {author}, {license}. Opent de bron",
+  noMessagesYet: "Nog geen berichten",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

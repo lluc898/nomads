@@ -265,7 +265,7 @@ export default function TripDetailScreen() {
                   trip.destinationImage ? "text-white/90" : "text-slate-700"
                 }`}
               >
-                {trip.origin} → {trip.destination}
+                {t("from")} {trip.origin}
               </Text>
               <Text
                 className={`mt-1 leading-6 ${
@@ -278,22 +278,30 @@ export default function TripDetailScreen() {
                 {" – "}
                 {dateFormatter.format(new Date(`${trip.returnDate}T00:00:00Z`))}
               </Text>
-              {trip.destinationImage ? (
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`${trip.destinationImage.author}, ${trip.destinationImage.license}`}
-                  onPress={() =>
-                    void Linking.openURL(trip.destinationImage!.sourceUrl)
-                  }
-                  className="absolute right-3 top-3 max-w-[48%] rounded bg-black/50 px-2 py-1"
-                >
-                  <Text className="text-[9px] text-white/80" numberOfLines={1}>
-                    {trip.destinationImage.author} ·{" "}
-                    {trip.destinationImage.license}
-                  </Text>
-                </Pressable>
-              ) : null}
             </View>
+            {trip.destinationImage ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={t("photoCreditLabel", {
+                  author: trip.destinationImage.author,
+                  license: trip.destinationImage.license,
+                })}
+                onPress={() =>
+                  void Linking.openURL(trip.destinationImage!.sourceUrl)
+                }
+                className="min-h-11 justify-center border-b border-slate-200 bg-white px-5 py-1 active:bg-slate-50"
+              >
+                <Text
+                  className="text-xs leading-4 text-slate-500"
+                  numberOfLines={2}
+                >
+                  {t("photoCredit", {
+                    author: trip.destinationImage.author,
+                    license: trip.destinationImage.license,
+                  })}
+                </Text>
+              </Pressable>
+            ) : null}
 
             <View className="gap-5 px-5 pt-5">
               <View className="rounded-3xl border border-slate-200 bg-white p-5">

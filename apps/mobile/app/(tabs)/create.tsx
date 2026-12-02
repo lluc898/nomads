@@ -141,10 +141,7 @@ export default function CreateScreen() {
           contentContainerStyle={{ paddingBottom: tabBarInset }}
           keyboardShouldPersistTaps="handled"
         >
-          <Text className="pt-3 text-xs font-bold uppercase tracking-widest text-brand-600">
-            {t("navCreate")}
-          </Text>
-          <Text className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
+          <Text className="pt-3 text-3xl font-extrabold tracking-tight text-slate-950">
             {t("createTrip")}
           </Text>
           <View

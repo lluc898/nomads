@@ -75,23 +75,28 @@ export function TripCard({
         <Text className="mt-1 text-2xl font-bold text-white">
           {trip.destination}
         </Text>
-        {trip.destinationImage ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`${trip.destinationImage.author}, ${trip.destinationImage.license}`}
-            onPress={(event) => {
-              event.stopPropagation();
-              void Linking.openURL(trip.destinationImage!.sourceUrl);
-            }}
-            className="absolute bottom-1 right-2 max-w-[55%] rounded bg-black/50 px-1.5 py-0.5"
-          >
-            <Text className="text-[9px] text-white/80" numberOfLines={1}>
-              {trip.destinationImage.author} {"\u00B7"}{" "}
-              {trip.destinationImage.license}
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
+      {trip.destinationImage ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t("photoCreditLabel", {
+            author: trip.destinationImage.author,
+            license: trip.destinationImage.license,
+          })}
+          onPress={(event) => {
+            event.stopPropagation();
+            void Linking.openURL(trip.destinationImage!.sourceUrl);
+          }}
+          className="min-h-11 justify-center border-b border-slate-100 px-4 py-1 active:bg-slate-50"
+        >
+          <Text className="text-xs leading-4 text-slate-500" numberOfLines={2}>
+            {t("photoCredit", {
+              author: trip.destinationImage.author,
+              license: trip.destinationImage.license,
+            })}
+          </Text>
+        </Pressable>
+      ) : null}
       <View className="p-4">
         <Text className="font-semibold text-slate-700">{trip.dateLabel}</Text>
         {archived ? null : (
