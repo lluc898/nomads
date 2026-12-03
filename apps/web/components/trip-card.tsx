@@ -89,7 +89,7 @@ export function TripCard({
         ) : null}
       </div>
       <div className="p-5">
-        <p className="text-sm font-semibold text-[#0B6EFD]">
+        <p className="text-sm font-semibold text-[#0857C9]">
           {t("from")} {trip.origin}
         </p>
         <h3 className="mt-1 text-xl font-bold tracking-[-.025em] text-slate-950">

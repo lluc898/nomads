@@ -75,7 +75,7 @@ export default async function Home() {
         <div className="mx-auto max-w-7xl">
           <div className="flex items-end justify-between gap-6">
             <div>
-              <p className="text-sm font-bold tracking-[.14em] text-[#0B6EFD] uppercase">
+              <p className="text-sm font-bold tracking-[.14em] text-[#0857C9] uppercase">
                 {t("ideas")}
               </p>
               <h2 className="mt-2 text-3xl font-extrabold tracking-[-.035em] text-slate-950 md:text-4xl">
@@ -99,7 +99,7 @@ export default async function Home() {
       <section id="como-funciona" className="scroll-mt-8 px-5 py-16 md:py-24">
         <div className="mx-auto max-w-7xl">
           <div className="text-center">
-            <p className="text-sm font-bold tracking-[.14em] text-[#0B6EFD] uppercase">
+            <p className="text-sm font-bold tracking-[.14em] text-[#0857C9] uppercase">
               {t("howEyebrow")}
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-[-.035em] md:text-4xl">
@@ -157,7 +157,7 @@ export default async function Home() {
           </div>
           <Link
             href="/crear"
-            className="flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-[#0B6EFD] px-6 font-bold transition hover:bg-blue-500"
+            className="flex min-h-12 shrink-0 items-center gap-2 rounded-xl bg-[#0B6EFD] px-6 font-bold transition hover:bg-[#0857C9]"
           >
             {t("navCreate")} <ArrowRightIcon className="size-5" />
           </Link>

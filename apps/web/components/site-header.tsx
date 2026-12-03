@@ -6,6 +6,7 @@ import { auth, signOut } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
+import { ChevronDownIcon, MenuIcon, MessagesIcon } from "./icons";
 import { LanguageSelector } from "./language-selector";
 import { Logo } from "./logo";
 import { NotificationBell } from "./notification-bell";
@@ -15,46 +16,6 @@ import { UserAvatar } from "./user-avatar";
 async function signOutAction() {
   "use server";
   await signOut({ redirectTo: "/" });
-}
-
-function MenuIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
-      <path
-        d="M5 7h14M5 12h14M5 17h14"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-function MessagesIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" aria-hidden="true">
-      <path
-        d="M5 5.5h14v10H9l-4 3v-13Z"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" aria-hidden="true">
-      <path
-        d="m6.5 8 3.5 3.5L13.5 8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 export async function SiteHeader() {
@@ -70,7 +31,7 @@ export async function SiteHeader() {
 
         <nav
           className="ml-10 hidden items-center gap-1 text-sm font-semibold text-slate-600 lg:flex"
-          aria-label="Main navigation"
+          aria-label={t("mainNavigation")}
         >
           <PathAwareLink
             href="/buscar"
@@ -111,7 +72,7 @@ export async function SiteHeader() {
           <PathAwareLink
             href="/crear"
             className="ml-1 inline-flex min-h-11 items-center rounded-xl bg-[#0B6EFD] px-4 text-sm font-bold text-white shadow-[0_6px_18px_rgba(11,110,253,.20)] transition hover:bg-[#0857C9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD]"
-            activeClassName="ring-2 ring-[#0B6EFD] ring-offset-2"
+            activeClassName="bg-[#0857C9]"
           >
             {t("navCreate")}
           </PathAwareLink>
@@ -128,7 +89,7 @@ export async function SiteHeader() {
                     {session.user.name ?? t("navAccount")}
                   </span>
                   <span className="transition group-open:rotate-180">
-                    <ChevronIcon />
+                    <ChevronDownIcon className="size-4" />
                   </span>
                 </>
               }
@@ -175,7 +136,7 @@ export async function SiteHeader() {
               aria-label={t("navAccount")}
               className="grid size-11 cursor-pointer list-none place-items-center rounded-xl text-slate-700 transition hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
             >
-              <MenuIcon />
+              <MenuIcon className="size-5" />
             </summary>
             <div className="absolute top-[calc(100%+.7rem)] right-0 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,.18)]">
               {session?.user ? (
@@ -192,7 +153,7 @@ export async function SiteHeader() {
                   </div>
                 </div>
               ) : null}
-              <nav className="grid" aria-label="Mobile navigation">
+              <nav className="grid" aria-label={t("mobileNavigation")}>
                 <Link
                   href="/buscar"
                   className="min-h-11 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
@@ -211,7 +172,7 @@ export async function SiteHeader() {
                       href="/mensajes"
                       className="flex min-h-11 items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
                     >
-                      <MessagesIcon /> {t("messages")}
+                      <MessagesIcon className="size-5" /> {t("messages")}
                     </Link>
                     <Link
                       href="/perfil"

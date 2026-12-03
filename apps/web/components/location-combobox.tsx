@@ -126,7 +126,7 @@ export function LocationCombobox({
                 setOpen(false);
               }
             }}
-            className="mt-0.5 w-full bg-transparent text-[15px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400"
+            className="mt-0.5 w-full bg-transparent text-[15px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-500"
           />
         </span>
       </label>

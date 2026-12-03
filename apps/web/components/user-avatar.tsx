@@ -32,7 +32,7 @@ export function UserAvatar({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden rounded-full bg-blue-100 font-extrabold text-[#0B6EFD] ring-4 ring-white ${sizeClasses[size]}`}
+      className={`relative shrink-0 overflow-hidden rounded-full bg-blue-100 font-extrabold text-[#0857C9] ring-4 ring-white ${sizeClasses[size]}`}
     >
       {image ? (
         <Image

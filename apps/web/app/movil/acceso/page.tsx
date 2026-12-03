@@ -34,7 +34,7 @@ export default async function MobileAccessPage({
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
       <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-[0_20px_60px_rgba(15,23,42,.08)]">
         <Logo />
-        <p className="mt-8 text-sm font-bold text-[#0B6EFD]">App móvil</p>
+        <p className="mt-8 text-sm font-bold text-[#0857C9]">App móvil</p>
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
           Accede a ViajerosHub
         </h1>

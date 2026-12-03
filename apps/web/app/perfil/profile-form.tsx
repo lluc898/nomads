@@ -232,7 +232,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
           autoComplete="url"
           aria-describedby="instagram-description"
           aria-invalid={Boolean(state.errors?.instagram)}
-          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-950 transition outline-none placeholder:text-slate-400 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
+          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-950 transition outline-none placeholder:text-slate-500 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
         />
       </FormField>
 

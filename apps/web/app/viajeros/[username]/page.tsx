@@ -61,7 +61,7 @@ export default async function PublicProfilePage({
             <h1 className="mt-5 text-3xl font-extrabold tracking-[-.035em] text-slate-950">
               {profile.name ?? `@${profile.username}`}
             </h1>
-            <p className="mt-1 font-bold text-[#0B6EFD]">@{profile.username}</p>
+            <p className="mt-1 font-bold text-[#0857C9]">@{profile.username}</p>
 
             <div className="mt-7 flex flex-wrap gap-3">
               {profile.instagramUrl ? (

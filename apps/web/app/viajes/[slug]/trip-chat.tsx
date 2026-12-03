@@ -197,7 +197,7 @@ export function TripChat({
                   <p className="text-sm font-medium text-slate-600">
                     {message.content}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-slate-600">
                     {new Intl.DateTimeFormat(locale, {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -231,7 +231,7 @@ export function TripChat({
                       {message.content}
                     </p>
                     <p
-                      className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-blue-100" : "text-slate-400"}`}
+                      className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-white" : "text-slate-500"}`}
                     >
                       {new Intl.DateTimeFormat(locale, {
                         hour: "2-digit",

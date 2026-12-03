@@ -64,7 +64,7 @@ function CalendarGrid({
 
   return (
     <div>
-      <div className="mb-2 grid grid-cols-7 text-center text-xs font-bold text-slate-400">
+      <div className="mb-2 grid grid-cols-7 text-center text-xs font-bold text-slate-500">
         {weekdays.map((weekday) => (
           <span key={weekday}>{weekday}</span>
         ))}
@@ -225,7 +225,7 @@ export function TravelDatePicker({
             className={`mt-0.5 block truncate text-[15px] ${
               departureDate || flexibleMonth
                 ? "font-semibold text-slate-900"
-                : "text-slate-400"
+                : "text-slate-500"
             }`}
           >
             {label}
