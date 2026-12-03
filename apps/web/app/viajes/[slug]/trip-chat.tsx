@@ -1,10 +1,37 @@
 "use client";
 
-import type { ChatMessage, SupportedLocale } from "@viajeroshub/shared";
-import { CHAT_MESSAGE_MAX_LENGTH, translate } from "@viajeroshub/shared";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  buildChatTimeline,
+  CHAT_MESSAGE_MAX_LENGTH,
+  formatChatDay,
+  translate,
+  type ChatMessage,
+  type SupportedLocale,
+} from "@viajeroshub/shared";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
+import { BellIcon, BellOffIcon } from "@/components/icons";
 import { UserAvatar } from "@/components/user-avatar";
+
+/** Distancia al final por debajo de la cual se siguen los mensajes nuevos. */
+const READING_HISTORY_THRESHOLD = 120;
+
+type MessagesPayload = { messages?: ChatMessage[]; message?: string } | null;
+
+async function fetchMessages(slug: string) {
+  const response = await fetch(`/api/trips/${slug}/messages`, {
+    cache: "no-store",
+  });
+  const payload = (await response.json().catch(() => null)) as MessagesPayload;
+  if (!response.ok) throw new Error(payload?.message ?? "Error");
+  return payload?.messages ?? [];
+}
 
 export function TripChat({
   slug,
@@ -15,33 +42,32 @@ export function TripChat({
   locale: SupportedLocale;
   readOnly?: boolean;
 }) {
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const t = (
+    key: Parameters<typeof translate>[1],
+    values?: Record<string, string | number>,
+  ) => translate(locale, key, values);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [chatMuted, setChatMuted] = useState(false);
-  const [savingPreference, setSavingPreference] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const lastMessageId = useRef<string | null>(null);
 
   const loadMessages = useCallback(
     async (quiet = false) => {
-      if (!quiet) setLoading(true);
+      if (!quiet) {
+        setLoading(true);
+        setLoadFailed(false);
+      }
       try {
-        const response = await fetch(`/api/trips/${slug}/messages`, {
-          cache: "no-store",
-        });
-        const payload = (await response.json().catch(() => null)) as {
-          messages?: ChatMessage[];
-          message?: string;
-        } | null;
-        if (!response.ok) throw new Error(payload?.message ?? "Error");
-        setMessages(payload?.messages ?? []);
-        setError(null);
-      } catch (caught) {
-        if (!quiet)
-          setError(caught instanceof Error ? caught.message : "Error");
+        setMessages(await fetchMessages(slug));
+        setLoadFailed(false);
+      } catch {
+        if (!quiet) setLoadFailed(true);
       } finally {
         if (!quiet) setLoading(false);
       }
@@ -51,23 +77,12 @@ export function TripChat({
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/trips/${slug}/messages`, { cache: "no-store" })
-      .then(async (response) => {
-        const payload = (await response.json().catch(() => null)) as {
-          messages?: ChatMessage[];
-          message?: string;
-        } | null;
-        if (!response.ok) throw new Error(payload?.message ?? "Error");
-        return payload?.messages ?? [];
-      })
+    fetchMessages(slug)
       .then((nextMessages) => {
-        if (!active) return;
-        setMessages(nextMessages);
-        setError(null);
+        if (active) setMessages(nextMessages);
       })
-      .catch((caught) => {
-        if (active)
-          setError(caught instanceof Error ? caught.message : "Error");
+      .catch(() => {
+        if (active) setLoadFailed(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -82,6 +97,264 @@ export function TripChat({
     };
   }, [loadMessages, slug]);
 
+  // Sigue el final solo si ya se estaba al final, en la primera carga o si
+  // el último mensaje es propio; así no se salta al leer el historial.
+  useLayoutEffect(() => {
+    const list = messagesRef.current;
+    const last = messages.at(-1);
+    if (!list || !last || last.id === lastMessageId.current) return;
+    const firstLoad = lastMessageId.current === null;
+    lastMessageId.current = last.id;
+    if (firstLoad || nearBottom.current || last.isOwn) {
+      list.scrollTop = list.scrollHeight;
+      nearBottom.current = true;
+    }
+    if (!firstLoad && !last.isOwn && last.kind === "message") {
+      const name =
+        last.author.name ??
+        (last.author.username
+          ? `@${last.author.username}`
+          : translate(locale, "aTraveler"));
+      setAnnouncement(translate(locale, "newMessageFrom", { name }));
+    }
+  }, [messages, locale]);
+
+  function handleScroll() {
+    const list = messagesRef.current;
+    if (!list) return;
+    nearBottom.current =
+      list.scrollHeight - list.scrollTop - list.clientHeight <
+      READING_HISTORY_THRESHOLD;
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    const nextContent = content.trim();
+    if (!nextContent || sending) return;
+    setSending(true);
+    setSendError(null);
+    try {
+      const response = await fetch(`/api/trips/${slug}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: nextContent }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        ChatMessage | { message?: string } | null;
+      if (!response.ok) {
+        throw new Error(
+          payload && "message" in payload && payload.message
+            ? payload.message
+            : t("loadError"),
+        );
+      }
+      setMessages((current) => [...current, payload as ChatMessage]);
+      setContent("");
+    } catch (caught) {
+      setSendError(caught instanceof Error ? caught.message : t("loadError"));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const timeFormat = new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const timeline = buildChatTimeline(messages);
+
+  return (
+    <section className="flex min-h-0 flex-1 flex-col px-5 pb-5">
+      <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col rounded-3xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5">
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
+        <div
+          ref={messagesRef}
+          onScroll={handleScroll}
+          role="log"
+          aria-label={t("chat")}
+          aria-busy={loading}
+          tabIndex={0}
+          className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-gutter:stable] overflow-y-auto rounded-2xl bg-slate-50 p-4"
+        >
+          {loading ? (
+            <ChatSkeleton label={t("loadingMessages")} />
+          ) : loadFailed && !messages.length ? (
+            <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+              <p className="max-w-sm font-semibold text-slate-700">
+                {t("loadError")}
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadMessages()}
+                className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9]"
+              >
+                {t("retry")}
+              </button>
+            </div>
+          ) : messages.length ? (
+            <ol className="space-y-1">
+              {timeline.map((item) => {
+                if (item.type === "day")
+                  return (
+                    <li key={item.key} className="flex justify-center py-3">
+                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+                        {formatChatDay(item.day, locale)}
+                      </span>
+                    </li>
+                  );
+                const { message, groupedWithPrevious, showTime } = item;
+                const time = timeFormat.format(new Date(message.createdAt));
+                if (message.kind === "system")
+                  return (
+                    <li
+                      key={item.key}
+                      className="mx-auto w-fit max-w-[85%] rounded-full bg-slate-200/80 px-4 py-2 text-center"
+                    >
+                      <p className="text-sm font-medium text-slate-700">
+                        {message.content}
+                      </p>
+                      {showTime ? (
+                        <p className="mt-0.5 text-[11px] text-slate-600">
+                          <time dateTime={message.createdAt}>{time}</time>
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                const authorName =
+                  message.author.name ??
+                  (message.author.username
+                    ? `@${message.author.username}`
+                    : t("aTraveler"));
+                return (
+                  <li
+                    key={item.key}
+                    className={`flex gap-3 ${message.isOwn ? "flex-row-reverse" : ""} ${groupedWithPrevious ? "" : "pt-3"}`}
+                  >
+                    {groupedWithPrevious ? (
+                      <span aria-hidden="true" className="w-10 shrink-0" />
+                    ) : (
+                      <UserAvatar
+                        image={message.author.image}
+                        name={message.author.name}
+                        username={message.author.username}
+                        size="sm"
+                      />
+                    )}
+                    <div
+                      className={`max-w-[78%] rounded-2xl px-4 py-2.5 ${
+                        message.isOwn
+                          ? `bg-[#0B6EFD] text-white ${groupedWithPrevious ? "" : "rounded-tr-sm"}`
+                          : `border border-slate-200 bg-white text-slate-800 ${groupedWithPrevious ? "" : "rounded-tl-sm"}`
+                      }`}
+                    >
+                      {!message.isOwn && !groupedWithPrevious ? (
+                        <p className="mb-1 text-xs font-bold text-[#0857C9]">
+                          {authorName}
+                        </p>
+                      ) : null}
+                      <p className="break-words whitespace-pre-wrap">
+                        {message.content}
+                      </p>
+                      {showTime ? (
+                        <p
+                          className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-white" : "text-slate-500"}`}
+                        >
+                          <time dateTime={message.createdAt}>{time}</time>
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <div className="flex h-full items-center justify-center">
+              <p className="max-w-sm text-center text-sm text-slate-600">
+                {t("noMessages")}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {sendError ? (
+          <p role="alert" className="mt-3 text-sm font-semibold text-red-700">
+            {sendError}
+          </p>
+        ) : null}
+        {readOnly ? (
+          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+            {t("chatReadOnly")}
+          </p>
+        ) : (
+          <form onSubmit={submit} className="mt-3 flex items-end gap-3">
+            <label className="sr-only" htmlFor="trip-chat-message">
+              {t("messagePlaceholder")}
+            </label>
+            <textarea
+              id="trip-chat-message"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              maxLength={CHAT_MESSAGE_MAX_LENGTH}
+              rows={2}
+              placeholder={t("messagePlaceholder")}
+              className="min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
+            />
+            <button
+              type="submit"
+              aria-label={sending ? t("sending") : t("send")}
+              title={sending ? t("sending") : t("send")}
+              disabled={!content.trim() || sending}
+              className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#0B6EFD] text-white transition hover:bg-[#0857C9] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="currentColor"
+              >
+                <path d="M3.4 2.7 21 11.1a1 1 0 0 1 0 1.8L3.4 21.3a1 1 0 0 1-1.4-1.1l1.4-6.5 9-1.7-9-1.7L2 3.8a1 1 0 0 1 1.4-1.1Z" />
+              </svg>
+            </button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ChatSkeleton({ label }: { label: string }) {
+  return (
+    <div className="space-y-4">
+      <p className="sr-only">{label}</p>
+      {[
+        "w-2/5",
+        "ml-auto w-1/3 bg-blue-100",
+        "w-1/2",
+        "ml-auto w-1/4 bg-blue-100",
+      ].map((shape) => (
+        <div
+          key={shape}
+          aria-hidden="true"
+          className={`h-12 animate-pulse rounded-2xl bg-slate-200 motion-reduce:animate-none ${shape}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Campana para silenciar los avisos del chat, en la cabecera de la página. */
+export function ChatMuteToggle({
+  slug,
+  locale,
+}: {
+  slug: string;
+  locale: SupportedLocale;
+}) {
+  const [chatMuted, setChatMuted] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
     fetch(`/api/trips/${slug}/notification-preferences`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
@@ -92,10 +365,10 @@ export function TripChat({
       .catch(() => undefined);
   }, [slug]);
 
-  async function toggleChatNotifications() {
-    if (savingPreference) return;
+  async function toggle() {
+    if (saving) return;
     const nextMuted = !chatMuted;
-    setSavingPreference(true);
+    setSaving(true);
     setChatMuted(nextMuted);
     try {
       const response = await fetch(
@@ -110,187 +383,35 @@ export function TripChat({
     } catch {
       setChatMuted(!nextMuted);
     } finally {
-      setSavingPreference(false);
+      setSaving(false);
     }
   }
 
-  useEffect(() => {
-    if (messagesRef.current) {
-      messagesRef.current.scrollTop = messagesRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    const nextContent = content.trim();
-    if (!nextContent || sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      const response = await fetch(`/api/trips/${slug}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: nextContent }),
-      });
-      const payload = (await response.json().catch(() => null)) as
-        ChatMessage | { message?: string } | null;
-      if (!response.ok) {
-        throw new Error(
-          payload && "message" in payload && payload.message
-            ? payload.message
-            : "Error",
-        );
-      }
-      setMessages((current) => [...current, payload as ChatMessage]);
-      setContent("");
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Error");
-    } finally {
-      setSending(false);
-    }
-  }
-
+  // Con aria-pressed el nombre accesible no cambia (patrón de botón
+  // conmutador de WAI-ARIA APG): «Silenciar avisos del chat», pulsado =
+  // silenciado. El title visible sí describe la acción siguiente.
   return (
-    <section className="px-5 pb-12">
-      <div className="mx-auto flex h-[min(44rem,80vh)] max-w-5xl flex-col rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-extrabold text-slate-950">
-              {t("chat")}
-            </h2>
-            <p className="mt-1 text-sm text-slate-500">{t("chatSubtitle")}</p>
-          </div>
-          <button
-            type="button"
-            disabled={savingPreference}
-            onClick={toggleChatNotifications}
-            aria-label={
-              chatMuted
-                ? t("unmuteChatNotifications")
-                : t("muteChatNotifications")
-            }
-            title={
-              chatMuted
-                ? t("unmuteChatNotifications")
-                : t("muteChatNotifications")
-            }
-            className="grid size-11 place-items-center rounded-full bg-slate-100 text-lg transition hover:bg-blue-50 disabled:opacity-50"
-          >
-            {chatMuted ? "🔕" : "🔔"}
-          </button>
-        </div>
-
-        <div
-          ref={messagesRef}
-          aria-live="polite"
-          className="mt-6 flex-1 space-y-4 overflow-y-auto rounded-2xl bg-slate-50 p-4"
-        >
-          {loading ? (
-            <p className="text-center text-sm text-slate-500">…</p>
-          ) : messages.length ? (
-            messages.map((message) =>
-              message.kind === "system" ? (
-                <div
-                  key={message.id}
-                  className="mx-auto w-fit max-w-[85%] rounded-full bg-slate-200/80 px-4 py-2 text-center"
-                >
-                  <p className="text-sm font-medium text-slate-600">
-                    {message.content}
-                  </p>
-                  <p className="mt-1 text-[11px] text-slate-600">
-                    {new Intl.DateTimeFormat(locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }).format(new Date(message.createdAt))}
-                  </p>
-                </div>
-              ) : (
-                <div
-                  key={message.id}
-                  className={`flex gap-3 ${message.isOwn ? "flex-row-reverse" : ""}`}
-                >
-                  <UserAvatar
-                    image={message.author.image}
-                    name={message.author.name}
-                    username={message.author.username}
-                    size="sm"
-                  />
-                  <div
-                    className={`max-w-[78%] rounded-2xl px-4 py-3 ${
-                      message.isOwn
-                        ? "rounded-tr-sm bg-[#0B6EFD] text-white"
-                        : "rounded-tl-sm border border-slate-200 bg-white text-slate-800"
-                    }`}
-                  >
-                    {!message.isOwn ? (
-                      <p className="mb-1 text-xs font-bold text-[#0857C9]">
-                        {message.author.name ?? `@${message.author.username}`}
-                      </p>
-                    ) : null}
-                    <p className="break-words whitespace-pre-wrap">
-                      {message.content}
-                    </p>
-                    <p
-                      className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-white" : "text-slate-500"}`}
-                    >
-                      {new Intl.DateTimeFormat(locale, {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(new Date(message.createdAt))}
-                    </p>
-                  </div>
-                </div>
-              ),
-            )
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <p className="max-w-sm text-center text-sm text-slate-500">
-                {t("noMessages")}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {error ? (
-          <p className="mt-3 text-sm font-semibold text-red-700">{error}</p>
-        ) : null}
-        {readOnly ? (
-          <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
-            {t("chatReadOnly")}
-          </p>
-        ) : (
-          <form onSubmit={submit} className="mt-4 flex items-end gap-3">
-            <label className="sr-only" htmlFor="trip-chat-message">
-              {t("messagePlaceholder")}
-            </label>
-            <textarea
-              id="trip-chat-message"
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              maxLength={CHAT_MESSAGE_MAX_LENGTH}
-              rows={2}
-              placeholder={t("messagePlaceholder")}
-              className="min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
-            />
-            <button
-              type="submit"
-              aria-label={t("send")}
-              title={sending ? t("sending") : t("send")}
-              disabled={!content.trim() || sending}
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0B6EFD] text-white disabled:opacity-50"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="currentColor"
-              >
-                <path d="M3.4 2.7 21 11.1a1 1 0 0 1 0 1.8L3.4 21.3a1 1 0 0 1-1.4-1.1l1.4-6.5 9-1.7-9-1.7L2 3.8a1 1 0 0 1 1.4-1.1Z" />
-              </svg>
-            </button>
-          </form>
-        )}
-      </div>
-    </section>
+    <button
+      type="button"
+      disabled={saving}
+      onClick={toggle}
+      aria-pressed={chatMuted}
+      aria-label={translate(locale, "muteChatNotifications")}
+      title={translate(
+        locale,
+        chatMuted ? "unmuteChatNotifications" : "muteChatNotifications",
+      )}
+      className={`grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl border border-slate-300 text-slate-700 transition disabled:opacity-50 ${
+        chatMuted
+          ? "bg-slate-100 hover:bg-slate-200"
+          : "bg-white hover:bg-slate-50"
+      }`}
+    >
+      {chatMuted ? (
+        <BellOffIcon className="size-5" />
+      ) : (
+        <BellIcon className="size-5" />
+      )}
+    </button>
   );
 }

@@ -8,7 +8,7 @@ import { ArrowLeftIcon } from "@/components/icons";
 import { SiteHeader } from "@/components/site-header";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
-import { TripChat } from "@/app/viajes/[slug]/trip-chat";
+import { ChatMuteToggle, TripChat } from "@/app/viajes/[slug]/trip-chat";
 
 export default async function GroupChatPage({
   params,
@@ -36,39 +36,40 @@ export default async function GroupChatPage({
   )
     redirect(`/viajes/${slug}`);
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const readOnly =
+    trip.status === "archived" ||
+    trip.viewerMembershipStatus === "left" ||
+    trip.viewerMembershipStatus === "expired";
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="flex h-dvh min-h-[36rem] flex-col bg-slate-50">
       <SiteHeader />
-      <section className="px-5 pt-28 pb-4 md:pt-32">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
+      <header className="shrink-0 px-5 pt-28 pb-4 md:pt-32">
+        <div className="mx-auto flex max-w-5xl items-end justify-between gap-4">
           <div className="min-w-0">
             <Link
               href="/mensajes"
-              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0857C9]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-[#0857C9] hover:text-[#0B6EFD]"
             >
               <ArrowLeftIcon className="size-4" /> {t("messages")}
             </Link>
-            <h1 className="mt-2 truncate text-2xl font-extrabold text-slate-950">
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-950 md:text-3xl">
               {trip.title}
             </h1>
           </div>
-          <Link
-            href={`/viajes/${trip.slug}`}
-            className="shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
-          >
-            {t("goToTrip")}
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            {readOnly ? null : (
+              <ChatMuteToggle slug={trip.slug} locale={locale} />
+            )}
+            <Link
+              href={`/viajes/${trip.slug}`}
+              className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
+            >
+              {t("goToTrip")}
+            </Link>
+          </div>
         </div>
-      </section>
-      <TripChat
-        slug={trip.slug}
-        locale={locale}
-        readOnly={
-          trip.status === "archived" ||
-          trip.viewerMembershipStatus === "left" ||
-          trip.viewerMembershipStatus === "expired"
-        }
-      />
+      </header>
+      <TripChat slug={trip.slug} locale={locale} readOnly={readOnly} />
     </main>
   );
 }
