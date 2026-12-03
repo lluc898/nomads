@@ -173,13 +173,13 @@ export function CreateTripForm() {
             maxLength={3000}
             rows={5}
             placeholder={t("descriptionPlaceholder")}
-            className="mt-2 block w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-[#0B6EFD] focus:ring-4 focus:ring-blue-100"
+            className="mt-2 block w-full resize-y rounded-xl border border-slate-300 px-4 py-3 font-normal outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
           />
         </label>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <label className="font-bold text-slate-800">
             {t("budgetOptional")}
-            <div className="mt-2 flex rounded-xl border border-slate-300 focus-within:border-[#0B6EFD] focus-within:ring-4 focus-within:ring-blue-100">
+            <div className="mt-2 flex rounded-xl border border-slate-300 focus-within:border-[#0B6EFD] focus-within:ring-1 focus-within:ring-[#0B6EFD]">
               <input
                 name="budget"
                 inputMode="decimal"
@@ -197,7 +197,7 @@ export function CreateTripForm() {
               type="number"
               min={2}
               max={50}
-              className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 px-4 font-normal outline-none focus:border-[#0B6EFD] focus:ring-4 focus:ring-blue-100"
+              className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 px-4 font-normal outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
             />
           </label>
         </div>
@@ -220,7 +220,7 @@ export function CreateTripForm() {
                   updateLink(link.key, { name: event.target.value })
                 }
                 placeholder={t("linkName")}
-                className="min-h-12 rounded-xl border border-slate-300 px-4 outline-none focus:border-[#0B6EFD]"
+                className="min-h-12 rounded-xl border border-slate-300 px-4 outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
               />
               <select
                 value={link.type}
@@ -242,7 +242,7 @@ export function CreateTripForm() {
                 }
                 placeholder={t("linkUrl")}
                 pattern="https://.*"
-                className="min-h-12 rounded-xl border border-slate-300 px-4 outline-none focus:border-[#0B6EFD] sm:col-span-2"
+                className="min-h-12 rounded-xl border border-slate-300 px-4 outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD] sm:col-span-2"
               />
               <button
                 type="button"
@@ -279,7 +279,7 @@ export function CreateTripForm() {
           {t("privacy")}
           <select
             name="visibility"
-            className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 font-normal outline-none focus:border-[#0B6EFD]"
+            className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 font-normal outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
           >
             <option value="public">{t("public")}</option>
             <option value="private">{t("private")}</option>

@@ -118,7 +118,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
       <div className="flex items-center gap-5 rounded-2xl bg-slate-50 p-5">
         <label
           htmlFor="photo"
-          className="group relative shrink-0 cursor-pointer rounded-full outline-none has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-blue-200"
+          className="group relative shrink-0 cursor-pointer rounded-full outline-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#0B6EFD] has-[:focus-visible]:ring-offset-2"
           aria-label={t("changePhoto")}
         >
           <input
@@ -187,7 +187,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
             autoComplete="username"
             aria-describedby="username-description"
             aria-invalid={Boolean(state.errors?.username)}
-            className="min-h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-9 text-slate-950 transition outline-none focus:border-[#0B6EFD] focus:ring-4 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100"
+            className="min-h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-9 text-slate-950 transition outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD] disabled:cursor-not-allowed disabled:bg-slate-100"
           />
           {usernameIsFixed ? (
             <input
@@ -232,7 +232,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
           autoComplete="url"
           aria-describedby="instagram-description"
           aria-invalid={Boolean(state.errors?.instagram)}
-          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-950 transition outline-none placeholder:text-slate-400 focus:border-[#0B6EFD] focus:ring-4 focus:ring-blue-100"
+          className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-950 transition outline-none placeholder:text-slate-400 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
         />
       </FormField>
 

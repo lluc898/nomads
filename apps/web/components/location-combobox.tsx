@@ -75,7 +75,7 @@ export function LocationCombobox({
 
   return (
     <div className="relative min-w-0 flex-1 border-b border-slate-200 md:border-r md:border-b-0">
-      <label className="group flex min-h-[68px] items-center gap-3 px-4 py-3 transition hover:bg-slate-50">
+      <label className="group flex min-h-[68px] items-center gap-3 px-4 py-3 transition focus-within:ring-2 focus-within:ring-[#0B6EFD] focus-within:ring-inset hover:bg-slate-50">
         <span className="text-[#0B6EFD]">
           <MapPinIcon />
         </span>
@@ -84,7 +84,11 @@ export function LocationCombobox({
             {label}
           </span>
           <input type="hidden" name={name} value={selectedId} />
-          <input type="hidden" name={`${name}Label`} value={selectedId ? query : ""} />
+          <input
+            type="hidden"
+            name={`${name}Label`}
+            value={selectedId ? query : ""}
+          />
           <input
             value={query}
             placeholder={placeholder}

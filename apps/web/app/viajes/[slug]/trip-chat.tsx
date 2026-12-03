@@ -205,41 +205,41 @@ export function TripChat({
                   </p>
                 </div>
               ) : (
-              <div
-                key={message.id}
-                className={`flex gap-3 ${message.isOwn ? "flex-row-reverse" : ""}`}
-              >
-                <UserAvatar
-                  image={message.author.image}
-                  name={message.author.name}
-                  username={message.author.username}
-                  size="sm"
-                />
                 <div
-                  className={`max-w-[78%] rounded-2xl px-4 py-3 ${
-                    message.isOwn
-                      ? "rounded-tr-sm bg-[#0B6EFD] text-white"
-                      : "rounded-tl-sm border border-slate-200 bg-white text-slate-800"
-                  }`}
+                  key={message.id}
+                  className={`flex gap-3 ${message.isOwn ? "flex-row-reverse" : ""}`}
                 >
-                  {!message.isOwn ? (
-                    <p className="mb-1 text-xs font-bold text-[#0857C9]">
-                      {message.author.name ?? `@${message.author.username}`}
-                    </p>
-                  ) : null}
-                  <p className="break-words whitespace-pre-wrap">
-                    {message.content}
-                  </p>
-                  <p
-                    className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-blue-100" : "text-slate-400"}`}
+                  <UserAvatar
+                    image={message.author.image}
+                    name={message.author.name}
+                    username={message.author.username}
+                    size="sm"
+                  />
+                  <div
+                    className={`max-w-[78%] rounded-2xl px-4 py-3 ${
+                      message.isOwn
+                        ? "rounded-tr-sm bg-[#0B6EFD] text-white"
+                        : "rounded-tl-sm border border-slate-200 bg-white text-slate-800"
+                    }`}
                   >
-                    {new Intl.DateTimeFormat(locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    }).format(new Date(message.createdAt))}
-                  </p>
+                    {!message.isOwn ? (
+                      <p className="mb-1 text-xs font-bold text-[#0857C9]">
+                        {message.author.name ?? `@${message.author.username}`}
+                      </p>
+                    ) : null}
+                    <p className="break-words whitespace-pre-wrap">
+                      {message.content}
+                    </p>
+                    <p
+                      className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-blue-100" : "text-slate-400"}`}
+                    >
+                      {new Intl.DateTimeFormat(locale, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }).format(new Date(message.createdAt))}
+                    </p>
+                  </div>
                 </div>
-              </div>
               ),
             )
           ) : (
@@ -259,36 +259,36 @@ export function TripChat({
             {t("chatReadOnly")}
           </p>
         ) : (
-        <form onSubmit={submit} className="mt-4 flex items-end gap-3">
-          <label className="sr-only" htmlFor="trip-chat-message">
-            {t("messagePlaceholder")}
-          </label>
-          <textarea
-            id="trip-chat-message"
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
-            maxLength={CHAT_MESSAGE_MAX_LENGTH}
-            rows={2}
-            placeholder={t("messagePlaceholder")}
-            className="min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-[#0B6EFD] focus:ring-2 focus:ring-blue-100"
-          />
-          <button
-            type="submit"
-            aria-label={t("send")}
-            title={sending ? t("sending") : t("send")}
-            disabled={!content.trim() || sending}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0B6EFD] text-white disabled:opacity-50"
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="currentColor"
+          <form onSubmit={submit} className="mt-4 flex items-end gap-3">
+            <label className="sr-only" htmlFor="trip-chat-message">
+              {t("messagePlaceholder")}
+            </label>
+            <textarea
+              id="trip-chat-message"
+              value={content}
+              onChange={(event) => setContent(event.target.value)}
+              maxLength={CHAT_MESSAGE_MAX_LENGTH}
+              rows={2}
+              placeholder={t("messagePlaceholder")}
+              className="min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
+            />
+            <button
+              type="submit"
+              aria-label={t("send")}
+              title={sending ? t("sending") : t("send")}
+              disabled={!content.trim() || sending}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0B6EFD] text-white disabled:opacity-50"
             >
-              <path d="M3.4 2.7 21 11.1a1 1 0 0 1 0 1.8L3.4 21.3a1 1 0 0 1-1.4-1.1l1.4-6.5 9-1.7-9-1.7L2 3.8a1 1 0 0 1 1.4-1.1Z" />
-            </svg>
-          </button>
-        </form>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="currentColor"
+              >
+                <path d="M3.4 2.7 21 11.1a1 1 0 0 1 0 1.8L3.4 21.3a1 1 0 0 1-1.4-1.1l1.4-6.5 9-1.7-9-1.7L2 3.8a1 1 0 0 1 1.4-1.1Z" />
+              </svg>
+            </button>
+          </form>
         )}
       </div>
     </section>

@@ -126,7 +126,7 @@ export function NotificationList({
                 <Link
                   href={href}
                   onClick={() => markRead(notification.id)}
-                  className="block rounded-lg focus:ring-2 focus:ring-blue-200 focus:outline-none"
+                  className="block rounded-lg"
                 >
                   <p className="font-bold text-slate-950">
                     {notificationText(notification, t)}

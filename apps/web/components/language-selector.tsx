@@ -18,7 +18,7 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
         aria-label={t("language")}
         value={locale}
         onChange={(event) => setLocale(event.target.value as typeof locale)}
-        className="min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-700 outline-none focus:border-[#0B6EFD]"
+        className="min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-700"
       >
         {supportedLocales.map((option) => (
           <option key={option.code} value={option.code}>
