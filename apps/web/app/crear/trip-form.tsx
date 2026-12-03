@@ -50,6 +50,8 @@ function firstErrorStep(errors: unknown): number | null {
 
 const inputClass =
   "mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 font-normal text-slate-900 outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]";
+const primaryButton =
+  "min-h-14 cursor-pointer rounded-xl bg-[#0B6EFD] px-6 text-lg font-bold text-white transition hover:bg-[#0857C9] disabled:cursor-wait disabled:opacity-60";
 const invalidInputClass =
   "border-red-600 focus:border-red-600 focus:ring-red-600";
 
@@ -519,18 +521,28 @@ export function CreateTripForm() {
         ) : (
           <span />
         )}
-        <button
-          type={step === TOTAL_STEPS - 1 ? "submit" : "button"}
-          disabled={pending}
-          onClick={step === TOTAL_STEPS - 1 ? undefined : advance}
-          className="min-h-14 cursor-pointer rounded-xl bg-[#0B6EFD] px-6 text-lg font-bold text-white transition hover:bg-[#0857C9] disabled:cursor-wait disabled:opacity-60"
-        >
-          {pending
-            ? t("publishingTrip")
-            : step === TOTAL_STEPS - 1
-              ? t("publishTrip")
-              : t("next")}
-        </button>
+        {/* Dos botones distintos (con key): si el mismo botón cambiara de
+            "button" a "submit" durante el clic, el navegador enviaría el
+            formulario y se publicaría sin pasar por la revisión. */}
+        {step === TOTAL_STEPS - 1 ? (
+          <button
+            key="publish"
+            type="submit"
+            disabled={pending}
+            className={primaryButton}
+          >
+            {pending ? t("publishingTrip") : t("publishTrip")}
+          </button>
+        ) : (
+          <button
+            key="next"
+            type="button"
+            onClick={advance}
+            className={primaryButton}
+          >
+            {t("next")}
+          </button>
+        )}
       </div>
     </form>
   );

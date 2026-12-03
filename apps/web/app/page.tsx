@@ -148,7 +148,10 @@ export default async function Home() {
                   <span className="grid size-11 place-items-center rounded-xl bg-[#EAF3FF] text-[#0B6EFD]">
                     {icon}
                   </span>
-                  <span className="text-3xl font-black text-slate-100">
+                  <span
+                    aria-hidden="true"
+                    className="text-3xl font-black text-slate-100"
+                  >
                     0{index + 1}
                   </span>
                 </div>
