@@ -5,6 +5,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/auth";
+import {
+  BedIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  MessagesIcon,
+  PlaneIcon,
+} from "@/components/icons";
 import { SiteHeader } from "@/components/site-header";
 import { UserAvatar } from "@/components/user-avatar";
 import { getDatabase } from "@/lib/database";
@@ -31,6 +38,38 @@ export default async function TripDetailPage({
     session?.user?.id,
   );
   if (!trip) notFound();
+  const hasChatAccess =
+    trip.viewerMembershipStatus === "owner" ||
+    trip.viewerMembershipStatus === "approved" ||
+    trip.viewerMembershipStatus === "left" ||
+    trip.viewerMembershipStatus === "expired";
+  const details = (
+    <>
+      <p className="text-sm text-slate-600">
+        {t("createdBy", {
+          name: trip.creator?.name ?? trip.creator?.username ?? "ViajerosHub",
+        })}
+      </p>
+      {trip.budget !== null ? (
+        <p className="mt-5 text-sm text-slate-600">
+          {t("guidePrice")}
+          <span className="mt-1 block text-2xl font-extrabold text-slate-950">
+            {formatPrice(trip.budget, trip.currency, locale)}
+          </span>
+        </p>
+      ) : null}
+      <p className="mt-5 text-sm text-slate-600">
+        {t("places")}
+        <span className="mt-1 block font-bold text-slate-900">
+          {trip.isFull
+            ? t("tripFull")
+            : trip.availablePlaces === null
+              ? t("unlimited")
+              : formatPlaces(trip.availablePlaces, locale)}
+        </span>
+      </p>
+    </>
+  );
   const dates = new Intl.DateTimeFormat(locale, {
     dateStyle: "long",
     timeZone: "UTC",
@@ -100,7 +139,7 @@ export default async function TripDetailPage({
                 className="max-w-48 truncate rounded bg-black/40 px-2 py-1 hover:text-white"
                 title={`${trip.destinationImage.author} · ${trip.destinationImage.license}`}
               >
-                Foto: {trip.destinationImage.author}
+                {t("photoBy", { author: trip.destinationImage.author })}
               </a>
               {trip.destinationImage.licenseUrl ? (
                 <a
@@ -142,7 +181,7 @@ export default async function TripDetailPage({
                   <Link
                     key={participant.userId}
                     href={`/viajeros/${participant.username}`}
-                    className="flex items-center gap-3 rounded-xl border border-slate-200 p-4"
+                    className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-slate-300 hover:bg-slate-50"
                   >
                     <UserAvatar
                       image={participant.image}
@@ -160,12 +199,7 @@ export default async function TripDetailPage({
                           : t("participant")}
                       </p>
                     </div>
-                    <span
-                      className="ml-auto text-xl text-slate-400"
-                      aria-hidden="true"
-                    >
-                      ›
-                    </span>
+                    <ChevronRightIcon className="ml-auto size-5 shrink-0 text-slate-500" />
                   </Link>
                 ))}
               </div>
@@ -176,7 +210,7 @@ export default async function TripDetailPage({
               <h2 className="text-xl font-extrabold text-slate-950">
                 {t("bookingLinks")}
               </h2>
-              <p className="mt-2 text-sm leading-5 text-slate-500">
+              <p className="mt-2 text-sm leading-5 text-slate-600">
                 {t("affiliateDisclosure")}
               </p>
               <div className="mt-5 space-y-3">
@@ -186,12 +220,17 @@ export default async function TripDetailPage({
                     href={`/go/${link.id}`}
                     target="_blank"
                     rel="nofollow sponsored noreferrer"
-                    className="flex min-h-14 items-center justify-between rounded-xl border border-blue-200 px-4 font-bold text-[#0857C9] hover:bg-blue-50"
+                    className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-blue-200 px-4 font-bold text-[#0857C9] transition hover:bg-blue-50"
                   >
-                    <span>
-                      {link.type === "flight" ? "✈️" : "🏨"} {link.name}
+                    <span className="flex min-w-0 items-center gap-3">
+                      {link.type === "flight" ? (
+                        <PlaneIcon className="size-5 shrink-0" />
+                      ) : (
+                        <BedIcon className="size-5 shrink-0" />
+                      )}
+                      <span className="truncate">{link.name}</span>
                     </span>
-                    <span aria-hidden="true">↗</span>
+                    <ExternalLinkIcon className="size-4 shrink-0" />
                   </a>
                 ))}
               </div>
@@ -200,73 +239,41 @@ export default async function TripDetailPage({
         </div>
         <aside className="h-fit rounded-3xl border border-slate-200 bg-white p-6">
           {session?.user?.id ? (
-            <div className="mb-6 border-b border-slate-200 pb-6">
-              <TripMembership
-                slug={trip.slug}
-                visibility={trip.visibility}
-                tripStatus={trip.status}
-                status={trip.viewerMembershipStatus}
-                isFull={trip.isFull}
-                pendingRequests={trip.pendingRequests}
-                locale={locale}
-              />
-            </div>
+            <TripMembership
+              slug={trip.slug}
+              visibility={trip.visibility}
+              tripStatus={trip.status}
+              status={trip.viewerMembershipStatus}
+              isFull={trip.isFull}
+              pendingRequests={trip.pendingRequests}
+              locale={locale}
+              chatLink={
+                hasChatAccess ? (
+                  <Link
+                    href={`/mensajes/${trip.slug}`}
+                    className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0B6EFD] px-4 font-bold text-white transition hover:bg-[#0857C9]"
+                  >
+                    <MessagesIcon className="size-5" />
+                    {t("openGroupChat")}
+                  </Link>
+                ) : null
+              }
+            >
+              {details}
+            </TripMembership>
           ) : (
-            <Link
-              href={`/acceso?callbackUrl=${encodeURIComponent(`/viajes/${trip.slug}`)}`}
-              className="mb-6 flex min-h-12 items-center justify-center rounded-xl bg-[#0B6EFD] px-4 font-bold text-white hover:bg-[#0857C9]"
-            >
-              {t("navSignIn")}
-            </Link>
-          )}
-          {trip.viewerMembershipStatus === "owner" ||
-          trip.viewerMembershipStatus === "approved" ||
-          trip.viewerMembershipStatus === "left" ||
-          trip.viewerMembershipStatus === "expired" ? (
-            <Link
-              href={`/mensajes/${trip.slug}`}
-              className="mb-6 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0B6EFD] px-4 font-bold text-white hover:bg-[#0857C9]"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="size-5"
-                fill="none"
-                aria-hidden="true"
+            <>
+              <Link
+                href={`/acceso?callbackUrl=${encodeURIComponent(`/viajes/${trip.slug}`)}`}
+                className="flex min-h-12 items-center justify-center rounded-xl bg-[#0B6EFD] px-4 font-bold text-white transition hover:bg-[#0857C9]"
               >
-                <path
-                  d="M5 5.5h14v10H9l-4 3v-13Z"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              {t("openGroupChat")}
-            </Link>
-          ) : null}
-          <p className="text-sm text-slate-500">
-            {t("createdBy", {
-              name:
-                trip.creator?.name ?? trip.creator?.username ?? "ViajerosHub",
-            })}
-          </p>
-          {trip.budget !== null ? (
-            <p className="mt-5 text-sm text-slate-500">
-              {t("guidePrice")}
-              <span className="mt-1 block text-2xl font-extrabold text-slate-950">
-                {formatPrice(trip.budget, trip.currency, locale)}
-              </span>
-            </p>
-          ) : null}
-          <p className="mt-5 text-sm text-slate-500">
-            {t("places")}
-            <span className="mt-1 block font-bold text-slate-900">
-              {trip.isFull
-                ? t("tripFull")
-                : trip.availablePlaces === null
-                  ? t("unlimited")
-                  : formatPlaces(trip.availablePlaces, locale)}
-            </span>
-          </p>
+                {t("navSignIn")}
+              </Link>
+              <div className="mt-6 border-t border-slate-200 pt-6">
+                {details}
+              </div>
+            </>
+          )}
         </aside>
       </section>
     </main>

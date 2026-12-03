@@ -19,6 +19,8 @@ export function TripMembership({
   isFull,
   pendingRequests,
   locale,
+  chatLink,
+  children,
 }: {
   slug: string;
   visibility: TripDetail["visibility"];
@@ -27,6 +29,10 @@ export function TripMembership({
   isFull: boolean;
   pendingRequests: TripDetail["pendingRequests"];
   locale: SupportedLocale;
+  /** Enlace al chat del grupo cuando la persona tiene acceso; va primero. */
+  chatLink: React.ReactNode;
+  /** Datos del viaje (creador, precio, plazas), entre la acción y la gestión. */
+  children: React.ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -44,13 +50,13 @@ export function TripMembership({
         message?: string;
         status?: "pending" | "approved";
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? "Error");
+      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
       setMessage(
         payload?.status === "pending" ? t("requestSent") : t("joinedSuccess"),
       );
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Error");
+      setMessage(error instanceof Error ? error.message : t("loadError"));
     } finally {
       setBusy(null);
     }
@@ -68,10 +74,10 @@ export function TripMembership({
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? "Error");
+      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Error");
+      setMessage(error instanceof Error ? error.message : t("loadError"));
     } finally {
       setBusy(null);
     }
@@ -88,11 +94,11 @@ export function TripMembership({
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? "Error");
+      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
       setMessage(t("closeTripSuccess"));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Error");
+      setMessage(error instanceof Error ? error.message : t("loadError"));
     } finally {
       setBusy(null);
     }
@@ -109,50 +115,82 @@ export function TripMembership({
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? "Error");
+      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
       setMessage(t("leaveTripSuccess"));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Error");
+      setMessage(error instanceof Error ? error.message : t("loadError"));
     } finally {
       setBusy(null);
     }
   }
 
+  const ghostDanger =
+    "flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl px-4 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50";
+  const canLeave = status === "approved";
+  const isOwner = status === "owner";
+  const showManagement = canLeave || (isOwner && tripStatus !== "archived");
+
   return (
-    <div className="space-y-5">
-      {tripStatus === "archived" ? (
-        <div className="rounded-xl bg-slate-100 p-4">
-          <p className="font-extrabold text-slate-900">{t("tripClosed")}</p>
-          <p className="mt-1 text-sm leading-5 text-slate-600">
-            {t("closedTripHelp")}
+    <div>
+      <div className="space-y-4">
+        {chatLink}
+        {tripStatus === "archived" ? (
+          <div className="rounded-xl bg-slate-100 p-4">
+            <p className="font-extrabold text-slate-900">{t("tripClosed")}</p>
+            <p className="mt-1 text-sm leading-5 text-slate-600">
+              {t("closedTripHelp")}
+            </p>
+          </div>
+        ) : isOwner ? (
+          <p>
+            <span className="inline-flex rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-[#0857C9]">
+              {t("owner")}
+            </span>
           </p>
-          {status === "approved" ? (
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={leaveTrip}
-              className="mt-4 text-sm font-bold text-red-700 disabled:opacity-50"
-            >
-              {t("leaveTrip")}
-            </button>
-          ) : null}
-        </div>
-      ) : status === "owner" ? (
-        <div>
-          <p className="font-bold text-slate-900">{t("alreadyMember")}</p>
-          {pendingRequests.length ? (
-            <div className="mt-5 border-t border-slate-200 pt-5">
-              <h2 className="font-extrabold text-slate-950">
+        ) : status === "approved" ? (
+          <p className="font-bold text-green-700">{t("alreadyMember")}</p>
+        ) : status === "pending" ? (
+          <p className="font-bold text-amber-800">{t("requestPending")}</p>
+        ) : isFull ? (
+          <p className="font-bold text-red-700">{t("tripFull")}</p>
+        ) : (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={join}
+            className="min-h-12 w-full cursor-pointer rounded-xl bg-[#0B6EFD] px-5 font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
+          >
+            {visibility === "private" ? t("requestToJoin") : t("joinTrip")}
+          </button>
+        )}
+      </div>
+
+      <div className="mt-6 border-t border-slate-200 pt-6">{children}</div>
+
+      {showManagement ? (
+        <section
+          aria-labelledby="manage-participation"
+          className="mt-6 border-t border-slate-200 pt-6"
+        >
+          <h2
+            id="manage-participation"
+            className="font-extrabold text-slate-950"
+          >
+            {t("manageParticipation")}
+          </h2>
+          {isOwner && pendingRequests.length ? (
+            <div className="mt-4">
+              <h3 className="text-sm font-bold text-slate-700">
                 {t("joinRequests")} ({pendingRequests.length})
-              </h2>
+              </h3>
               <div className="mt-3 space-y-3">
                 {pendingRequests.map((request) => (
                   <div key={request.id} className="rounded-xl bg-slate-50 p-3">
                     {request.username ? (
                       <Link
                         href={`/viajeros/${request.username}`}
-                        className="flex items-center gap-3 rounded-lg transition hover:text-[#0B6EFD] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD]"
+                        className="flex items-center gap-3 rounded-lg transition hover:text-[#0857C9]"
                       >
                         <UserAvatar
                           image={request.image}
@@ -177,7 +215,7 @@ export function TripMembership({
                         type="button"
                         disabled={busy !== null || isFull}
                         onClick={() => review(request.id, "accept")}
-                        className="rounded-lg bg-[#0B6EFD] px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
+                        className="min-h-11 cursor-pointer rounded-lg bg-[#0B6EFD] px-4 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
                       >
                         {t("accept")}
                       </button>
@@ -185,7 +223,7 @@ export function TripMembership({
                         type="button"
                         disabled={busy !== null}
                         onClick={() => review(request.id, "reject")}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 disabled:opacity-50"
+                        className="min-h-11 cursor-pointer rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                       >
                         {t("reject")}
                       </button>
@@ -198,41 +236,21 @@ export function TripMembership({
           <button
             type="button"
             disabled={busy !== null}
-            onClick={archiveTrip}
-            className="mt-5 w-full rounded-xl border border-red-200 px-4 py-3 font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+            onClick={isOwner ? archiveTrip : leaveTrip}
+            className={`${ghostDanger} mt-4`}
           >
-            {t("closeTrip")}
+            {isOwner ? t("closeTrip") : t("leaveTrip")}
           </button>
-        </div>
-      ) : status === "approved" ? (
-        <div>
-          <p className="font-bold text-green-700">{t("alreadyMember")}</p>
-          <button
-            type="button"
-            disabled={busy !== null}
-            onClick={leaveTrip}
-            className="mt-4 text-sm font-bold text-red-700 disabled:opacity-50"
-          >
-            {t("leaveTrip")}
-          </button>
-        </div>
-      ) : status === "pending" ? (
-        <p className="font-bold text-amber-700">{t("requestPending")}</p>
-      ) : isFull ? (
-        <p className="font-bold text-red-700">{t("tripFull")}</p>
-      ) : (
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={join}
-          className="w-full rounded-xl bg-[#0B6EFD] px-5 py-3 font-bold text-white disabled:opacity-50"
-        >
-          {visibility === "private" ? t("requestToJoin") : t("joinTrip")}
-        </button>
-      )}
-      {message ? (
-        <p className="text-sm font-semibold text-slate-700">{message}</p>
+        </section>
       ) : null}
+      <p
+        role="status"
+        className={
+          message ? "mt-4 text-sm font-semibold text-slate-700" : "sr-only"
+        }
+      >
+        {message}
+      </p>
     </div>
   );
 }
