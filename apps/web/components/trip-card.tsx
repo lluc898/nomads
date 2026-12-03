@@ -8,7 +8,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 
-import { ArrowRightIcon, CalendarIcon, MapPinIcon, UsersIcon } from "./icons";
+import { ArrowRightIcon, CalendarIcon, UsersIcon } from "./icons";
 
 const toneClasses = {
   sea: "from-[#0b6efd] via-[#24a5c7] to-[#9fe1d1]",
@@ -28,13 +28,11 @@ export function TripCard({
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
   return (
-    <article
-      className={`group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_rgba(15,23,42,.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(15,23,42,.12)] ${
-        trip.status === "archived" ? "opacity-60 grayscale-[.25]" : ""
-      }`}
-    >
+    <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_rgba(15,23,42,.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(15,23,42,.12)]">
       <div
-        className={`relative h-40 overflow-hidden bg-gradient-to-br ${toneClasses[trip.tone]}`}
+        className={`relative h-40 overflow-hidden bg-gradient-to-br ${toneClasses[trip.tone]} ${
+          trip.status === "archived" ? "grayscale" : ""
+        }`}
       >
         {trip.destinationImage ? (
           <Image
@@ -50,7 +48,7 @@ export function TripCard({
             <div className="absolute -top-7 -right-2 size-28 rounded-full border border-white/25" />
           </>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10" />
         <div className="absolute top-5 right-5 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-slate-800 backdrop-blur">
           {trip.status === "archived"
             ? t("tripClosed")
@@ -58,34 +56,23 @@ export function TripCard({
               ? t("public")
               : t("private")}
         </div>
-        <div className="absolute bottom-4 left-5 flex items-center gap-2 text-white">
-          <MapPinIcon className="size-5" />
-          <span className="text-xl font-bold tracking-tight">
-            {trip.destination}
-          </span>
-        </div>
         {trip.destinationImage ? (
-          <div className="absolute right-3 bottom-2 flex gap-1 text-[9px] text-white/80">
-            <a
-              href={trip.destinationImage.sourceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="max-w-36 truncate rounded bg-black/45 px-1.5 py-0.5 hover:text-white"
-              title={`${trip.destinationImage.author} \u00B7 ${trip.destinationImage.license}`}
-            >
-              Foto: {trip.destinationImage.author}
-            </a>
-            {trip.destinationImage.licenseUrl ? (
-              <a
-                href={trip.destinationImage.licenseUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded bg-black/45 px-1.5 py-0.5 hover:text-white"
-              >
-                {trip.destinationImage.license}
-              </a>
-            ) : null}
-          </div>
+          <a
+            href={trip.destinationImage.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t("photoCreditLabel", {
+              author: trip.destinationImage.author,
+              license: trip.destinationImage.license,
+            })}
+            title={`${trip.destinationImage.author} \u00B7 ${trip.destinationImage.license}`}
+            className="absolute right-2 bottom-2 max-w-[70%] truncate rounded bg-black/55 px-1.5 py-0.5 text-[10px] text-white/90 hover:text-white"
+          >
+            {t("photoCredit", {
+              author: trip.destinationImage.author,
+              license: trip.destinationImage.license,
+            })}
+          </a>
         ) : null}
       </div>
       <div className="p-5">
