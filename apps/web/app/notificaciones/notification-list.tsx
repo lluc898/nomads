@@ -9,12 +9,16 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
+import { LocalTime } from "@/components/local-time";
+import { PageHeader } from "@/components/page-header";
 import { UserAvatar } from "@/components/user-avatar";
 
 export function NotificationList({
+  title,
   initialNotifications,
   locale,
 }: {
+  title: string;
   initialNotifications: AppNotification[];
   locale: SupportedLocale;
 }) {
@@ -71,101 +75,122 @@ export function NotificationList({
       setBusy(null);
     }
   }
-  if (!notifications.length)
-    return (
-      <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center">
-        <p className="font-semibold text-slate-600">{t("noNotifications")}</p>
-      </div>
-    );
   return (
     <div>
-      <div className="mb-5 flex justify-end">
-        <button
-          type="button"
-          disabled={!unread}
-          onClick={markAllRead}
-          className="min-h-11 rounded-xl px-4 text-sm font-bold text-[#0857C9] hover:bg-blue-50 disabled:opacity-40"
-        >
-          {t("markAllRead")}
-        </button>
-      </div>
-      <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
-        {notifications.map((notification) => {
-          const href =
-            notification.type === "chat_message"
-              ? `/mensajes/${notification.tripSlug}`
-              : `/viajes/${notification.tripSlug}`;
-          return (
-            <article
-              key={notification.id}
-              className={`flex gap-4 border-b border-slate-100 p-5 last:border-0 ${notification.isRead ? "bg-white" : "bg-blue-50/70"}`}
+      <PageHeader
+        title={title}
+        actions={
+          unread ? (
+            <button
+              type="button"
+              onClick={markAllRead}
+              className="min-h-11 cursor-pointer rounded-xl px-4 text-sm font-bold text-[#0857C9] transition hover:bg-blue-50"
             >
-              {notification.actorUsername ? (
-                <Link
-                  href={`/viajeros/${notification.actorUsername}`}
-                  aria-label={
-                    notification.actorName ?? notification.actorUsername
-                  }
-                >
+              {t("markAllRead")}
+            </button>
+          ) : null
+        }
+      />
+      {notifications.length ? (
+        <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white">
+          {notifications.map((notification) => {
+            const href =
+              notification.type === "chat_message"
+                ? `/mensajes/${notification.tripSlug}`
+                : `/viajes/${notification.tripSlug}`;
+            return (
+              <article
+                key={notification.id}
+                className={`flex gap-4 border-b border-slate-100 p-5 last:border-0 ${notification.isRead ? "bg-white" : "bg-blue-50/70"}`}
+              >
+                {notification.actorUsername ? (
+                  <Link
+                    href={`/viajeros/${notification.actorUsername}`}
+                    aria-label={
+                      notification.actorName ?? notification.actorUsername
+                    }
+                  >
+                    <UserAvatar
+                      image={notification.actorImage}
+                      name={notification.actorName}
+                      username={notification.actorUsername}
+                      size="sm"
+                    />
+                  </Link>
+                ) : (
                   <UserAvatar
                     image={notification.actorImage}
                     name={notification.actorName}
-                    username={notification.actorUsername}
+                    username={null}
                     size="sm"
                   />
-                </Link>
-              ) : (
-                <UserAvatar
-                  image={notification.actorImage}
-                  name={notification.actorName}
-                  username={null}
-                  size="sm"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={href}
-                  onClick={() => markRead(notification.id)}
-                  className="block rounded-lg"
-                >
-                  <p className="font-bold text-slate-950">
-                    {notificationText(notification, t)}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {new Intl.DateTimeFormat(locale, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }).format(new Date(notification.createdAt))}
-                  </p>
-                </Link>
-                {notification.type === "join_request" &&
-                notification.requestId &&
-                !handled.has(notification.id) ? (
-                  <div className="mt-4 flex gap-2">
-                    <button
-                      disabled={busy === notification.id}
-                      onClick={() => void review(notification, "accept")}
-                      className="min-h-11 rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white disabled:opacity-50"
+                )}
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={href}
+                    onClick={() => markRead(notification.id)}
+                    className="block rounded-lg"
+                  >
+                    {!notification.isRead ? (
+                      <span className="sr-only">{t("unread")}: </span>
+                    ) : null}
+                    <p
+                      className={
+                        notification.isRead
+                          ? "font-semibold text-slate-700"
+                          : "font-bold text-slate-950"
+                      }
                     >
-                      {t("accept")}
-                    </button>
-                    <button
-                      disabled={busy === notification.id}
-                      onClick={() => void review(notification, "reject")}
-                      className="min-h-11 rounded-xl border border-slate-300 px-5 text-sm font-bold text-slate-700 disabled:opacity-50"
-                    >
-                      {t("reject")}
-                    </button>
-                  </div>
+                      {notificationText(notification, t)}
+                    </p>
+                    <LocalTime
+                      value={notification.createdAt}
+                      locale={locale}
+                      variant="full"
+                      className="mt-1 block text-sm text-slate-500"
+                    />
+                  </Link>
+                  {notification.type === "join_request" &&
+                  notification.requestId &&
+                  !handled.has(notification.id) ? (
+                    <div className="mt-4 flex gap-2">
+                      <button
+                        disabled={busy === notification.id}
+                        onClick={() => void review(notification, "accept")}
+                        type="button"
+                        className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
+                      >
+                        {t("accept")}
+                      </button>
+                      <button
+                        disabled={busy === notification.id}
+                        onClick={() => void review(notification, "reject")}
+                        type="button"
+                        className="min-h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {t("reject")}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+                {!notification.isRead ? (
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 size-2.5 shrink-0 rounded-full bg-[#0B6EFD]"
+                  />
                 ) : null}
-              </div>
-              {!notification.isRead ? (
-                <span className="mt-2 size-2.5 shrink-0 rounded-full bg-[#0B6EFD]" />
-              ) : null}
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-10 text-center">
+          <p className="font-semibold text-slate-600">{t("noNotifications")}</p>
+          <p className="mt-2 text-sm text-slate-600">
+            {t("emptyNotificationsHelp")}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

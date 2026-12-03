@@ -2,6 +2,8 @@ import Link from "next/link";
 import { findTripCards } from "@viajeroshub/database";
 import { translate } from "@viajeroshub/shared";
 
+import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { TripCard } from "@/components/trip-card";
 import { requireCompleteProfilePage } from "@/lib/auth/guards";
@@ -21,11 +23,8 @@ export default async function MyTripsPage() {
   return (
     <main className="min-h-screen bg-slate-50">
       <SiteHeader />
-      <section className="mx-auto max-w-6xl px-5 pt-32 pb-12">
-        <p className="text-sm font-bold text-[#0B6EFD]">{t("yourAccount")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
-          {t("myTrips")}: {user.name ?? "@viajeroshub"}
-        </h1>
+      <PageContainer width="wide">
+        <PageHeader eyebrow={t("yourAccount")} title={t("myTrips")} />
         {trips.length ? (
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {trips.map((trip) => (
@@ -41,20 +40,20 @@ export default async function MyTripsPage() {
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
               <Link
                 href="/crear"
-                className="rounded-xl bg-[#0B6EFD] px-5 py-3 font-bold text-white"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0B6EFD] px-5 font-bold text-white transition hover:bg-[#0857C9]"
               >
                 {t("createTrip")}
               </Link>
               <Link
                 href="/buscar"
-                className="rounded-xl border border-slate-300 px-5 py-3 font-bold text-slate-700"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 font-bold text-slate-700 transition hover:bg-slate-50"
               >
                 {t("navExplore")}
               </Link>
             </div>
           </div>
         )}
-      </section>
+      </PageContainer>
     </main>
   );
 }

@@ -3,6 +3,8 @@ import { translate } from "@viajeroshub/shared";
 
 import { Logo } from "@/components/logo";
 import { LanguageSelector } from "@/components/language-selector";
+import { PageContainer } from "@/components/page-container";
+import { PageHeader } from "@/components/page-header";
 import { SiteHeader } from "@/components/site-header";
 import { requirePageAuth } from "@/lib/auth/guards";
 import { getSafeCallbackUrl } from "@/lib/auth/redirects";
@@ -48,18 +50,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         </header>
       )}
 
-      <section
-        className={`mx-auto max-w-3xl px-5 pb-10 sm:pb-14 ${
-          profile.username ? "pt-32" : "pt-10 sm:pt-14"
-        }`}
-      >
-        <p className="text-sm font-bold text-[#0B6EFD]">{t("yourAccount")}</p>
-        <h1 className="mt-2 text-3xl font-extrabold tracking-[-.035em] text-slate-950 sm:text-4xl">
-          {profile.username ? t("editProfile") : t("completeProfile")}
-        </h1>
-        <p className="mt-3 max-w-2xl leading-7 text-slate-600">
-          {t("profileIntro")}
-        </p>
+      <PageContainer width="narrow" headerOffset={Boolean(profile.username)}>
+        <PageHeader
+          eyebrow={t("yourAccount")}
+          title={profile.username ? t("editProfile") : t("completeProfile")}
+          description={t("profileIntro")}
+        />
 
         <div className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-[0_16px_45px_rgba(15,23,42,.06)] sm:p-9">
           <ProfileForm
@@ -67,7 +63,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             callbackUrl={profile.username ? undefined : callbackUrl}
           />
         </div>
-      </section>
+      </PageContainer>
     </main>
   );
 }

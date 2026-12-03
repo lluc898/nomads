@@ -5,6 +5,7 @@ import { getUserProfileById } from "@viajeroshub/database";
 import { translate } from "@viajeroshub/shared";
 
 import { auth, authCapabilities, signIn } from "@/auth";
+import { ArrowLeftIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { LanguageSelector } from "@/components/language-selector";
 import { getProfileSetupUrl, getSafeCallbackUrl } from "@/lib/auth/redirects";
@@ -54,17 +55,14 @@ export default async function AccessPage({ searchParams }: AccessPageProps) {
           <Logo />
         </div>
         <div className="relative max-w-xl">
-          <p className="text-sm font-bold tracking-[.14em] text-blue-100 uppercase">
-            {t("accessTitle")}
-          </p>
-          <h1 className="mt-4 text-5xl leading-[1.08] font-extrabold tracking-[-.045em]">
+          <h1 className="text-5xl leading-[1.08] font-extrabold tracking-[-.045em]">
             {t("accessTitle")}
           </h1>
-          <p className="mt-6 max-w-lg text-lg leading-8 text-blue-100">
+          <p className="mt-6 max-w-lg text-lg leading-8 text-white">
             {t("accessSubtitle")}
           </p>
         </div>
-        <p className="relative text-sm text-blue-100">{t("footerTagline")}</p>
+        <p className="relative text-sm text-white">{t("footerTagline")}</p>
       </section>
 
       <section className="relative flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
@@ -77,7 +75,7 @@ export default async function AccessPage({ searchParams }: AccessPageProps) {
             <LanguageSelector />
           </div>
           <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-[0_20px_60px_rgba(15,23,42,.08)] sm:p-10">
-            <p className="text-sm font-bold text-[#0B6EFD]">
+            <p className="text-sm font-bold text-[#0857C9]">
               {t("homeEyebrow")}
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-[-.035em] text-slate-950">
@@ -132,9 +130,9 @@ export default async function AccessPage({ searchParams }: AccessPageProps) {
           </div>
           <Link
             href="/"
-            className="mt-6 block text-center text-sm font-semibold text-slate-600 hover:text-[#0B6EFD]"
+            className="mt-6 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0857C9]"
           >
-            ← {t("backHome")}
+            <ArrowLeftIcon className="size-4" /> {t("backHome")}
           </Link>
         </div>
       </section>
