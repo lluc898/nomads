@@ -1,11 +1,16 @@
+"use client";
+
 import Link from "next/link";
 
+import { useI18n } from "./i18n-provider";
+
 export function Logo() {
+  const { t } = useI18n();
   return (
     <Link
       href="/"
-      className="inline-flex shrink-0 items-center gap-2 text-slate-950"
-      aria-label="ViajerosHub, inicio"
+      className="inline-flex shrink-0 items-center gap-2 rounded-xl text-slate-950"
+      aria-label={t("homeLinkLabel")}
     >
       <span className="grid size-9 place-items-center rounded-xl bg-[#0B6EFD] text-white shadow-[0_6px_18px_rgba(11,110,253,.25)]">
         <svg

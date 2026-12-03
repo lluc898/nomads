@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  instagramHandleFromUrl,
   PROFILE_PHOTO_ACCEPT,
   PROFILE_PHOTO_MAX_BYTES,
 } from "@viajeroshub/shared";
@@ -92,14 +93,14 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
     }
 
     if (!PROFILE_PHOTO_ACCEPT.split(",").includes(file.type)) {
-      setPhotoError("Selecciona una imagen JPEG, PNG o WebP.");
+      setPhotoError(t("photoTypeError"));
       setPreviewUrl(state.imageUrl ?? profile.image ?? "");
       event.target.value = "";
       return;
     }
 
     if (file.size > PROFILE_PHOTO_MAX_BYTES) {
-      setPhotoError("La foto no puede superar los 5 MB.");
+      setPhotoError(t("photoSizeError"));
       setPreviewUrl(state.imageUrl ?? profile.image ?? "");
       event.target.value = "";
       return;
@@ -111,7 +112,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
   }
 
   return (
-    <form action={formAction} className="mt-8 space-y-7">
+    <form action={formAction} className="space-y-7">
       {callbackUrl ? (
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
       ) : null}
@@ -154,7 +155,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
             ...(photoError ? [photoError] : []),
             ...(state.errors?.photo ?? []),
           ].map((error) => (
-            <p key={error} className="mt-2 text-sm font-semibold text-red-600">
+            <p key={error} className="mt-2 text-sm font-semibold text-red-700">
               {error}
             </p>
           ))}
@@ -203,7 +204,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
               usernameAvailability === "available"
                 ? "text-green-700"
                 : usernameAvailability === "taken"
-                  ? "text-red-600"
+                  ? "text-red-700"
                   : "text-slate-500"
             }`}
             aria-live="polite"
@@ -220,16 +221,17 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
       <FormField
         id="instagram"
         label={t("instagramOptional")}
-        hint="@usuario"
+        hint={t("instagramHint")}
         errors={state.errors?.instagram}
       >
         <input
           id="instagram"
           name="instagram"
-          defaultValue={profile.instagramUrl ?? ""}
-          placeholder="@tuusuario"
+          defaultValue={instagramHandleFromUrl(profile.instagramUrl)}
           maxLength={255}
-          autoComplete="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
           aria-describedby="instagram-description"
           aria-invalid={Boolean(state.errors?.instagram)}
           className="min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-slate-950 transition outline-none placeholder:text-slate-500 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
@@ -255,7 +257,7 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
         className="min-h-12 w-full cursor-pointer rounded-xl bg-[#0B6EFD] px-5 font-bold text-white transition hover:bg-[#0857C9] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
       >
         {pending
-          ? "Guardando…"
+          ? t("saving")
           : usernameIsFixed
             ? t("saveChanges")
             : t("completeProfile")}
@@ -301,7 +303,7 @@ function FormField({ id, label, hint, errors, children }: FormFieldProps) {
       </p>
       <div className="mt-2">{children}</div>
       {errors?.map((error) => (
-        <p key={error} className="mt-2 text-sm font-semibold text-red-600">
+        <p key={error} className="mt-2 text-sm font-semibold text-red-700">
           {error}
         </p>
       ))}
