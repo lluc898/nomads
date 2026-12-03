@@ -23,11 +23,27 @@ export default async function Home() {
     locale,
     limit: 3,
   });
+  // Accesos rápidos expresados con los parámetros reales de /buscar
+  // (decisión de producto del 2026-12-03, ver docs/implementaciones-sesion.md).
+  const now = new Date();
+  const julyYear =
+    now.getUTCMonth() <= 6 ? now.getUTCFullYear() : now.getUTCFullYear() + 1;
+  const spain =
+    new Intl.DisplayNames([locale], { type: "region" }).of("ES") ?? "España";
   const quickLinks = [
-    t("quickFromBaleares"),
-    t("quickSummer"),
-    t("quickNoDestination"),
-    t("quickLatest"),
+    {
+      label: t("quickFromSpain"),
+      href: `/buscar?${new URLSearchParams({ origen: "country:ES", origenLabel: spain })}`,
+    },
+    {
+      label: t("quickInJuly"),
+      href: `/buscar?${new URLSearchParams({ flexibleMonth: `${julyYear}-07` })}`,
+    },
+    {
+      label: t("quickNoDestination"),
+      href: `/buscar?${new URLSearchParams({ destino: "anywhere", destinoLabel: t("anywhere") })}`,
+    },
+    { label: t("quickLatest"), href: "/buscar" },
   ];
   return (
     <main>
@@ -58,11 +74,11 @@ export default async function Home() {
             <SearchForm />
           </div>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {quickLinks.map((label) => (
+            {quickLinks.map(({ label, href }) => (
               <Link
-                key={label}
-                href={`/buscar?q=${encodeURIComponent(label)}`}
-                className="rounded-full border border-blue-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-slate-700 backdrop-blur transition hover:border-[#0B6EFD] hover:text-[#0B6EFD]"
+                key={href}
+                href={href}
+                className="inline-flex min-h-11 items-center rounded-full border border-blue-200 bg-white/70 px-4 text-sm font-semibold text-slate-700 backdrop-blur transition hover:border-[#0B6EFD] hover:text-[#0857C9] lg:min-h-9"
               >
                 {label}
               </Link>
