@@ -97,3 +97,24 @@ Implementado el handoff `design-plans/ui-review-app-2026-12-02.md` (UI-001 a UI-
 - **Pendiente en dispositivo:** repetir las capturas C1–C11 en iPhone (Expo Go), una pasada en Android, VoiceOver/TalkBack y iPhone SE. No se ha podido verificar visualmente la app en este entorno.
 - **Decisiones abiertas de producto:** atribución con botón de info en tarjetas (hoy, línea siempre visible) y copy del hero para que "Buscar viajes" quepa sin scroll en 375 x 667.
 - **Corrección posterior (`03141e4`):** Expo Go fallaba al renderizar las tarjetas ("undefined cannot be used as a constructor" en `formatPlaces`) porque Hermes no implementa `Intl.PluralRules`. Los tests pasaban en Node. Ahora el plural usa reglas explícitas (`isSingular`: `fr` trata 0 y 1 como singular; el resto, solo 1; `pt` sigue a pt-PT), con un test que lo compara con `Intl.PluralRules` en Node y otro que simula su ausencia. `chatDayKey` usa los métodos de `Date` en lugar de `formatToParts`. Redesplegado: web 200 y `/expo` → túnel.
+
+## Revisión de UI de la web (2026-12-03)
+
+Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-018), solo web por excepción acordada a la regla 11 (`apps/mobile` sin cambios). Commits `c149c37` … `383269c`. Detalle, matriz de validación y desviaciones en la sección "Completion evidence" del handoff; capturas en `design-plans/evidence/web-*.png`.
+
+- **Cascada y foco:** estilos base en `@layer base`; los CTA azules vuelven a tener texto blanco, los botones su peso y el foco un contorno azul de 2 px (4,5:1).
+- **Contraste y cabecera:** texto pequeño a AA; selector de idioma sin borde con iconos SVG; «Crear viaje» activo sin anillo.
+- **Estructura:** `PageHeader` y `PageContainer` comunes; `LocalTime` para horas en la zona del navegador.
+- **Crear viaje:** una tarjeta por paso con ayuda, enlaces con etiquetas y validación por campo, revisión con formato y errores de publicación seguros. Corregido un fallo previo: «Siguiente» en el paso 4 publicaba sin revisión.
+- **Detalle, chat, notificaciones y perfil:** chat primero y salida al final; chat a altura de pantalla con separadores, reintento y campana con `aria-pressed`; «Sin leer» accesible; Instagram como `@usuario`.
+- **Inicio:** accesos rápidos con filtros reales. Decisión del propietario: «Desde España», «En julio», «Sin destino» y «Últimos viajes» (Baleares y Verano no son expresables con el contrato actual).
+- **Componentes:** combobox con `aria-activedescendant`, calendario de 44 px que cabe a 360 px, avatar con inicial si falla la imagen, tarjeta con un único crédito, iconos SVG en lugar de emoji.
+- **Datos:** fotos curadas para Costa de Marfil e Islandia y filtro de fotos no paisajísticas ampliado (también cambió Bangladés).
+- **Shared (aditivo):** claves i18n nuevas en 8 idiomas e `instagramHandleFromUrl` con tests.
+
+### Verificación y despliegue
+
+- `corepack pnpm typecheck`, `lint`, `test` (shared 49, mobile 8, web 12) y `build` en verde.
+- `scripts/deploy.sh all` y después `scripts/deploy.sh web`: web healthy, HTTP 200 vía proxy local; `/expo` → 302 a `exp://viajeroshub-b3427f4329.boltexpo.dev/`.
+- Validación con Chromium (imagen Docker de Playwright, fuera del repo) y axe-core contra producción con una sesión temporal ya eliminada. Sin verificar: lectores de pantalla, zoom 200 %, Safari/Firefox, varios estados de participación del detalle.
+- Incidencia: durante la validación se publicaron por error dos viajes de prueba («Bastia») por el fallo de «Siguiente»; se borraron enseguida.
