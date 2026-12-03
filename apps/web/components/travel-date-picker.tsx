@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { CalendarIcon } from "./icons";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { useI18n } from "./i18n-provider";
 
 type DateMode = "exact" | "flexible";
@@ -69,7 +69,7 @@ function CalendarGrid({
           <span key={weekday}>{weekday}</span>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-y-1">
+      <div className="grid grid-cols-7 gap-y-0.5">
         {cells.map((day, index) => {
           if (!day) return <span key={`empty-${index}`} />;
           const value = toIsoDate(new Date(year, month, day));
@@ -90,7 +90,7 @@ function CalendarGrid({
                 dateStyle: "full",
               }).format(new Date(year, month, day))}
               aria-pressed={endpoint || inRange}
-              className={`mx-auto grid size-9 place-items-center rounded-full text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD] disabled:cursor-not-allowed disabled:text-slate-300 ${
+              className={`mx-auto grid size-11 place-items-center rounded-full text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD] disabled:cursor-not-allowed disabled:text-slate-300 ${
                 endpoint
                   ? "bg-[#0B6EFD] text-white"
                   : inRange
@@ -238,7 +238,7 @@ export function TravelDatePicker({
           id={panelId}
           role="dialog"
           aria-label="Seleccionar fechas del viaje"
-          className="absolute top-[calc(100%+8px)] right-0 z-40 w-[min(23rem,calc(100vw-2.5rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_20px_50px_rgba(15,23,42,.2)]"
+          className="absolute top-[calc(100%+8px)] right-0 z-40 w-[min(23rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_20px_50px_rgba(15,23,42,.2)] sm:p-4"
         >
           {!exactOnly ? (
             <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1">
@@ -267,9 +267,9 @@ export function TravelDatePicker({
                   aria-label={t("previousMonth")}
                   disabled={!canGoToPreviousMonth}
                   onClick={() => moveMonth(-1)}
-                  className="grid size-10 place-items-center rounded-lg text-xl text-slate-700 hover:bg-slate-100 disabled:text-slate-300"
+                  className="grid size-11 cursor-pointer place-items-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                 >
-                  ‹
+                  <ChevronLeftIcon className="size-5" />
                 </button>
                 <p className="font-extrabold text-slate-900">
                   {months[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}
@@ -280,7 +280,7 @@ export function TravelDatePicker({
                   onClick={() => moveMonth(1)}
                   className="grid size-10 place-items-center rounded-lg text-xl text-slate-700 hover:bg-slate-100"
                 >
-                  ›
+                  <ChevronRightIcon className="size-5" />
                 </button>
               </div>
               <CalendarGrid
@@ -304,9 +304,9 @@ export function TravelDatePicker({
                   aria-label={t("previousYear")}
                   disabled={flexibleYear <= today.getFullYear()}
                   onClick={() => setFlexibleYear((year) => year - 1)}
-                  className="grid size-10 place-items-center rounded-lg text-xl text-slate-700 hover:bg-slate-100 disabled:text-slate-300"
+                  className="grid size-11 cursor-pointer place-items-center rounded-lg text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                 >
-                  ‹
+                  <ChevronLeftIcon className="size-5" />
                 </button>
                 <p className="font-extrabold text-slate-900">{flexibleYear}</p>
                 <button
@@ -315,7 +315,7 @@ export function TravelDatePicker({
                   onClick={() => setFlexibleYear((year) => year + 1)}
                   className="grid size-10 place-items-center rounded-lg text-xl text-slate-700 hover:bg-slate-100"
                 >
-                  ›
+                  <ChevronRightIcon className="size-5" />
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-2">

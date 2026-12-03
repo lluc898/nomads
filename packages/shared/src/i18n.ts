@@ -301,6 +301,7 @@ const es = {
   noTripsYetHelp: "Publica el primero y encuentra compañía para tu ruta.",
   newMessageFrom: "Nuevo mensaje de {name}",
   loadingMessages: "Cargando mensajes…",
+  locationResults: "Ubicaciones encontradas: {count}",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -565,6 +566,7 @@ const en: Messages = {
   noTripsYetHelp: "Publish the first one and find company for your route.",
   newMessageFrom: "New message from {name}",
   loadingMessages: "Loading messages…",
+  locationResults: "Locations found: {count}",
 };
 
 const ca: Messages = {
@@ -797,6 +799,7 @@ const ca: Messages = {
   noTripsYetHelp: "Publica el primer i troba companyia per a la teva ruta.",
   newMessageFrom: "Missatge nou de {name}",
   loadingMessages: "Carregant missatges…",
+  locationResults: "Ubicacions trobades: {count}",
 };
 const fr: Messages = {
   ...en,
@@ -1028,6 +1031,7 @@ const fr: Messages = {
     "Publiez le premier et trouvez des compagnons pour votre itinéraire.",
   newMessageFrom: "Nouveau message de {name}",
   loadingMessages: "Chargement des messages…",
+  locationResults: "Lieux trouvés : {count}",
 };
 const de: Messages = {
   ...en,
@@ -1257,6 +1261,7 @@ const de: Messages = {
     "Veröffentliche die erste und finde Begleitung für deine Route.",
   newMessageFrom: "Neue Nachricht von {name}",
   loadingMessages: "Nachrichten werden geladen…",
+  locationResults: "Gefundene Orte: {count}",
 };
 const it: Messages = {
   ...en,
@@ -1485,6 +1490,7 @@ const it: Messages = {
   noTripsYetHelp: "Pubblica il primo e trova compagnia per il tuo itinerario.",
   newMessageFrom: "Nuovo messaggio da {name}",
   loadingMessages: "Caricamento dei messaggi…",
+  locationResults: "Località trovate: {count}",
 };
 const pt: Messages = {
   ...en,
@@ -1714,6 +1720,7 @@ const pt: Messages = {
   noTripsYetHelp: "Publica a primeira e encontra companhia para a tua rota.",
   newMessageFrom: "Nova mensagem de {name}",
   loadingMessages: "A carregar mensagens…",
+  locationResults: "Localizações encontradas: {count}",
 };
 const nl: Messages = {
   ...en,
@@ -1944,6 +1951,7 @@ const nl: Messages = {
   noTripsYetHelp: "Publiceer de eerste en vind gezelschap voor je route.",
   newMessageFrom: "Nieuw bericht van {name}",
   loadingMessages: "Berichten laden…",
+  locationResults: "Gevonden locaties: {count}",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

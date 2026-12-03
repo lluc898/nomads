@@ -3,7 +3,7 @@
 import type { TravelLocation } from "@viajeroshub/shared";
 import { useEffect, useRef, useState } from "react";
 
-import { MapPinIcon } from "@/components/icons";
+import { GlobeIcon, MapPinIcon, PlaneIcon } from "@/components/icons";
 import { useI18n } from "@/components/i18n-provider";
 
 type LocationComboboxProps = {
@@ -31,6 +31,7 @@ export function LocationCombobox({
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const requestId = useRef(0);
+  const listboxId = `${name}-options`;
 
   useEffect(() => {
     if (!open || selectedId) return;
@@ -95,7 +96,12 @@ export function LocationCombobox({
             autoComplete="off"
             role="combobox"
             aria-expanded={open}
-            aria-controls={`${name}-options`}
+            aria-controls={listboxId}
+            aria-activedescendant={
+              open && !loading && results[activeIndex]
+                ? `${listboxId}-${activeIndex}`
+                : undefined
+            }
             aria-autocomplete="list"
             onFocus={() => setOpen(true)}
             onBlur={() => setTimeout(() => setOpen(false), 150)}
@@ -131,46 +137,62 @@ export function LocationCombobox({
         </span>
       </label>
 
+      <p className="sr-only" aria-live="polite">
+        {open
+          ? loading
+            ? t("searchingLocations")
+            : results.length
+              ? t("locationResults", { count: results.length })
+              : query.trim()
+                ? t("noLocations")
+                : ""
+          : ""}
+      </p>
+
       {open ? (
-        <div
-          id={`${name}-options`}
-          role="listbox"
-          className="absolute top-[calc(100%+8px)] left-0 z-50 max-h-80 w-full min-w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl md:w-[420px]"
-        >
+        <div className="absolute top-[calc(100%+8px)] left-0 z-50 max-h-80 w-full min-w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl md:w-[420px]">
           {loading ? (
-            <p className="px-3 py-4 text-sm text-slate-500">
+            <p className="px-3 py-4 text-sm text-slate-600">
               {t("searchingLocations")}
             </p>
           ) : results.length ? (
-            results.map((location, index) => (
-              <button
-                key={location.id}
-                type="button"
-                role="option"
-                aria-selected={index === activeIndex}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => choose(location)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left ${index === activeIndex ? "bg-blue-50" : "hover:bg-slate-50"}`}
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-lg">
-                  {location.kind === "airport"
-                    ? "✈"
-                    : location.kind === "country"
-                      ? "◎"
-                      : "✦"}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-slate-900">
-                    {location.name}
+            <ul id={listboxId} role="listbox" aria-label={label}>
+              {results.map((location, index) => (
+                <li
+                  key={location.id}
+                  id={`${listboxId}-${index}`}
+                  role="option"
+                  aria-selected={index === activeIndex}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => choose(location)}
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left ${index === activeIndex ? "bg-blue-50" : "hover:bg-slate-50"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600"
+                  >
+                    {location.kind === "airport" ? (
+                      <PlaneIcon className="size-5" />
+                    ) : location.kind === "country" ? (
+                      <GlobeIcon className="size-5" />
+                    ) : (
+                      <MapPinIcon className="size-5" />
+                    )}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-slate-500">
-                    {location.subtitle}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold text-slate-900">
+                      {location.name}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-slate-600">
+                      {location.subtitle}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))
+                </li>
+              ))}
+            </ul>
           ) : (
-            <p className="px-3 py-4 text-sm text-slate-500">
+            <p className="px-3 py-4 text-sm text-slate-600">
               {query.trim() ? t("noLocations") : t("typeLocation")}
             </p>
           )}
