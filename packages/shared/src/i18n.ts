@@ -281,6 +281,25 @@ const es = {
   photoCredit: "Foto: {author} · {license}",
   photoCreditLabel: "Créditos de la foto: {author}, {license}. Abre la fuente",
   noMessagesYet: "Sin mensajes todavía",
+  createStepHelpRoute: "Indica desde dónde sales, adónde vas y en qué fechas.",
+  createStepHelpDetails:
+    "Cuenta el plan y el presupuesto orientativo por persona.",
+  createStepHelpPrivacy:
+    "Decide si cualquiera puede unirse o si apruebas tú cada solicitud.",
+  unread: "Sin leer",
+  instagramHint: "Tu usuario de Instagram, por ejemplo @viajera",
+  saving: "Guardando…",
+  photoTypeError: "Selecciona una imagen JPEG, PNG o WebP.",
+  photoSizeError: "La foto no puede superar los 5 MB.",
+  mainNavigation: "Navegación principal",
+  mobileNavigation: "Menú de navegación",
+  homeLinkLabel: "ViajerosHub, inicio",
+  quickFromSpain: "Desde España",
+  quickInJuly: "En julio",
+  noTripsYet: "Todavía no hay viajes publicados",
+  noTripsYetHelp: "Publica el primero y encuentra compañía para tu ruta.",
+  newMessageFrom: "Nuevo mensaje de {name}",
+  loadingMessages: "Cargando mensajes…",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -524,6 +543,26 @@ const en: Messages = {
   photoCredit: "Photo: {author} · {license}",
   photoCreditLabel: "Photo credits: {author}, {license}. Opens the source",
   noMessagesYet: "No messages yet",
+  createStepHelpRoute:
+    "Tell us where you're leaving from, where you're going and when.",
+  createStepHelpDetails:
+    "Describe the plan and the approximate budget per person.",
+  createStepHelpPrivacy:
+    "Decide whether anyone can join or you approve each request.",
+  unread: "Unread",
+  instagramHint: "Your Instagram username, for example @traveller",
+  saving: "Saving…",
+  photoTypeError: "Choose a JPEG, PNG or WebP image.",
+  photoSizeError: "The photo can't be larger than 5 MB.",
+  mainNavigation: "Main navigation",
+  mobileNavigation: "Navigation menu",
+  homeLinkLabel: "ViajerosHub, home",
+  quickFromSpain: "From Spain",
+  quickInJuly: "In July",
+  noTripsYet: "No trips have been published yet",
+  noTripsYetHelp: "Publish the first one and find company for your route.",
+  newMessageFrom: "New message from {name}",
+  loadingMessages: "Loading messages…",
 };
 
 const ca: Messages = {
@@ -736,6 +775,25 @@ const ca: Messages = {
   photoCredit: "Foto: {author} · {license}",
   photoCreditLabel: "Crèdits de la foto: {author}, {license}. Obre la font",
   noMessagesYet: "Encara no hi ha missatges",
+  createStepHelpRoute: "Indica des d'on surts, on vas i en quines dates.",
+  createStepHelpDetails:
+    "Explica el pla i el pressupost orientatiu per persona.",
+  createStepHelpPrivacy:
+    "Decideix si qualsevol pot unir-s'hi o si aproves tu cada sol·licitud.",
+  unread: "Sense llegir",
+  instagramHint: "El teu usuari d'Instagram, per exemple @viatgera",
+  saving: "Desant…",
+  photoTypeError: "Selecciona una imatge JPEG, PNG o WebP.",
+  photoSizeError: "La foto no pot superar els 5 MB.",
+  mainNavigation: "Navegació principal",
+  mobileNavigation: "Menú de navegació",
+  homeLinkLabel: "ViajerosHub, inici",
+  quickFromSpain: "Des d'Espanya",
+  quickInJuly: "Al juliol",
+  noTripsYet: "Encara no hi ha viatges publicats",
+  noTripsYetHelp: "Publica el primer i troba companyia per a la teva ruta.",
+  newMessageFrom: "Missatge nou de {name}",
+  loadingMessages: "Carregant missatges…",
 };
 const fr: Messages = {
   ...en,
@@ -945,6 +1003,27 @@ const fr: Messages = {
   photoCredit: "Photo : {author} · {license}",
   photoCreditLabel: "Crédits photo : {author}, {license}. Ouvre la source",
   noMessagesYet: "Pas encore de messages",
+  createStepHelpRoute:
+    "Indiquez votre point de départ, votre destination et vos dates.",
+  createStepHelpDetails:
+    "Décrivez le projet et le budget indicatif par personne.",
+  createStepHelpPrivacy:
+    "Choisissez si tout le monde peut rejoindre le voyage ou si vous validez chaque demande.",
+  unread: "Non lu",
+  instagramHint: "Votre nom d'utilisateur Instagram, par exemple @voyageuse",
+  saving: "Enregistrement…",
+  photoTypeError: "Choisissez une image JPEG, PNG ou WebP.",
+  photoSizeError: "La photo ne peut pas dépasser 5 Mo.",
+  mainNavigation: "Navigation principale",
+  mobileNavigation: "Menu de navigation",
+  homeLinkLabel: "ViajerosHub, accueil",
+  quickFromSpain: "Depuis l'Espagne",
+  quickInJuly: "En juillet",
+  noTripsYet: "Aucun voyage publié pour l'instant",
+  noTripsYetHelp:
+    "Publiez le premier et trouvez des compagnons pour votre itinéraire.",
+  newMessageFrom: "Nouveau message de {name}",
+  loadingMessages: "Chargement des messages…",
 };
 const de: Messages = {
   ...en,
@@ -1153,6 +1232,26 @@ const de: Messages = {
   photoCredit: "Foto: {author} · {license}",
   photoCreditLabel: "Fotonachweis: {author}, {license}. Öffnet die Quelle",
   noMessagesYet: "Noch keine Nachrichten",
+  createStepHelpRoute: "Gib an, von wo du startest, wohin du reist und wann.",
+  createStepHelpDetails:
+    "Beschreibe den Plan und das ungefähre Budget pro Person.",
+  createStepHelpPrivacy:
+    "Lege fest, ob alle beitreten können oder ob du jede Anfrage bestätigst.",
+  unread: "Ungelesen",
+  instagramHint: "Dein Instagram-Benutzername, zum Beispiel @reisende",
+  saving: "Wird gespeichert…",
+  photoTypeError: "Wähle ein JPEG-, PNG- oder WebP-Bild.",
+  photoSizeError: "Das Foto darf höchstens 5 MB groß sein.",
+  mainNavigation: "Hauptnavigation",
+  mobileNavigation: "Navigationsmenü",
+  homeLinkLabel: "ViajerosHub, Startseite",
+  quickFromSpain: "Ab Spanien",
+  quickInJuly: "Im Juli",
+  noTripsYet: "Noch keine veröffentlichten Reisen",
+  noTripsYetHelp:
+    "Veröffentliche die erste und finde Begleitung für deine Route.",
+  newMessageFrom: "Neue Nachricht von {name}",
+  loadingMessages: "Nachrichten werden geladen…",
 };
 const it: Messages = {
   ...en,
@@ -1362,6 +1461,24 @@ const it: Messages = {
   photoCredit: "Foto: {author} · {license}",
   photoCreditLabel: "Crediti della foto: {author}, {license}. Apre la fonte",
   noMessagesYet: "Ancora nessun messaggio",
+  createStepHelpRoute: "Indica da dove parti, dove vai e in quali date.",
+  createStepHelpDetails: "Racconta il piano e il budget indicativo a persona.",
+  createStepHelpPrivacy:
+    "Decidi se chiunque può unirsi o se approvi tu ogni richiesta.",
+  unread: "Non letta",
+  instagramHint: "Il tuo nome utente Instagram, ad esempio @viaggiatrice",
+  saving: "Salvataggio…",
+  photoTypeError: "Seleziona un'immagine JPEG, PNG o WebP.",
+  photoSizeError: "La foto non può superare i 5 MB.",
+  mainNavigation: "Navigazione principale",
+  mobileNavigation: "Menu di navigazione",
+  homeLinkLabel: "ViajerosHub, home",
+  quickFromSpain: "Dalla Spagna",
+  quickInJuly: "A luglio",
+  noTripsYet: "Non ci sono ancora viaggi pubblicati",
+  noTripsYetHelp: "Pubblica il primo e trova compagnia per il tuo itinerario.",
+  newMessageFrom: "Nuovo messaggio da {name}",
+  loadingMessages: "Caricamento dei messaggi…",
 };
 const pt: Messages = {
   ...en,
@@ -1571,6 +1688,25 @@ const pt: Messages = {
   photoCredit: "Foto: {author} · {license}",
   photoCreditLabel: "Créditos da foto: {author}, {license}. Abre a fonte",
   noMessagesYet: "Ainda sem mensagens",
+  createStepHelpRoute: "Indica de onde partes, para onde vais e em que datas.",
+  createStepHelpDetails:
+    "Descreve o plano e o orçamento indicativo por pessoa.",
+  createStepHelpPrivacy:
+    "Decide se qualquer pessoa pode juntar-se ou se aprovas cada pedido.",
+  unread: "Não lida",
+  instagramHint: "O teu utilizador do Instagram, por exemplo @viajante",
+  saving: "A guardar…",
+  photoTypeError: "Seleciona uma imagem JPEG, PNG ou WebP.",
+  photoSizeError: "A foto não pode ter mais de 5 MB.",
+  mainNavigation: "Navegação principal",
+  mobileNavigation: "Menu de navegação",
+  homeLinkLabel: "ViajerosHub, início",
+  quickFromSpain: "A partir de Espanha",
+  quickInJuly: "Em julho",
+  noTripsYet: "Ainda não há viagens publicadas",
+  noTripsYetHelp: "Publica a primeira e encontra companhia para a tua rota.",
+  newMessageFrom: "Nova mensagem de {name}",
+  loadingMessages: "A carregar mensagens…",
 };
 const nl: Messages = {
   ...en,
@@ -1780,6 +1916,26 @@ const nl: Messages = {
   photoCredit: "Foto: {author} · {license}",
   photoCreditLabel: "Fotocredits: {author}, {license}. Opent de bron",
   noMessagesYet: "Nog geen berichten",
+  createStepHelpRoute:
+    "Geef aan waar je vertrekt, waar je heen gaat en wanneer.",
+  createStepHelpDetails:
+    "Beschrijf het plan en het geschatte budget per persoon.",
+  createStepHelpPrivacy:
+    "Bepaal of iedereen kan meedoen of dat jij elk verzoek goedkeurt.",
+  unread: "Ongelezen",
+  instagramHint: "Je Instagram-gebruikersnaam, bijvoorbeeld @reiziger",
+  saving: "Opslaan…",
+  photoTypeError: "Kies een JPEG-, PNG- of WebP-afbeelding.",
+  photoSizeError: "De foto mag niet groter zijn dan 5 MB.",
+  mainNavigation: "Hoofdnavigatie",
+  mobileNavigation: "Navigatiemenu",
+  homeLinkLabel: "ViajerosHub, home",
+  quickFromSpain: "Vanuit Spanje",
+  quickInJuly: "In juli",
+  noTripsYet: "Er zijn nog geen reizen gepubliceerd",
+  noTripsYetHelp: "Publiceer de eerste en vind gezelschap voor je route.",
+  newMessageFrom: "Nieuw bericht van {name}",
+  loadingMessages: "Berichten laden…",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

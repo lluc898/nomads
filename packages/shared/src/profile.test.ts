@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  instagramHandleFromUrl,
   normalizeInstagramUrl,
   profileInputSchema,
   publicProfileSchema,
@@ -61,5 +62,29 @@ describe("publicProfileSchema", () => {
         instagramUrl: "https://www.instagram.com/lluc/",
       }),
     ).toMatchObject({ username: "lluc_89" });
+  });
+});
+
+describe("instagramHandleFromUrl", () => {
+  it("shows the stored profile URL as an @handle", () => {
+    expect(instagramHandleFromUrl("https://www.instagram.com/pirba/")).toBe(
+      "@pirba",
+    );
+    expect(instagramHandleFromUrl("https://instagram.com/lluc.bosch")).toBe(
+      "@lluc.bosch",
+    );
+  });
+
+  it("round-trips with normalizeInstagramUrl", () => {
+    const stored = normalizeInstagramUrl("@viajero_1");
+    expect(normalizeInstagramUrl(instagramHandleFromUrl(stored))).toBe(stored);
+  });
+
+  it("returns an empty string without a value and leaves unknown values intact", () => {
+    expect(instagramHandleFromUrl(null)).toBe("");
+    expect(instagramHandleFromUrl("  ")).toBe("");
+    expect(instagramHandleFromUrl("https://example.com/pirba/")).toBe(
+      "https://example.com/pirba/",
+    );
   });
 });

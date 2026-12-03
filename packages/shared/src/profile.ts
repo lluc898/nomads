@@ -68,6 +68,23 @@ export function normalizeInstagramUrl(value: string): string | null {
   return `https://www.instagram.com/${pathParts[0]}/`;
 }
 
+/**
+ * Inverso de `normalizeInstagramUrl` para mostrar el valor guardado como lo
+ * escribe la persona (`@usuario`). No cambia el formato almacenado. Si el
+ * valor no es una URL de perfil de Instagram reconocible, lo devuelve tal cual.
+ */
+export function instagramHandleFromUrl(url: string | null): string {
+  const value = url?.trim() ?? "";
+  if (!value) return "";
+  const match = /^https:\/\/(?:www\.)?instagram\.com\/([^/?#]+)\/?$/i.exec(
+    value,
+  );
+  const username = match?.[1];
+  return username && instagramUsernamePattern.test(username)
+    ? `@${username}`
+    : value;
+}
+
 const instagramSchema = z
   .string()
   .max(255)
