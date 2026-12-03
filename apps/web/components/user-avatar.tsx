@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useState } from "react";
 
 type UserAvatarProps = {
   image: string | null;
@@ -29,14 +32,19 @@ export function UserAvatar({
 }: UserAvatarProps) {
   const accessibleName = username ? `@${username}` : (name ?? "Viajero");
   const initial = (name ?? username ?? "V").trim().charAt(0).toUpperCase();
+  // Guarda la URL que falló: si cambia `image`, se vuelve a intentar cargar.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(image) && failedSrc !== image;
 
   return (
     <div
       className={`relative shrink-0 overflow-hidden rounded-full bg-blue-100 font-extrabold text-[#0857C9] ring-4 ring-white ${sizeClasses[size]}`}
     >
-      {image ? (
+      {image && showImage ? (
         <Image
+          key={image}
           src={image}
+          onError={() => setFailedSrc(image)}
           alt={`Foto de ${accessibleName}`}
           width={imageSizes[size]}
           height={imageSizes[size]}
