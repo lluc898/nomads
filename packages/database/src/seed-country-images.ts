@@ -81,7 +81,32 @@ const searchOverrides: Record<string, string> = {
   YT: "Mayotte island landscape",
   ZW: "Zimbabwe landscape",
 };
+// Fotos elegidas a mano cuando la automática no representa bien el país
+// (revisión de UI web del 2026-12-03, UI-014). Licencias comprobadas en la
+// página del archivo en Commons.
 const curatedImages: Record<string, CountryImage> = {
+  CI: {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Abidjan_Skyline_-_1.jpg/1280px-Abidjan_Skyline_-_1.jpg",
+    sourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Abidjan_Skyline_-_1.jpg",
+    author: "Fawaz.tairou",
+    license: "CC BY 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0",
+    width: 3880,
+    height: 2910,
+    score: 10,
+  },
+  IS: {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Sk%C3%B3gafoss_July_2014.JPG/1280px-Sk%C3%B3gafoss_July_2014.JPG",
+    sourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Sk%C3%B3gafoss_July_2014.JPG",
+    author: "Martin Falbisoner",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    width: 4238,
+    height: 2265,
+    score: 10,
+  },
   CD: {
     url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/20180531_View_from_the_top_of_Mt._Kahuzi_in_Kahuzi-Biega_National_Park.jpg/1280px-20180531_View_from_the_top_of_Mt._Kahuzi_in_Kahuzi-Biega_National_Park.jpg",
     sourceUrl:
@@ -344,7 +369,7 @@ function isNonScenicSource(sourceUrl: string) {
   }
   return (
     normalized.endsWith(".svg") ||
-    /(?:^|[\s_\-/:])(map|carte|flag|coat[\s_-]+of[\s_-]+arms|satellite|orthographic|locator|location[\s_-]+map|blank[\s_-]+map|relief[\s_-]+map|administrative|painting|artwork|drawing|engraving|illustration|watercolou?r|poster|kuroda)(?:[\s_\-/.]|$)/i.test(
+    /(?:^|[\s_\-/:])(map|carte|flag|coat[\s_-]+of[\s_-]+arms|satellite|orthographic|locator|location[\s_-]+map|blank[\s_-]+map|relief[\s_-]+map|administrative|painting|artwork|drawing|engraving|illustration|watercolou?r|poster|kuroda|army|military|soldiers?|troops|parking|protests?|conference|meeting|evacuation)(?:[\s_\-/.]|$)/i.test(
       normalized,
     )
   );
