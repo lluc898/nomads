@@ -764,6 +764,14 @@ Capturas: `design-plans/evidence/web-*.png` (1440 y 390 de las 10 páginas con s
 - Textos fijos en español fuera del alcance que siguen pendientes: `alt` «Foto de …» de `UserAvatar`, `aria-label` «Seleccionar fechas del viaje» del calendario, errores de `/acceso` y el aviso de configuración de Google.
 - En `/` con sesión aparece un 404 en consola que ya existía antes de los cambios (sin sesión no se reproduce); no investigado.
 
+### Seguimiento del 2026-12-04
+
+- Etiqueta fija de `ChatMuteToggle`: aceptada por el propietario.
+- Textos fijos pendientes: traducidos (`4dd206b` favicon, `f428ea8` textos).
+- 404 en consola: era `/favicon.ico`; resuelto con `app/icon.svg` y la ruta `/favicon.ico`.
+- Fotos: revisión de las 249 fotos de país; 114 sustituidas (`0860804`, `2628530`), incluida Puerto Rico a color.
+- Lógica duplicada `stepByField`: queda para la app; prompt en `design-plans/prompt-app-2026-12-04.md`.
+
 ## Decisiones abiertas de producto (no son correcciones)
 
 - Longitud mínima o calidad de la descripción del viaje: requiere cambiar el esquema compartido y la API.

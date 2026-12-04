@@ -118,3 +118,12 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - `scripts/deploy.sh all` y después `scripts/deploy.sh web`: web healthy, HTTP 200 vía proxy local; `/expo` → 302 a `exp://viajeroshub-b3427f4329.boltexpo.dev/`.
 - Validación con Chromium (imagen Docker de Playwright, fuera del repo) y axe-core contra producción con una sesión temporal ya eliminada. Sin verificar: lectores de pantalla, zoom 200 %, Safari/Firefox, varios estados de participación del detalle.
 - Incidencia: durante la validación se publicaron por error dos viajes de prueba («Bastia») por el fallo de «Siguiente»; se borraron enseguida.
+
+### Seguimiento (2026-12-04)
+
+- **Favicon:** `/favicon.ico` daba 404 en la primera visita (era el error de consola de Inicio). Ahora `app/icon.svg` declara el icono y `/favicon.ico` sirve el mismo SVG.
+- **Textos fijos traducidos (8 idiomas):** `alt` del avatar, etiqueta del calendario, errores y aviso de configuración de `/acceso`, toda la página `/movil/acceso` (la que abre la app para iniciar sesión) y «Perfil actualizado.».
+- **Fotos de país:** revisión visual de las 249 (hojas en `design-plans/evidence/countries-photos-*.png`). 114 eran mapas, satélite, cuadros, sellos, documentos, banderas o actos oficiales. Ahora usan el banner de Wikivoyage del país (Wikidata P948) o una foto concreta de Commons, todas con licencia comprobada. Catálogo en `packages/database/src/curated-country-images.ts` (117 países). Puerto Rico: Fuerte San Cristóbal a color. Se usan miniaturas estándar de Commons porque los originales devuelven 429 al descargarlos en serie.
+- **Etiqueta de la campana del chat:** se mantiene fija con `aria-pressed` (decisión del propietario).
+- **Prompt para la app:** `design-plans/prompt-app-2026-12-04.md` (lógica de Crear viaje en shared, Instagram como `@usuario`, textos fijos y notificaciones en la app).
+- Typecheck, lint, tests y build en verde. `scripts/deploy.sh all`: web 200, `/expo` → túnel; el seed importó 110 + 4 fotos.
