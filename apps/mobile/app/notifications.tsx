@@ -2,7 +2,6 @@ import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,8 +10,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { Avatar } from "@/components/avatar";
 import { ErrorState, RowsSkeleton } from "@/components/content-state";
-import { absoluteMediaUrl } from "@/lib/config";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { notificationText } from "@/lib/notification-copy";
@@ -34,6 +33,14 @@ export default function NotificationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [handled, setHandled] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
+  const hasUnread =
+    unreadCount > 0 ||
+    notifications.some((notification) => !notification.isRead);
+  // Device time zone (no timeZone option), as before.
+  const dateFormatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
   async function review(
     notificationId: string,
@@ -66,7 +73,7 @@ export default function NotificationsScreen() {
         <Text className="flex-1 text-2xl font-extrabold text-slate-950">
           {t("notifications")}
         </Text>
-        {unreadCount ? (
+        {hasUnread ? (
           <Pressable
             accessibilityRole="button"
             onPress={() => void markAllRead()}
@@ -127,7 +134,10 @@ export default function NotificationsScreen() {
           ) : (
             <View className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
               {notifications.map((notification) => {
-                const image = absoluteMediaUrl(notification.actorImage);
+                const text = notificationText(notification, t);
+                const date = dateFormatter.format(
+                  new Date(notification.createdAt),
+                );
                 return (
                   <View
                     key={notification.id}
@@ -136,27 +146,30 @@ export default function NotificationsScreen() {
                     }`}
                   >
                     <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={
+                        notification.actorName ?? t("aTraveler")
+                      }
+                      accessibilityHint={t("openProfileHint")}
                       disabled={!notification.actorUsername}
                       onPress={() =>
                         notification.actorUsername &&
                         router.push(`/travelers/${notification.actorUsername}`)
                       }
                     >
-                      {image ? (
-                        <Image
-                          source={{ uri: image }}
-                          className="h-11 w-11 rounded-full bg-slate-200"
-                        />
-                      ) : (
-                        <View className="h-11 w-11 items-center justify-center rounded-full bg-white">
-                          <Text className="font-bold text-brand-600">
-                            {(notification.actorName ?? "V")[0]?.toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
+                      <Avatar
+                        image={notification.actorImage}
+                        name={notification.actorName}
+                      />
                     </Pressable>
                     <View className="min-w-0 flex-1">
                       <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          notification.isRead
+                            ? `${text}, ${date}`
+                            : `${t("unread")}, ${text}, ${date}`
+                        }
                         onPress={() => {
                           if (!notification.isRead)
                             void markRead(notification.id);
@@ -167,14 +180,17 @@ export default function NotificationsScreen() {
                           );
                         }}
                       >
-                        <Text className="font-bold leading-5 text-slate-950">
-                          {notificationText(notification, t)}
+                        <Text
+                          className={`leading-5 ${
+                            notification.isRead
+                              ? "font-medium text-slate-700"
+                              : "font-bold text-slate-950"
+                          }`}
+                        >
+                          {text}
                         </Text>
                         <Text className="mt-1 text-xs text-slate-500">
-                          {new Intl.DateTimeFormat(locale, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }).format(new Date(notification.createdAt))}
+                          {date}
                         </Text>
                       </Pressable>
                       {notification.type === "join_request" &&
@@ -182,6 +198,10 @@ export default function NotificationsScreen() {
                       !handled.has(notification.id) ? (
                         <View className="mt-3 flex-row gap-2">
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{
+                              disabled: busy === notification.id,
+                            }}
                             disabled={busy === notification.id}
                             onPress={() =>
                               void review(
@@ -198,6 +218,10 @@ export default function NotificationsScreen() {
                             </Text>
                           </Pressable>
                           <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{
+                              disabled: busy === notification.id,
+                            }}
                             disabled={busy === notification.id}
                             onPress={() =>
                               void review(
@@ -217,7 +241,10 @@ export default function NotificationsScreen() {
                       ) : null}
                     </View>
                     {!notification.isRead ? (
-                      <View className="mt-2 h-2.5 w-2.5 rounded-full bg-brand-500" />
+                      <View
+                        aria-hidden
+                        className="mt-2 h-2.5 w-2.5 rounded-full bg-brand-500"
+                      />
                     ) : null}
                   </View>
                 );
