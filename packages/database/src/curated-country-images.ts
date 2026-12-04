@@ -6,7 +6,7 @@
  * - La mayoría son el banner de Wikivoyage del país (Wikidata P948): fotos
  *   panorámicas de viaje elegidas por la comunidad.
  * - El resto (AQ, BJ, CD, CI, FK, GN, IO, IR, IS, MR, PG, PT, SH, SN, ST, TM)
- *   son fotos concretas de Commons.
+ *   son fotos concretas de Commons; también CO, LR, NG y SR.
  *
  * Todas tienen licencia CC0, CC BY, CC BY-SA o dominio público, comprobada en
  * la página del archivo con la API de Commons. El seed sustituye la foto
@@ -1068,16 +1068,6 @@ export const curatedCountryImages: Record<string, CuratedCountryImage> = {
     height: 744,
     score: 10,
   },
-  SR: {
-    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Suriname_banner.png/1920px-Suriname_banner.png",
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Suriname_banner.png",
-    author: "WiDi",
-    license: "CC BY-SA 3.0",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0",
-    width: 2100,
-    height: 300,
-    score: 10,
-  },
   SS: {
     url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Yei_township_%28South_Sudan%29_banner.jpg/1920px-Yei_township_%28South_Sudan%29_banner.jpg",
     sourceUrl:
@@ -1250,6 +1240,49 @@ export const curatedCountryImages: Record<string, CuratedCountryImage> = {
     licenseUrl: "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
     width: 2100,
     height: 300,
+    score: 10,
+  },
+  CO: {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Valle_de_Cocora%2C_Colombia_02.jpg/1280px-Valle_de_Cocora%2C_Colombia_02.jpg",
+    sourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Valle_de_Cocora,_Colombia_02.jpg",
+    author: "Bernard Gagnon",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    width: 4498,
+    height: 2999,
+    score: 10,
+  },
+  LR: {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Robertsport_Liberia.jpg/1280px-Robertsport_Liberia.jpg",
+    sourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Robertsport_Liberia.jpg",
+    author: "Erik Cleves Kristensen",
+    license: "CC BY 2.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+    width: 4000,
+    height: 2248,
+    score: 10,
+  },
+  NG: {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Zuma_Rock_-_Nature.jpg/1280px-Zuma_Rock_-_Nature.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Zuma_Rock_-_Nature.jpg",
+    author: "Anass Sedrati",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0",
+    width: 4032,
+    height: 3024,
+    score: 10,
+  },
+  SR: {
+    url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Brownsberg_jungle_%2833153964880%29.jpg/1280px-Brownsberg_jungle_%2833153964880%29.jpg",
+    sourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Brownsberg_jungle_(33153964880).jpg",
+    author: "-JvL- from Netherlands",
+    license: "CC BY 2.0",
+    licenseUrl: "https://creativecommons.org/licenses/by/2.0",
+    width: 4896,
+    height: 2752,
     score: 10,
   },
 };
