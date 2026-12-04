@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { translate } from "@viajeroshub/shared";
+
 import { requirePageAuth } from "@/lib/auth/guards";
 import { getSafeCallbackUrl } from "@/lib/auth/redirects";
+import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { saveProfile } from "@/lib/profile/save-profile";
 
 export type ProfileActionState = {
@@ -35,6 +38,6 @@ export async function updateProfileAction(
   return {
     status: "success",
     imageUrl: result.profile.image ?? undefined,
-    message: "Perfil actualizado.",
+    message: translate(await getRequestLocale(), "profileSaved"),
   };
 }

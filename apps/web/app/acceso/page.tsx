@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getUserProfileById } from "@viajeroshub/database";
-import { translate } from "@viajeroshub/shared";
+import { translate, type TranslationKey } from "@viajeroshub/shared";
 
 import { auth, authCapabilities, signIn } from "@/auth";
 import { ArrowLeftIcon } from "@/components/icons";
@@ -16,12 +16,11 @@ type AccessPageProps = {
   searchParams: Promise<{ callbackUrl?: string; error?: string }>;
 };
 
-const errorMessages: Record<string, string> = {
-  AccessDenied: "No tienes permiso para acceder con esta cuenta.",
-  Configuration: "El acceso todavía no está configurado en este entorno.",
-  OAuthAccountNotLinked:
-    "Ya existe una cuenta con este correo. Accede con el método que usaste originalmente.",
-  OAuthCallback: "Google no ha podido completar el acceso. Inténtalo de nuevo.",
+const errorMessages: Record<string, TranslationKey> = {
+  AccessDenied: "accessErrorDenied",
+  Configuration: "accessErrorConfiguration",
+  OAuthAccountNotLinked: "accessErrorAccountNotLinked",
+  OAuthCallback: "accessErrorCallback",
 };
 
 export default async function AccessPage({ searchParams }: AccessPageProps) {
@@ -42,8 +41,7 @@ export default async function AccessPage({ searchParams }: AccessPageProps) {
   }
 
   const errorMessage = params.error
-    ? (errorMessages[params.error] ??
-      "No hemos podido iniciar sesión. Inténtalo de nuevo.")
+    ? t(errorMessages[params.error] ?? "accessErrorGeneric")
     : null;
 
   return (
@@ -115,11 +113,10 @@ export default async function AccessPage({ searchParams }: AccessPageProps) {
             ) : (
               <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-sm font-bold text-amber-900">
-                  Acceso pendiente de configuración
+                  {t("accessNotConfiguredTitle")}
                 </p>
                 <p className="mt-1 text-sm leading-5 text-amber-800">
-                  Añade las credenciales de Google y la conexión PostgreSQL al
-                  entorno para activar el inicio de sesión.
+                  {t("accessNotConfiguredHelp")}
                 </p>
               </div>
             )}

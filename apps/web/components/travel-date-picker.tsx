@@ -237,7 +237,7 @@ export function TravelDatePicker({
         <div
           id={panelId}
           role="dialog"
-          aria-label="Seleccionar fechas del viaje"
+          aria-label={t("selectTravelDates")}
           className="absolute top-[calc(100%+8px)] right-0 z-40 w-[min(23rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_20px_50px_rgba(15,23,42,.2)] sm:p-4"
         >
           {!exactOnly ? (

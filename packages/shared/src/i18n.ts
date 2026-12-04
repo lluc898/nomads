@@ -302,6 +302,28 @@ const es = {
   newMessageFrom: "Nuevo mensaje de {name}",
   loadingMessages: "Cargando mensajes…",
   locationResults: "Ubicaciones encontradas: {count}",
+  traveler: "Viajero",
+  avatarAlt: "Foto de {name}",
+  selectTravelDates: "Seleccionar fechas del viaje",
+  accessErrorDenied: "No tienes permiso para acceder con esta cuenta.",
+  accessErrorConfiguration:
+    "El acceso todavía no está configurado en este entorno.",
+  accessErrorAccountNotLinked:
+    "Ya existe una cuenta con este correo. Accede con el método que usaste originalmente.",
+  accessErrorCallback:
+    "No hemos podido completar el acceso. Inténtalo de nuevo.",
+  accessErrorGeneric: "No hemos podido iniciar sesión. Inténtalo de nuevo.",
+  accessNotConfiguredTitle: "Acceso pendiente de configuración",
+  accessNotConfiguredHelp:
+    "Añade las credenciales de Google y la conexión PostgreSQL al entorno para activar el inicio de sesión.",
+  mobileAccessEyebrow: "App móvil",
+  mobileAccessTitle: "Accede a ViajerosHub",
+  mobileAccessSubtitle:
+    "Usa tu cuenta de Google. Al terminar volverás automáticamente a la app.",
+  mobileAccessCancel: "Puedes cerrar esta ventana para cancelar.",
+  invalidLinkTitle: "Enlace no válido",
+  invalidLinkHelp: "Vuelve a la app e inicia el acceso otra vez.",
+  profileSaved: "Perfil actualizado.",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -567,6 +589,26 @@ const en: Messages = {
   newMessageFrom: "New message from {name}",
   loadingMessages: "Loading messages…",
   locationResults: "Locations found: {count}",
+  traveler: "Traveller",
+  avatarAlt: "Photo of {name}",
+  selectTravelDates: "Choose trip dates",
+  accessErrorDenied: "You don't have permission to sign in with this account.",
+  accessErrorConfiguration: "Sign-in isn't configured in this environment yet.",
+  accessErrorAccountNotLinked:
+    "An account with this email already exists. Sign in with the method you used originally.",
+  accessErrorCallback: "We couldn't complete sign-in. Please try again.",
+  accessErrorGeneric: "We couldn't sign you in. Please try again.",
+  accessNotConfiguredTitle: "Sign-in pending configuration",
+  accessNotConfiguredHelp:
+    "Add the Google credentials and the PostgreSQL connection to the environment to enable sign-in.",
+  mobileAccessEyebrow: "Mobile app",
+  mobileAccessTitle: "Sign in to ViajerosHub",
+  mobileAccessSubtitle:
+    "Use your Google account. When you're done you'll return to the app automatically.",
+  mobileAccessCancel: "You can close this window to cancel.",
+  invalidLinkTitle: "Invalid link",
+  invalidLinkHelp: "Go back to the app and start signing in again.",
+  profileSaved: "Profile updated.",
 };
 
 const ca: Messages = {
@@ -800,6 +842,27 @@ const ca: Messages = {
   newMessageFrom: "Missatge nou de {name}",
   loadingMessages: "Carregant missatges…",
   locationResults: "Ubicacions trobades: {count}",
+  traveler: "Viatger",
+  avatarAlt: "Foto de {name}",
+  selectTravelDates: "Tria les dates del viatge",
+  accessErrorDenied: "No tens permís per accedir amb aquest compte.",
+  accessErrorConfiguration:
+    "L'accés encara no està configurat en aquest entorn.",
+  accessErrorAccountNotLinked:
+    "Ja existeix un compte amb aquest correu. Accedeix amb el mètode que vas fer servir originalment.",
+  accessErrorCallback: "No hem pogut completar l'accés. Torna-ho a provar.",
+  accessErrorGeneric: "No hem pogut iniciar la sessió. Torna-ho a provar.",
+  accessNotConfiguredTitle: "Accés pendent de configuració",
+  accessNotConfiguredHelp:
+    "Afegeix les credencials de Google i la connexió PostgreSQL a l'entorn per activar l'inici de sessió.",
+  mobileAccessEyebrow: "App mòbil",
+  mobileAccessTitle: "Accedeix a ViajerosHub",
+  mobileAccessSubtitle:
+    "Fes servir el teu compte de Google. En acabar tornaràs automàticament a l'app.",
+  mobileAccessCancel: "Pots tancar aquesta finestra per cancel·lar.",
+  invalidLinkTitle: "Enllaç no vàlid",
+  invalidLinkHelp: "Torna a l'app i comença l'accés de nou.",
+  profileSaved: "Perfil actualitzat.",
 };
 const fr: Messages = {
   ...en,
@@ -1032,6 +1095,28 @@ const fr: Messages = {
   newMessageFrom: "Nouveau message de {name}",
   loadingMessages: "Chargement des messages…",
   locationResults: "Lieux trouvés : {count}",
+  traveler: "Voyageur",
+  avatarAlt: "Photo de {name}",
+  selectTravelDates: "Choisir les dates du voyage",
+  accessErrorDenied:
+    "Vous n'avez pas l'autorisation de vous connecter avec ce compte.",
+  accessErrorConfiguration:
+    "La connexion n'est pas encore configurée dans cet environnement.",
+  accessErrorAccountNotLinked:
+    "Un compte existe déjà avec cette adresse e-mail. Connectez-vous avec la méthode utilisée à l'origine.",
+  accessErrorCallback: "Nous n'avons pas pu finaliser la connexion. Réessayez.",
+  accessErrorGeneric: "Nous n'avons pas pu vous connecter. Réessayez.",
+  accessNotConfiguredTitle: "Connexion en attente de configuration",
+  accessNotConfiguredHelp:
+    "Ajoutez les identifiants Google et la connexion PostgreSQL à l'environnement pour activer la connexion.",
+  mobileAccessEyebrow: "Application mobile",
+  mobileAccessTitle: "Connectez-vous à ViajerosHub",
+  mobileAccessSubtitle:
+    "Utilisez votre compte Google. Vous reviendrez automatiquement à l'application ensuite.",
+  mobileAccessCancel: "Vous pouvez fermer cette fenêtre pour annuler.",
+  invalidLinkTitle: "Lien non valide",
+  invalidLinkHelp: "Revenez à l'application et recommencez la connexion.",
+  profileSaved: "Profil mis à jour.",
 };
 const de: Messages = {
   ...en,
@@ -1262,6 +1347,29 @@ const de: Messages = {
   newMessageFrom: "Neue Nachricht von {name}",
   loadingMessages: "Nachrichten werden geladen…",
   locationResults: "Gefundene Orte: {count}",
+  traveler: "Reisende Person",
+  avatarAlt: "Foto von {name}",
+  selectTravelDates: "Reisedaten auswählen",
+  accessErrorDenied: "Du darfst dich mit diesem Konto nicht anmelden.",
+  accessErrorConfiguration:
+    "Die Anmeldung ist in dieser Umgebung noch nicht eingerichtet.",
+  accessErrorAccountNotLinked:
+    "Es gibt bereits ein Konto mit dieser E-Mail-Adresse. Melde dich mit der ursprünglich verwendeten Methode an.",
+  accessErrorCallback:
+    "Die Anmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+  accessErrorGeneric:
+    "Wir konnten dich nicht anmelden. Bitte versuche es erneut.",
+  accessNotConfiguredTitle: "Anmeldung noch nicht eingerichtet",
+  accessNotConfiguredHelp:
+    "Füge der Umgebung die Google-Zugangsdaten und die PostgreSQL-Verbindung hinzu, um die Anmeldung zu aktivieren.",
+  mobileAccessEyebrow: "Mobile App",
+  mobileAccessTitle: "Bei ViajerosHub anmelden",
+  mobileAccessSubtitle:
+    "Nutze dein Google-Konto. Danach kehrst du automatisch zur App zurück.",
+  mobileAccessCancel: "Du kannst dieses Fenster schließen, um abzubrechen.",
+  invalidLinkTitle: "Ungültiger Link",
+  invalidLinkHelp: "Kehre zur App zurück und starte die Anmeldung erneut.",
+  profileSaved: "Profil aktualisiert.",
 };
 const it: Messages = {
   ...en,
@@ -1491,6 +1599,27 @@ const it: Messages = {
   newMessageFrom: "Nuovo messaggio da {name}",
   loadingMessages: "Caricamento dei messaggi…",
   locationResults: "Località trovate: {count}",
+  traveler: "Viaggiatore",
+  avatarAlt: "Foto di {name}",
+  selectTravelDates: "Scegli le date del viaggio",
+  accessErrorDenied: "Non hai il permesso di accedere con questo account.",
+  accessErrorConfiguration:
+    "L'accesso non è ancora configurato in questo ambiente.",
+  accessErrorAccountNotLinked:
+    "Esiste già un account con questa email. Accedi con il metodo che hai usato in origine.",
+  accessErrorCallback: "Non siamo riusciti a completare l'accesso. Riprova.",
+  accessErrorGeneric: "Non siamo riusciti a farti accedere. Riprova.",
+  accessNotConfiguredTitle: "Accesso in attesa di configurazione",
+  accessNotConfiguredHelp:
+    "Aggiungi le credenziali di Google e la connessione PostgreSQL all'ambiente per attivare l'accesso.",
+  mobileAccessEyebrow: "App mobile",
+  mobileAccessTitle: "Accedi a ViajerosHub",
+  mobileAccessSubtitle:
+    "Usa il tuo account Google. Al termine tornerai automaticamente all'app.",
+  mobileAccessCancel: "Puoi chiudere questa finestra per annullare.",
+  invalidLinkTitle: "Link non valido",
+  invalidLinkHelp: "Torna all'app e ricomincia l'accesso.",
+  profileSaved: "Profilo aggiornato.",
 };
 const pt: Messages = {
   ...en,
@@ -1721,6 +1850,27 @@ const pt: Messages = {
   newMessageFrom: "Nova mensagem de {name}",
   loadingMessages: "A carregar mensagens…",
   locationResults: "Localizações encontradas: {count}",
+  traveler: "Viajante",
+  avatarAlt: "Foto de {name}",
+  selectTravelDates: "Escolher as datas da viagem",
+  accessErrorDenied: "Não tens permissão para entrar com esta conta.",
+  accessErrorConfiguration:
+    "O acesso ainda não está configurado neste ambiente.",
+  accessErrorAccountNotLinked:
+    "Já existe uma conta com este email. Entra com o método que usaste originalmente.",
+  accessErrorCallback: "Não foi possível concluir o acesso. Tenta novamente.",
+  accessErrorGeneric: "Não foi possível iniciar sessão. Tenta novamente.",
+  accessNotConfiguredTitle: "Acesso pendente de configuração",
+  accessNotConfiguredHelp:
+    "Adiciona as credenciais da Google e a ligação PostgreSQL ao ambiente para ativar o início de sessão.",
+  mobileAccessEyebrow: "App móvel",
+  mobileAccessTitle: "Entra no ViajerosHub",
+  mobileAccessSubtitle:
+    "Usa a tua conta Google. No fim voltarás automaticamente à app.",
+  mobileAccessCancel: "Podes fechar esta janela para cancelar.",
+  invalidLinkTitle: "Ligação inválida",
+  invalidLinkHelp: "Volta à app e inicia o acesso novamente.",
+  profileSaved: "Perfil atualizado.",
 };
 const nl: Messages = {
   ...en,
@@ -1952,6 +2102,28 @@ const nl: Messages = {
   newMessageFrom: "Nieuw bericht van {name}",
   loadingMessages: "Berichten laden…",
   locationResults: "Gevonden locaties: {count}",
+  traveler: "Reiziger",
+  avatarAlt: "Foto van {name}",
+  selectTravelDates: "Reisdata kiezen",
+  accessErrorDenied:
+    "Je hebt geen toestemming om met dit account in te loggen.",
+  accessErrorConfiguration: "Inloggen is in deze omgeving nog niet ingesteld.",
+  accessErrorAccountNotLinked:
+    "Er bestaat al een account met dit e-mailadres. Log in met de methode die je oorspronkelijk gebruikte.",
+  accessErrorCallback:
+    "We konden het inloggen niet afronden. Probeer het opnieuw.",
+  accessErrorGeneric: "We konden je niet inloggen. Probeer het opnieuw.",
+  accessNotConfiguredTitle: "Inloggen nog niet ingesteld",
+  accessNotConfiguredHelp:
+    "Voeg de Google-gegevens en de PostgreSQL-verbinding toe aan de omgeving om inloggen in te schakelen.",
+  mobileAccessEyebrow: "Mobiele app",
+  mobileAccessTitle: "Inloggen bij ViajerosHub",
+  mobileAccessSubtitle:
+    "Gebruik je Google-account. Daarna keer je automatisch terug naar de app.",
+  mobileAccessCancel: "Je kunt dit venster sluiten om te annuleren.",
+  invalidLinkTitle: "Ongeldige link",
+  invalidLinkHelp: "Ga terug naar de app en begin opnieuw met inloggen.",
+  profileSaved: "Profiel bijgewerkt.",
 };
 
 const translations: Record<SupportedLocale, Messages> = {
