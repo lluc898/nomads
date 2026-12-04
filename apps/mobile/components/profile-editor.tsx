@@ -100,7 +100,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
     const asset = result.assets?.[0];
     if (!result.canceled && asset) {
       if (asset.fileSize && asset.fileSize > PROFILE_PHOTO_MAX_BYTES) {
-        setFieldErrors({ photo: ["La foto no puede superar los 5 MB."] });
+        setFieldErrors({ photo: [t("photoSizeError")] });
         return;
       }
       setPhoto(asset);
@@ -119,11 +119,11 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       return;
     }
     if (!usernameIsFixed && availability !== "available") {
-      setFieldErrors({ username: ["Elige un nombre de usuario disponible."] });
+      setFieldErrors({ username: [t("usernameChooseAvailable")] });
       return;
     }
     if (!avatarUrl) {
-      setFieldErrors({ photo: ["Selecciona una foto de perfil."] });
+      setFieldErrors({ photo: [t("photoRequired")] });
       return;
     }
 
@@ -143,14 +143,12 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
     try {
       await saveProfile(formData);
       setPhoto(null);
-      setMessage("Perfil actualizado.");
+      setMessage(t("profileSaved"));
     } catch (error) {
       const apiErrors = getApiErrors(error);
       setFieldErrors(apiErrors);
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "No hemos podido guardar el perfil.",
+        error instanceof Error ? error.message : t("profileSaveError"),
       );
     } finally {
       setPending(false);
@@ -252,7 +250,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
                   }}
                   autoCapitalize="none"
                   autoCorrect={false}
-                  placeholder="tu_nombre"
+                  placeholder={t("usernamePlaceholder")}
                   placeholderTextColor="#94A3B8"
                   className="h-14 flex-1 text-base leading-6 text-slate-950"
                 />

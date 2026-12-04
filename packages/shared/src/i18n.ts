@@ -324,6 +324,17 @@ const es = {
   invalidLinkTitle: "Enlace no válido",
   invalidLinkHelp: "Vuelve a la app e inicia el acceso otra vez.",
   profileSaved: "Perfil actualizado.",
+  sessionExpired: "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+  accessCodeInvalid: "Google no ha devuelto un acceso válido.",
+  accessRequestExpired:
+    "La solicitud de acceso ya no está disponible. Inicia el acceso de nuevo.",
+  accessCodeMissing: "No hemos recibido un código de acceso.",
+  accessFailedTitle: "No hemos podido acceder",
+  usernameChooseAvailable: "Elige un nombre de usuario disponible.",
+  photoRequired: "Selecciona una foto de perfil.",
+  profileSaveError: "No hemos podido guardar el perfil. Inténtalo de nuevo.",
+  unexpectedError: "Algo ha fallado. Inténtalo de nuevo.",
+  usernamePlaceholder: "tu_nombre",
 } as const;
 
 type TranslationKey = keyof typeof es;
@@ -609,6 +620,17 @@ const en: Messages = {
   invalidLinkTitle: "Invalid link",
   invalidLinkHelp: "Go back to the app and start signing in again.",
   profileSaved: "Profile updated.",
+  sessionExpired: "Your session has expired. Please sign in again.",
+  accessCodeInvalid: "Google didn't return a valid sign-in.",
+  accessRequestExpired:
+    "This sign-in request is no longer available. Please start again.",
+  accessCodeMissing: "We didn't receive a sign-in code.",
+  accessFailedTitle: "We couldn't sign you in",
+  usernameChooseAvailable: "Choose an available username.",
+  photoRequired: "Choose a profile photo.",
+  profileSaveError: "We couldn't save your profile. Please try again.",
+  unexpectedError: "Something went wrong. Please try again.",
+  usernamePlaceholder: "your_name",
 };
 
 const ca: Messages = {
@@ -863,6 +885,17 @@ const ca: Messages = {
   invalidLinkTitle: "Enllaç no vàlid",
   invalidLinkHelp: "Torna a l'app i comença l'accés de nou.",
   profileSaved: "Perfil actualitzat.",
+  sessionExpired: "La teva sessió ha caducat. Torna a iniciar la sessió.",
+  accessCodeInvalid: "Google no ha retornat un accés vàlid.",
+  accessRequestExpired:
+    "La sol·licitud d’accés ja no està disponible. Torna a iniciar l’accés.",
+  accessCodeMissing: "No hem rebut cap codi d’accés.",
+  accessFailedTitle: "No hem pogut accedir",
+  usernameChooseAvailable: "Tria un nom d’usuari disponible.",
+  photoRequired: "Selecciona una foto de perfil.",
+  profileSaveError: "No hem pogut desar el perfil. Torna-ho a provar.",
+  unexpectedError: "Alguna cosa ha fallat. Torna-ho a provar.",
+  usernamePlaceholder: "el_teu_nom",
 };
 const fr: Messages = {
   ...en,
@@ -1117,6 +1150,17 @@ const fr: Messages = {
   invalidLinkTitle: "Lien non valide",
   invalidLinkHelp: "Revenez à l'application et recommencez la connexion.",
   profileSaved: "Profil mis à jour.",
+  sessionExpired: "Votre session a expiré. Reconnectez-vous.",
+  accessCodeInvalid: "Google n’a pas renvoyé de connexion valide.",
+  accessRequestExpired:
+    "Cette demande de connexion n’est plus disponible. Recommencez.",
+  accessCodeMissing: "Nous n’avons pas reçu de code de connexion.",
+  accessFailedTitle: "Connexion impossible",
+  usernameChooseAvailable: "Choisissez un nom d’utilisateur disponible.",
+  photoRequired: "Choisissez une photo de profil.",
+  profileSaveError: "Nous n’avons pas pu enregistrer le profil. Réessayez.",
+  unexpectedError: "Une erreur s’est produite. Réessayez.",
+  usernamePlaceholder: "ton_nom",
 };
 const de: Messages = {
   ...en,
@@ -1370,6 +1414,18 @@ const de: Messages = {
   invalidLinkTitle: "Ungültiger Link",
   invalidLinkHelp: "Kehre zur App zurück und starte die Anmeldung erneut.",
   profileSaved: "Profil aktualisiert.",
+  sessionExpired: "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+  accessCodeInvalid: "Google hat keine gültige Anmeldung zurückgegeben.",
+  accessRequestExpired:
+    "Diese Anmeldeanfrage ist nicht mehr verfügbar. Bitte starte erneut.",
+  accessCodeMissing: "Wir haben keinen Anmeldecode erhalten.",
+  accessFailedTitle: "Anmeldung nicht möglich",
+  usernameChooseAvailable: "Wähle einen verfügbaren Benutzernamen.",
+  photoRequired: "Wähle ein Profilfoto.",
+  profileSaveError:
+    "Wir konnten dein Profil nicht speichern. Bitte versuche es erneut.",
+  unexpectedError: "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  usernamePlaceholder: "dein_name",
 };
 const it: Messages = {
   ...en,
@@ -1620,6 +1676,17 @@ const it: Messages = {
   invalidLinkTitle: "Link non valido",
   invalidLinkHelp: "Torna all'app e ricomincia l'accesso.",
   profileSaved: "Profilo aggiornato.",
+  sessionExpired: "La sessione è scaduta. Accedi di nuovo.",
+  accessCodeInvalid: "Google non ha restituito un accesso valido.",
+  accessRequestExpired:
+    "La richiesta di accesso non è più disponibile. Ricomincia.",
+  accessCodeMissing: "Non abbiamo ricevuto un codice di accesso.",
+  accessFailedTitle: "Non è stato possibile accedere",
+  usernameChooseAvailable: "Scegli un nome utente disponibile.",
+  photoRequired: "Scegli una foto del profilo.",
+  profileSaveError: "Non siamo riusciti a salvare il profilo. Riprova.",
+  unexpectedError: "Qualcosa è andato storto. Riprova.",
+  usernamePlaceholder: "tuo_nome",
 };
 const pt: Messages = {
   ...en,
@@ -1871,6 +1938,17 @@ const pt: Messages = {
   invalidLinkTitle: "Ligação inválida",
   invalidLinkHelp: "Volta à app e inicia o acesso novamente.",
   profileSaved: "Perfil atualizado.",
+  sessionExpired: "A sua sessão expirou. Inicie sessão novamente.",
+  accessCodeInvalid: "A Google não devolveu um acesso válido.",
+  accessRequestExpired:
+    "O pedido de acesso já não está disponível. Comece novamente.",
+  accessCodeMissing: "Não recebemos um código de acesso.",
+  accessFailedTitle: "Não foi possível aceder",
+  usernameChooseAvailable: "Escolha um nome de utilizador disponível.",
+  photoRequired: "Escolha uma foto de perfil.",
+  profileSaveError: "Não foi possível guardar o perfil. Tente novamente.",
+  unexpectedError: "Algo correu mal. Tente novamente.",
+  usernamePlaceholder: "o_seu_nome",
 };
 const nl: Messages = {
   ...en,
@@ -2124,6 +2202,17 @@ const nl: Messages = {
   invalidLinkTitle: "Ongeldige link",
   invalidLinkHelp: "Ga terug naar de app en begin opnieuw met inloggen.",
   profileSaved: "Profiel bijgewerkt.",
+  sessionExpired: "Je sessie is verlopen. Log opnieuw in.",
+  accessCodeInvalid: "Google heeft geen geldige aanmelding teruggestuurd.",
+  accessRequestExpired:
+    "Dit aanmeldverzoek is niet meer beschikbaar. Begin opnieuw.",
+  accessCodeMissing: "We hebben geen aanmeldcode ontvangen.",
+  accessFailedTitle: "Aanmelden is niet gelukt",
+  usernameChooseAvailable: "Kies een beschikbare gebruikersnaam.",
+  photoRequired: "Kies een profielfoto.",
+  profileSaveError: "We konden je profiel niet opslaan. Probeer het opnieuw.",
+  unexpectedError: "Er ging iets mis. Probeer het opnieuw.",
+  usernamePlaceholder: "jouw_naam",
 };
 
 const translations: Record<SupportedLocale, Messages> = {

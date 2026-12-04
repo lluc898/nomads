@@ -22,7 +22,7 @@ export default function AccessScreen() {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "No hemos podido iniciar sesión.",
+          : t("accessErrorGeneric"),
       );
     } finally {
       setPending(false);

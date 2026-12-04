@@ -78,6 +78,12 @@ export function TripChat({
     [locale],
   );
 
+  // Latest translator for errors set from the long-lived subscription.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const loadMessages = useCallback(
     async (quiet = false) => {
       try {
@@ -86,7 +92,11 @@ export function TripChat({
         setError(null);
       } catch (caught) {
         if (!quiet)
-          setError(caught instanceof Error ? caught.message : "Error");
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : tRef.current("unexpectedError"),
+          );
       } finally {
         if (!quiet) setLoading(false);
       }
@@ -104,7 +114,11 @@ export function TripChat({
       })
       .catch((caught) => {
         if (active)
-          setError(caught instanceof Error ? caught.message : "Error");
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : tRef.current("unexpectedError"),
+          );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -170,7 +184,7 @@ export function TripChat({
       await setTripNotificationPreferences(slug, nextMuted);
     } catch (caught) {
       setChatMuted(!nextMuted);
-      setError(caught instanceof Error ? caught.message : "Error");
+      setError(caught instanceof Error ? caught.message : t("unexpectedError"));
     } finally {
       setSavingPreference(false);
     }
@@ -187,7 +201,7 @@ export function TripChat({
       setMessages((current) => [...current, message]);
       setContent("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Error");
+      setError(caught instanceof Error ? caught.message : t("unexpectedError"));
     } finally {
       setSending(false);
     }

@@ -88,7 +88,9 @@ export default function TripDetailScreen() {
       );
       await refreshTrip();
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : "Error");
+      setNotice(
+        caught instanceof Error ? caught.message : t("unexpectedError"),
+      );
     } finally {
       setBusy(false);
     }
@@ -102,7 +104,9 @@ export default function TripDetailScreen() {
       await reviewTripJoinRequest(slug, requestId, action);
       await refreshTrip();
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : "Error");
+      setNotice(
+        caught instanceof Error ? caught.message : t("unexpectedError"),
+      );
     } finally {
       setBusy(false);
     }
@@ -128,7 +132,9 @@ export default function TripDetailScreen() {
       setNotice(t("closeTripSuccess"));
       await refreshTrip();
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : "Error");
+      setNotice(
+        caught instanceof Error ? caught.message : t("unexpectedError"),
+      );
     } finally {
       setBusy(false);
     }
@@ -154,7 +160,9 @@ export default function TripDetailScreen() {
       setNotice(t("leaveTripSuccess"));
       await refreshTrip();
     } catch (caught) {
-      setNotice(caught instanceof Error ? caught.message : "Error");
+      setNotice(
+        caught instanceof Error ? caught.message : t("unexpectedError"),
+      );
     } finally {
       setBusy(false);
     }

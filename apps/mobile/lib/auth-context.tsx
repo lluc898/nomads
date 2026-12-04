@@ -20,6 +20,7 @@ import {
 
 import { api } from "@/lib/api";
 import { WEB_URL } from "@/lib/config";
+import { useI18n } from "@/lib/i18n-context";
 import { PUSH_TOKEN_KEY } from "@/lib/push-constants";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -91,6 +92,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     null,
   );
   const completedCodeRef = useRef<string | null>(null);
+  // Latest translator for errors thrown from stable callbacks.
+  const { t } = useI18n();
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+  const sessionExpired = useCallback(
+    () => new Error(tRef.current("sessionExpired")),
+    [],
+  );
 
   const loadProfile = useCallback(async (sessionToken: string) => {
     try {
@@ -125,15 +136,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const completeSignIn = useCallback(
     async (url: string) => {
       const code = new URL(url).searchParams.get("code");
-      if (!code) throw new Error("Google no ha devuelto un acceso válido.");
+      if (!code) throw new Error(tRef.current("accessCodeInvalid"));
       if (completedCodeRef.current === code) return;
       if (exchangeRef.current?.code === code)
         return exchangeRef.current.promise;
 
       const promise = (async () => {
         const verifier = await SecureStore.getItemAsync(PENDING_VERIFIER_KEY);
-        if (!verifier)
-          throw new Error("La solicitud de acceso ya no está disponible.");
+        if (!verifier) throw new Error(tRef.current("accessRequestExpired"));
         const nextToken = await api.exchangeMobileCode(code, verifier);
         await SecureStore.setItemAsync(SESSION_KEY, nextToken);
         await SecureStore.deleteItemAsync(PENDING_VERIFIER_KEY);
@@ -192,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const saveProfile = useCallback(
     async (formData: FormData) => {
-      if (!token) throw new Error("Tu sesión ha caducado.");
+      if (!token) throw sessionExpired();
       const nextProfile = await api.updateMobileProfile(token, formData);
       setProfile(nextProfile);
       return nextProfile;
@@ -206,7 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const createTrip = useCallback(
     async (input: CreateTripInput) => {
-      if (!token) throw new Error("Tu sesión ha caducado.");
+      if (!token) throw sessionExpired();
       await api.createTrip(token, input);
     },
     [token],
@@ -214,7 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const listMyTrips = useCallback(
     (locale?: SupportedLocale) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.listMyTrips(token, locale);
     },
     [token],
@@ -222,7 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const getTrip = useCallback(
     (slug: string, locale?: SupportedLocale) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.getTrip(token, slug, locale);
     },
     [token],
@@ -230,7 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const joinTrip = useCallback(
     (slug: string) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.joinTrip(token, slug);
     },
     [token],
@@ -238,7 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const archiveTrip = useCallback(
     (slug: string) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.archiveTrip(token, slug);
     },
     [token],
@@ -246,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const leaveTrip = useCallback(
     (slug: string) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.leaveTrip(token, slug);
     },
     [token],
@@ -254,20 +264,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const getTripChat = useCallback(
     (slug: string) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.getTripChat(token, slug);
     },
     [token],
   );
 
   const listTripConversations = useCallback(() => {
-    if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+    if (!token) return Promise.reject(sessionExpired());
     return api.listTripConversations(token);
   }, [token]);
 
   const sendTripMessage = useCallback(
     (slug: string, content: string) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.sendTripMessage(token, slug, content);
     },
     [token],
@@ -275,7 +285,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const subscribeTripChat = useCallback(
     (slug: string, onMessages: () => void, signal: AbortSignal) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.subscribeTripChat(token, slug, onMessages, signal);
     },
     [token],
@@ -283,20 +293,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const reviewTripJoinRequest = useCallback(
     (slug: string, requestId: string, action: "accept" | "reject") => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.reviewTripJoinRequest(token, slug, requestId, { action });
     },
     [token],
   );
 
   const listNotifications = useCallback(() => {
-    if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+    if (!token) return Promise.reject(sessionExpired());
     return api.listNotifications(token);
   }, [token]);
 
   const markNotificationRead = useCallback(
     (input: { notificationId: string } | { all: true }) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.markNotificationRead(token, input);
     },
     [token],
@@ -304,7 +314,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const subscribeNotifications = useCallback(
     (onNotifications: () => void, signal: AbortSignal) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.subscribeNotifications(token, onNotifications, signal);
     },
     [token],
@@ -316,7 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       platform: "ios" | "android",
       locale: SupportedLocale,
     ) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.registerPushToken(token, {
         token: pushToken,
         platform,
@@ -328,7 +338,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const getTripNotificationPreferences = useCallback(
     (slug: string) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.getTripNotificationPreferences(token, slug);
     },
     [token],
@@ -336,7 +346,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setTripNotificationPreferences = useCallback(
     (slug: string, chatMuted: boolean) => {
-      if (!token) return Promise.reject(new Error("Tu sesión ha caducado."));
+      if (!token) return Promise.reject(sessionExpired());
       return api.setTripNotificationPreferences(token, slug, { chatMuted });
     },
     [token],

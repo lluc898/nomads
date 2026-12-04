@@ -58,7 +58,7 @@ export default function PublicTravelerScreen() {
           <Feather aria-hidden name="chevron-left" size={22} color="#0F172A" />
         </Pressable>
         <Text className="ml-3 text-lg font-extrabold text-slate-950">
-          {profile ? `@${profile.username}` : "Perfil"}
+          {profile ? `@${profile.username}` : t("traveler")}
         </Text>
       </View>
 

@@ -5,10 +5,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LoadingScreen } from "@/components/loading-screen";
 import { useAuth } from "@/lib/auth-context";
+import { useI18n } from "@/lib/i18n-context";
 
 export default function AuthCallbackScreen() {
   const { code } = useLocalSearchParams<{ code?: string }>();
   const { completeSignIn } = useAuth();
+  const { t } = useI18n();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const exchangeStarted = useRef(false);
@@ -21,15 +23,15 @@ export default function AuthCallbackScreen() {
       setError(
         caughtError instanceof Error
           ? caughtError.message
-          : "No hemos podido completar el acceso.",
+          : t("accessErrorCallback"),
       );
     });
-  }, [code, completeSignIn]);
+  }, [code, completeSignIn, t]);
 
   if (!code)
     return (
       <CallbackError
-        message="No hemos recibido un código de acceso."
+        message={t("accessCodeMissing")}
         onRetry={() => router.replace("/acceso")}
       />
     );
@@ -46,18 +48,23 @@ function CallbackError({
   message: string;
   onRetry: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <SafeAreaView className="flex-1 items-center justify-center bg-slate-50 px-6">
       <View className="w-full rounded-2xl bg-white p-6">
-        <Text className="text-xl font-bold text-slate-950">
-          No hemos podido acceder
+        <Text
+          accessibilityRole="header"
+          className="text-xl font-bold text-slate-950"
+        >
+          {t("accessFailedTitle")}
         </Text>
         <Text className="mt-2 leading-6 text-slate-600">{message}</Text>
         <Pressable
+          accessibilityRole="button"
           onPress={onRetry}
           className="mt-5 h-12 items-center justify-center rounded-xl bg-brand-500"
         >
-          <Text className="font-bold text-white">Volver a intentarlo</Text>
+          <Text className="font-bold text-white">{t("retry")}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
