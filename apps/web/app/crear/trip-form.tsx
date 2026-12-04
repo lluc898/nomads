@@ -1,10 +1,11 @@
 "use client";
 
 import {
+  createTripFieldErrorStep,
   formatDateRange,
   formatParticipants,
   formatPrice,
-  tripLinkInputSchema,
+  linkFieldErrors,
   type TripLinkInput,
 } from "@viajeroshub/shared";
 import { useRouter } from "next/navigation";
@@ -16,37 +17,8 @@ import { LocationCombobox } from "@/components/location-combobox";
 import { TravelDatePicker } from "@/components/travel-date-picker";
 
 type EditableLink = TripLinkInput & { key: string };
-type LinkErrors = { name: boolean; url: boolean };
 
 const TOTAL_STEPS = 5;
-
-/** Paso del asistente al que pertenece cada campo de la API. */
-const stepByField: Record<string, number> = {
-  origin: 0,
-  destination: 0,
-  departureDate: 0,
-  returnDate: 0,
-  description: 1,
-  budget: 1,
-  maxParticipants: 1,
-  links: 2,
-  visibility: 3,
-};
-
-function linkErrors(link: Pick<TripLinkInput, "name" | "url">): LinkErrors {
-  return {
-    name: !tripLinkInputSchema.shape.name.safeParse(link.name).success,
-    url: !tripLinkInputSchema.shape.url.safeParse(link.url).success,
-  };
-}
-
-function firstErrorStep(errors: unknown): number | null {
-  if (typeof errors !== "object" || errors === null) return null;
-  const steps = Object.keys(errors)
-    .map((field) => stepByField[field])
-    .filter((step): step is number => step !== undefined);
-  return steps.length ? Math.min(...steps) : null;
-}
 
 const inputClass =
   "mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 font-normal text-slate-900 outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]";
@@ -115,7 +87,7 @@ export function CreateTripForm() {
     }
     if (step === 2) {
       const invalid = links
-        .map((link) => ({ link, errors: linkErrors(link) }))
+        .map((link) => ({ link, errors: linkFieldErrors(link) }))
         .find(({ errors }) => errors.name || errors.url);
       if (invalid) {
         setShowLinkErrors(true);
@@ -183,7 +155,7 @@ export function CreateTripForm() {
             ? result.message
             : null;
         setError(serverMessage ?? t("publishError"));
-        setErrorStep(firstErrorStep(result?.errors));
+        setErrorStep(createTripFieldErrorStep(result?.errors));
         setPending(false);
         return;
       }
@@ -288,7 +260,7 @@ export function CreateTripForm() {
             {links.map((link, index) => {
               const n = index + 1;
               const errors = showLinkErrors
-                ? linkErrors(link)
+                ? linkFieldErrors(link)
                 : { name: false, url: false };
               const nameId = `link-name-${link.key}`;
               const urlId = `link-url-${link.key}`;

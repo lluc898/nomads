@@ -1,7 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import {
+  createTripErrorStep,
   formatDateRange,
   formatPrice,
+  linkFieldErrors,
   type TravelLocation,
   type TripDateSelection,
   type TripLinkInput,
@@ -24,7 +26,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LocationPicker } from "@/components/location-picker";
 import { TravelDatePicker } from "@/components/travel-date-picker";
 import { useAuth } from "@/lib/auth-context";
-import { createTripErrorStep, linkFieldErrors } from "@/lib/create-trip";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
 

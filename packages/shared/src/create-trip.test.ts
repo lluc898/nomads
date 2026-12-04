@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createTripErrorStep, linkFieldErrors } from "./create-trip";
+import {
+  createTripErrorStep,
+  createTripFieldErrorStep,
+  linkFieldErrors,
+} from "./create-trip";
 
 describe("linkFieldErrors", () => {
   it("accepts a named HTTPS link", () => {
@@ -49,5 +53,20 @@ describe("createTripErrorStep", () => {
     );
     expect(createTripErrorStep({ errors: { other: ["x"] } })).toBe(null);
     expect(createTripErrorStep({ errors: undefined })).toBe(null);
+  });
+});
+
+describe("createTripFieldErrorStep", () => {
+  it("uses only the field names of an errors object", () => {
+    expect(
+      createTripFieldErrorStep({ visibility: [], maxParticipants: ["x"] }),
+    ).toBe(1);
+    expect(createTripFieldErrorStep({ links: undefined })).toBe(2);
+  });
+
+  it("returns null without known fields", () => {
+    expect(createTripFieldErrorStep(null)).toBe(null);
+    expect(createTripFieldErrorStep("oops")).toBe(null);
+    expect(createTripFieldErrorStep({ other: ["x"] })).toBe(null);
   });
 });
