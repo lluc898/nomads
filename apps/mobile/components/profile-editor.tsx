@@ -1,5 +1,9 @@
 import { Feather } from "@expo/vector-icons";
-import { PROFILE_PHOTO_MAX_BYTES, usernameSchema } from "@viajeroshub/shared";
+import {
+  instagramHandleFromUrl,
+  PROFILE_PHOTO_MAX_BYTES,
+  usernameSchema,
+} from "@viajeroshub/shared";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useMemo, useState } from "react";
@@ -30,7 +34,9 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   const { t } = useI18n();
   const { profile, saveProfile, signOut } = useAuth();
   const [username, setUsername] = useState(profile?.username ?? "");
-  const [instagram, setInstagram] = useState(profile?.instagramUrl ?? "");
+  const [instagram, setInstagram] = useState(
+    instagramHandleFromUrl(profile?.instagramUrl ?? null),
+  );
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [availability, setAvailability] = useState<Availability>("idle");
   const [pending, setPending] = useState(false);
@@ -269,12 +275,14 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
               onChangeText={setInstagram}
               autoCapitalize="none"
               autoCorrect={false}
-              keyboardType="url"
-              placeholder="@tu_usuario"
-              placeholderTextColor="#94A3B8"
+              maxLength={255}
               accessibilityLabel={t("instagramOptional")}
+              accessibilityHint={t("instagramHint")}
               className="mt-2 h-14 rounded-xl border border-slate-300 px-4 text-base text-slate-950"
             />
+            <Text aria-hidden className="mt-2 text-xs leading-5 text-slate-500">
+              {t("instagramHint")}
+            </Text>
             <FieldError messages={fieldErrors.instagram} />
           </View>
 
