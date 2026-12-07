@@ -170,7 +170,7 @@ pnpm deploy:mobile   # solo Metro/túnel Expo
 
 Usa `corepack pnpm …` si `pnpm` no está en el PATH.
 
-Los agentes del equipo no usan `pnpm deploy*`: despliegan como indica la sección siguiente.
+Los agentes del equipo no usan `pnpm deploy*`: quién despliega y cómo está en la sección siguiente.
 
 ## Git y despliegue
 
@@ -182,8 +182,8 @@ El detalle está en [AGENTS.md](AGENTS.md) (secciones 6 y 7) y en TEAM-PROTOCOL 
 - Commits claros, en inglés y en imperativo. Sube tu rama (nunca con `--force`) y abre una PR contra `main`; si resuelve una issue, incluye `Closes #<n>`.
 - La PR pasa por revisión y QA (QA se omite si solo cambia documentación).
 - Solo el TECH-LEAD integra (squash merge) y despliega `main`, con `/srv/ai-platform/operations/scripts/nomads-merge-and-deploy.sh`.
-- Las ramas se despliegan en el entorno de pruebas con `/srv/ai-platform/operations/scripts/nomads-deploy-test.sh`.
-- Tras desplegar, verifica que la web responde HTTP 200 en `https://viajes.llucbosch.com` y que `https://viajes.llucbosch.com/expo` redirige al túnel Expo activo (es la URL para Expo Go).
+- En el equipo de agentes, las ramas las despliega solo QA en el entorno de pruebas, con `/srv/ai-platform/operations/scripts/nomads-deploy-test.sh`. El Developer no despliega.
+- Quien despliega (QA una rama; el TECH-LEAD `main` tras integrar) verifica que la web responde HTTP 200 en `https://viajes.llucbosch.com` y que `https://viajes.llucbosch.com/expo` redirige al túnel Expo activo (es la URL para Expo Go).
 - Si la tarea cambia el producto, actualiza `docs/implementaciones-sesion.md` dentro de la PR.
 - El despliegue usa `deploy/compose.yml` con secretos en `deploy/.env`. Nunca hagas commit de `deploy/.env` ni de sus copias de seguridad.
 - La web se publica a través de Nginx Proxy Manager (`viajeroshub-web:3000`). El servicio móvil (`mobile-dev`, perfil `mobile`) mantiene Metro y el túnel Expo con watchdog.
