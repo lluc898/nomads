@@ -123,6 +123,19 @@ Si el móvil no alcanza el ordenador por LAN: `pnpm --filter @viajeroshub/mobile
 
 Tests E2E: Pendiente.
 
+### Tests de rutas de la API
+
+Están en `apps/web/test/api/`. Llaman a los handlers exportados (`GET`, `POST`, …) contra un PostgreSQL en memoria ([PGlite](https://pglite.dev)) con las migraciones reales, así que comprueban también los permisos de las consultas de `packages/database`. No necesitan variables de entorno ni tocan ninguna base real.
+
+Para añadir uno:
+
+1. Declara los dobles al principio del archivo: `vi.mock("@/auth", () => import("@/test/mocks/auth"))` y `vi.mock("@/lib/database", () => import("@/test/mocks/database"))`. Dobla además lo que salga del proceso (`@/lib/notification-push`) o dependa de Next (`next/cache`).
+2. Llama a `setupTestWorld()` (`apps/web/test/api-helpers.ts`): crea la base y restaura antes de cada test los usuarios y viajes de ejemplo, sin sesión.
+3. Usa `signInAs("member")` para la sesión web o `bearerFor(database, "member")` para el token móvil, y construye la petición con `apiRequest` y `routeParams`.
+4. Cubre, cuando el endpoint lo admita: sin sesión, sesión de otra persona, cuerpo no válido y caso correcto, comprobando en la base qué se ha escrito.
+
+PGlite no implementa `LISTEN/NOTIFY` como postgres-js: la entrega en tiempo real por SSE no se prueba aquí. Los tests con `it.skip` marcan fallos conocidos y explican el motivo.
+
 ### CI
 
 GitHub Actions (`.github/workflows/ci.yml`) ejecuta el job `ci` en cada PR contra `main` y en cada push a `main`. No usa secretos ni variables de entorno y no despliega. El job `ci` es el candidato a check obligatorio en la protección de rama.
