@@ -121,7 +121,24 @@ Si el móvil no alcanza el ordenador por LAN: `pnpm --filter @viajeroshub/mobile
 | `database`   | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
 | `ui`         | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
 
-Tests E2E: Pendiente. Integración continua (CI): Pendiente.
+Tests E2E: Pendiente.
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) ejecuta el job `ci` en cada PR contra `main` y en cada push a `main`. No usa secretos ni variables de entorno y no despliega. El job `ci` es el candidato a check obligatorio en la protección de rama.
+
+Para reproducirlo en local, con Node 22:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Turbo puede reutilizar resultados en caché; con `TURBO_FORCE=true` se ejecuta todo de nuevo, como en CI.
 
 ## 5. Base de datos y migraciones
 
