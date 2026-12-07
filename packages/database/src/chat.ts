@@ -1,5 +1,15 @@
 import type { ChatMessage, TripConversationSummary } from "@viajeroshub/shared";
-import { and, count, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  sql,
+} from "drizzle-orm";
 
 import type { Database } from "./client";
 import {
@@ -51,6 +61,15 @@ export async function listUserTripConversations(
       select m.content, m.created_at, m.sender_id
       from messages m
       where m.conversation_id = c.id
+        -- Quien abandonó el viaje no ve nada posterior a su salida.
+        and not exists (
+          select 1
+          from trip_participants gone
+          where gone.trip_id = t.id
+            and gone.user_id = ${userId}
+            and gone.status = 'left'
+            and (gone.responded_at is null or m.created_at > gone.responded_at)
+        )
       order by m.created_at desc
       limit 1
     ) latest on true
@@ -128,7 +147,19 @@ export async function listTripMessages(
     })
     .from(messages)
     .innerJoin(users, eq(users.id, messages.senderId))
-    .where(eq(messages.conversationId, conversation.id))
+    .where(
+      and(
+        eq(messages.conversationId, conversation.id),
+        // La fecha se compara dentro de SQL para no perder los microsegundos.
+        // Sin fecha de salida no se devuelve nada.
+        trip.leftParticipantId
+          ? lte(
+              messages.createdAt,
+              sql`(select ${tripParticipants.respondedAt} from ${tripParticipants} where ${tripParticipants.id} = ${trip.leftParticipantId})`,
+            )
+          : undefined,
+      ),
+    )
     .orderBy(desc(messages.createdAt))
     .limit(100);
 
@@ -217,7 +248,8 @@ export async function sendTripMessage(
   return created.message;
 }
 
-export async function getTripConversationId(
+/** `live` indica si la persona puede recibir los mensajes nuevos. */
+export async function getTripChatSubscription(
   database: Database,
   slug: string,
   userId: string,
@@ -229,7 +261,7 @@ export async function getTripConversationId(
     .where(eq(conversations.tripId, trip.id))
     .limit(1);
   if (!conversation) throw new TripChatNotFoundError("Chat no encontrado.");
-  return conversation.id;
+  return { conversationId: conversation.id, live: !trip.leftParticipantId };
 }
 
 export async function subscribeToTripMessages(
@@ -286,7 +318,7 @@ async function requireTripChatAccess(
         "Este chat estÃ¡ disponible solo para consulta.",
       );
     }
-    return trip;
+    return { ...trip, leftParticipantId: null };
   }
   const [participant] = await database
     .select({ id: tripParticipants.id, status: tripParticipants.status })
@@ -312,7 +344,10 @@ async function requireTripChatAccess(
       "Este chat estÃ¡ disponible solo para consulta.",
     );
   }
-  return trip;
+  return {
+    ...trip,
+    leftParticipantId: participant.status === "left" ? participant.id : null,
+  };
 }
 
 function toChatMessage(

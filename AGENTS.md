@@ -134,7 +134,7 @@ Para añadir uno:
 3. Usa `signInAs("member")` para la sesión web o `bearerFor(database, "member")` para el token móvil, y construye la petición con `apiRequest` y `routeParams`.
 4. Cubre, cuando el endpoint lo admita: sin sesión, sesión de otra persona, cuerpo no válido y caso correcto, comprobando en la base qué se ha escrito.
 
-PGlite no implementa `LISTEN/NOTIFY` como postgres-js: la entrega en tiempo real por SSE no se prueba aquí. Los tests con `it.skip` marcan fallos conocidos y explican el motivo.
+El entorno reproduce `LISTEN/NOTIFY`, así que el stream SSE del chat también se puede probar. Los tests con `it.skip` marcan fallos conocidos y explican el motivo.
 
 ### CI
 

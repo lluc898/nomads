@@ -1,5 +1,5 @@
 import {
-  getTripConversationId,
+  getTripChatSubscription,
   subscribeToTripMessages,
   TripChatAccessError,
   TripChatNotFoundError,
@@ -21,9 +21,9 @@ export async function GET(
     return Response.json({ message: "No autorizado." }, { status: 401 });
   }
 
-  let conversationId: string;
+  let subscription: Awaited<ReturnType<typeof getTripChatSubscription>>;
   try {
-    conversationId = await getTripConversationId(
+    subscription = await getTripChatSubscription(
       getDatabase(),
       (await params).slug,
       userId,
@@ -60,10 +60,17 @@ export async function GET(
       heartbeat = setInterval(() => {
         if (!closed) controller.enqueue(encoder.encode(": keepalive\n\n"));
       }, 20_000);
-      void subscribeToTripMessages(getDatabase(), conversationId, () => {
-        if (!closed)
-          controller.enqueue(encoder.encode("event: messages\ndata: {}\n\n"));
-      })
+      // Sin suscripción, el stream solo mantiene la conexión: así los clientes
+      // no la tratan como un error ni reintentan en bucle.
+      if (!subscription.live) return;
+      void subscribeToTripMessages(
+        getDatabase(),
+        subscription.conversationId,
+        () => {
+          if (!closed)
+            controller.enqueue(encoder.encode("event: messages\ndata: {}\n\n"));
+        },
+      )
         .then((unsubscribe) => {
           if (closed) unsubscribe();
           else cleanup = unsubscribe;

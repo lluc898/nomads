@@ -246,10 +246,7 @@ describe("POST /api/trips/[slug]/leave", () => {
     expect(await membership("private", people.member.id)).toBe("approved");
   });
 
-  // PENDIENTE: fallo real. getTripDetail (packages/database/src/trips.ts) trata a
-  // quien abandonó como si siguiera dentro: ve enlaces e integrantes actuales de
-  // un viaje privado. Quitar el `skip` al corregirlo.
-  it.skip("quien abandona un viaje privado deja de ver su contenido", async () => {
+  it("quien abandona un viaje privado deja de ver su contenido", async () => {
     signInAs("member");
     await leave(post(), slugOf("private"));
     const response = await detail(
