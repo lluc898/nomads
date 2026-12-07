@@ -1,0 +1,207 @@
+# AGENTS.md — ViajerosHub (Nomads)
+
+Contexto común para todos los agentes que trabajan en este repositorio.
+
+> [CLAUDE.md](CLAUDE.md), [codex.md](codex.md) y [docs/](docs/) siguen siendo la fuente detallada; este archivo solo es el resumen común. En caso de conflicto mandan el código y CLAUDE.md, con una salvedad: el flujo de Git y despliegue del equipo de agentes (sección 7) difiere del descrito en CLAUDE.md, y los agentes del equipo aplican el de la sección 7.
+
+## 1. Resumen del producto y arquitectura
+
+ViajerosHub es una plataforma web y móvil para crear, descubrir y unirse a viajes grupales. Los viajes pueden ser públicos o privados, tienen un chat para participantes aprobados y enlaces de reserva que el backend convierte en enlaces de afiliado. No vende billetes ni gestiona pagos.
+
+| Pieza                 | Paquete                   | Qué es                                                                    |
+| --------------------- | ------------------------- | ------------------------------------------------------------------------- |
+| `apps/web`            | `@viajeroshub/web`        | Next.js (App Router): web pública y API (Route Handlers y Server Actions) |
+| `apps/mobile`         | `@viajeroshub/mobile`     | App Expo / React Native con Expo Router                                   |
+| `packages/api-client` | `@viajeroshub/api-client` | Contrato HTTP tipado                                                      |
+| `packages/database`   | `@viajeroshub/database`   | Esquema Drizzle, migraciones, seeds y acceso a PostgreSQL                 |
+| `packages/shared`     | `@viajeroshub/shared`     | Contratos Zod, tipos, i18n y lógica compartida                            |
+| `packages/ui`         | `@viajeroshub/ui`         | Tokens de diseño                                                          |
+
+Relaciones según los `package.json`:
+
+- `web` depende de `database` y `shared`.
+- `mobile` depende de `api-client`, `shared` y `ui`; habla con el backend por la API HTTP de la web.
+- `api-client` y `database` dependen de `shared`.
+- CLAUDE.md y README.md describen `api-client` como cliente para web y móvil, pero hoy la web no depende de él.
+
+Reglas de arquitectura (detalle en CLAUDE.md):
+
+- La web y la app móvil nunca acceden directamente a PostgreSQL desde el cliente; `packages/database` solo se importa desde código de servidor.
+- La autorización se valida siempre en el servidor.
+- Los enlaces de afiliado se generan y validan solo en el backend; la URL original y la monetizada se guardan por separado.
+- Toda mutación importante valida la entrada con Zod y comprueba permisos; las operaciones sobre varias tablas usan transacciones.
+- La lógica de negocio no va en componentes React.
+- Cada módulo de producto se implementa en web y móvil en la misma iteración, salvo excepción acordada.
+- Autenticación: Auth.js con Google OAuth y sesiones en base de datos; la app móvil usa PKCE y guarda la sesión en SecureStore.
+- El chat y los contadores de notificaciones en tiempo real usan SSE y `LISTEN/NOTIFY` de PostgreSQL, no sondeo.
+
+## 2. Tecnologías y estructura de carpetas
+
+- Monorepo: pnpm workspaces y Turborepo.
+- Web: Next.js 16.4, React 19, TypeScript, Tailwind CSS v4.
+- Móvil: Expo SDK 58, React Native 0.88, Expo Router, NativeWind (Tailwind CSS 3.4), TypeScript.
+- Datos y validación: PostgreSQL (17 en `deploy/compose.yml`), Drizzle ORM, Zod.
+- Autenticación: Auth.js (`next-auth`).
+- Tests: Vitest.
+- Calidad: ESLint, Prettier, TypeScript estricto.
+
+CLAUDE.md incluye en el stack elementos que no aparecen en las dependencias del repositorio. Su implantación está Pendiente: shadcn/ui, Redis + BullMQ, Resend o Postmark, Playwright (E2E), Husky y lint-staged.
+
+```text
+.
+├── apps/
+│   ├── mobile/          # app/, components/, lib/, scripts/
+│   └── web/             # app/, components/, lib/, types/
+├── packages/
+│   ├── api-client/      # src/
+│   ├── database/        # data/, drizzle/, src/
+│   ├── shared/          # src/
+│   └── ui/              # src/
+├── deploy/              # compose.yml, .env.example
+├── design-plans/        # revisiones y handoffs de UI
+├── docs/                # architecture.md, implementaciones-sesion.md
+├── scripts/             # deploy.sh
+├── CLAUDE.md
+├── codex.md
+├── design.md            # guía de la UI
+├── README.md
+├── package.json
+├── pnpm-workspace.yaml
+├── tsconfig.base.json
+└── turbo.json
+```
+
+## 3. Convenciones de código
+
+- TypeScript estricto; evita `any`. `tsconfig.base.json` activa además `noUncheckedIndexedAccess` y `noFallthroughCasesInSwitch` (la app móvil extiende `expo/tsconfig.base` con `strict`).
+- Formato (`.editorconfig`): UTF-8, LF, salto de línea final, indentación de 2 espacios.
+- Prettier (`.prettierrc.json`): comillas dobles, `trailingComma: "all"`, plugin de Tailwind.
+- Nombres en inglés para el código y español de España para los textos de UI, con tono cercano y profesional.
+- Server Components por defecto en Next.js; `"use client"` solo cuando haga falta.
+- Componentes pequeños, funciones puras y módulos testeables; errores explícitos, sin `try/catch` vacíos.
+- Comentarios solo para decisiones no evidentes; no dejes TODOs sin explicación.
+- No añadas dependencias sin justificarlo.
+- Contratos y validaciones Zod en `packages/shared`; no dupliques lógica de negocio.
+- La UI sigue [design.md](design.md): mobile-first, contraste WCAG AA, navegación por teclado y foco visible, estados de carga, error, vacío y éxito.
+- No rompas la compatibilidad de la API sin migración y versión.
+- Documenta las decisiones importantes en `docs/` o en la PR.
+- Mensajes de commit claros, en inglés y en imperativo.
+
+### i18n
+
+Web y móvil comparten los catálogos de `packages/shared/src/i18n.ts` en 8 idiomas: `es`, `en`, `ca`, `fr`, `de`, `it`, `pt` y `nl`. Todo texto nuevo se añade en los 8. La elección manual persistida (cookie en web, SecureStore en móvil) prevalece sobre la detección inicial.
+
+## 4. Instalación, ejecución, tests, lint y typecheck
+
+Requisitos: Node `>=22.13.0` y pnpm `10.18.3`. Usa `corepack pnpm …` si `pnpm` no está en el `PATH`. Para probar la app móvil hace falta Expo Go compatible con SDK 58.
+
+Variables de entorno: copia `.env.example` a `.env.local` en la raíz (nombres en `.env.example`: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `REDIS_URL`, `NEXT_PUBLIC_APP_URL`, `EXPO_PUBLIC_API_URL`, `EXPO_PACKAGER_HOST`, `EXPO_TOKEN`, `EXPO_ACCESS_TOKEN`, `AVATAR_STORAGE_DIR`, `IP_HASH_SECRET`).
+
+```bash
+pnpm install        # instala dependencias
+pnpm dev            # turbo run dev
+pnpm dev:web        # solo la web (next dev)
+pnpm dev:mobile     # solo la app (expo start)
+pnpm test           # Vitest
+pnpm lint
+pnpm typecheck
+pnpm format:check   # Prettier sin escribir
+pnpm format         # Prettier escribiendo en todo el repo
+pnpm build
+```
+
+Si el móvil no alcanza el ordenador por LAN: `pnpm --filter @viajeroshub/mobile start --tunnel`.
+
+| Paquete      | `test` | `lint`                      | `typecheck` | `build`                    |
+| ------------ | ------ | --------------------------- | ----------- | -------------------------- |
+| `web`        | Sí     | `eslint . --max-warnings=0` | Sí          | `next build`               |
+| `mobile`     | Sí     | `expo lint`                 | Sí          | `expo export` (bundle iOS) |
+| `shared`     | Sí     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
+| `api-client` | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
+| `database`   | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
+| `ui`         | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
+
+Tests E2E: Pendiente. Integración continua (CI): Pendiente.
+
+## 5. Base de datos y migraciones
+
+- PostgreSQL con Drizzle ORM.
+- Esquema: `packages/database/src/schema.ts`. Migraciones: `packages/database/drizzle/` (journal y snapshots en `meta/`). Configuración: `packages/database/drizzle.config.ts`, que lee `DATABASE_URL` del `.env.local` de la raíz.
+
+```bash
+pnpm db:generate   # genera una migración a partir del esquema
+pnpm db:migrate    # aplica las migraciones
+pnpm db:studio     # abre Drizzle Studio
+```
+
+- Si cambia el esquema, incluye la migración y datos de prueba coherentes. Revisa el SQL generado antes de aplicarlo; codex.md pide migraciones idempotentes.
+- El despliegue web ejecuta el servicio `migrate`, que lanza `db:deploy` de `@viajeroshub/database`: migraciones más los seeds de ubicaciones e imágenes de país. Por tanto, **desplegar una rama aplica sus migraciones a la base de datos del entorno**.
+- Procedimiento de copia de seguridad y de reversión de migraciones: Pendiente.
+
+> **Advertencia:** nunca ejecutes operaciones destructivas (`DROP`, `TRUNCATE`, borrados masivos), tampoco en la base de datos de pruebas.
+
+## 6. Despliegue al entorno de PRUEBAS
+
+Entorno: <https://viajes.llucbosch.com> y Expo Go (<https://viajes.llucbosch.com/expo>, que redirige al túnel activo). CLAUDE.md llama a este servidor «producción»; el equipo de agentes lo usa como entorno de pruebas. Es un único entorno: cada despliegue sustituye lo que hubiera.
+
+En el equipo de agentes despliega QA, solo con:
+
+```bash
+/srv/ai-platform/operations/scripts/nomads-deploy-test.sh <worktree> [web|mobile|all]
+```
+
+Ese script (vive en el servidor, fuera del repositorio):
+
+- Comprueba que el worktree es de `lluc898/nomads` y que tiene `scripts/deploy.sh` ejecutable.
+- Enlaza temporalmente el `deploy/.env` del clon principal dentro del worktree y retira el enlace al terminar.
+- Impide dos despliegues simultáneos (`flock`): **un despliegue a la vez**.
+- Ejecuta el `scripts/deploy.sh` de la rama; el destino por defecto es `all`.
+- Registra inicio, resultado, rama y commit en `/srv/ai-platform/logs/nomads-deploy.log`.
+- Con `--check` en lugar del destino, solo valida la configuración de Compose, sin construir ni reiniciar.
+
+`scripts/deploy.sh [web|mobile|all]` usa Docker Compose (`deploy/compose.yml`):
+
+- `web`: construye `migrate` y `web`, levanta `viajeroshub-web` (aplicando antes las migraciones), espera a que esté healthy y comprueba la respuesta HTTP.
+- `mobile`: reconstruye y levanta `mobile-dev` (Metro y túnel Expo), espera a que esté healthy y comprueba `/expo`.
+- La verificación pasa por el proxy local (`curl --resolve`), porque el servidor no alcanza su propia IP pública.
+
+Si el cambio toca `packages/shared` o `packages/api-client`, despliega web y móvil. Expo Go no admite push remotas: para probarlas hace falta una development build. Procedimiento de rollback: Pendiente.
+
+## 7. Reglas de seguridad
+
+Del equipo de agentes:
+
+- No toques ni imprimas `.env`, `.env.local`, `deploy/.env`, sus copias ni ningún secreto o token. Nunca los incluyas en un commit.
+- No trabajes en `main` ni en el clon base `/home/lluc/apps/viajeroshub`: solo en worktrees de Orca, en ramas `Lluc/<tarea>`.
+- Nada de `git push --force` ni merges automáticos: el merge lo hace el usuario.
+- Base de datos sin operaciones destructivas.
+- No modifiques secretos ni CI salvo que esté planificado.
+
+> CLAUDE.md pide hacer commit y `git push origin main` al terminar cada tarea, desplegar con `scripts/deploy.sh` y actualizar `docs/implementaciones-sesion.md`. Los agentes del equipo no hacen push a `main` y despliegan solo como indica la sección 6.
+
+Del producto (detalle en CLAUDE.md):
+
+- Valida sesión y rol en cada endpoint protegido; nunca confíes en datos del cliente.
+- Valida las URLs externas: solo HTTPS y sin credenciales; bloquea `javascript:` y `data:`.
+- Rate limiting en login, registro, creación de viajes, mensajes y generación de enlaces.
+- Hashea las IPs antes de guardarlas; cumple el RGPD y no registres datos personales innecesarios.
+- Cookies `httpOnly`, `secure` y `sameSite`; cabeceras CSP, HSTS, X-Frame-Options y Referrer-Policy.
+- Nunca expongas secretos en el cliente.
+
+## 8. Criterios de calidad / Definition of Done
+
+- [ ] `pnpm test`, `pnpm lint`, `pnpm typecheck` y `pnpm format:check` en verde.
+- [ ] `pnpm build` en verde si el cambio toca la web.
+- [ ] Permisos comprobados en el servidor.
+- [ ] Estados de carga, error, vacío y éxito cubiertos.
+- [ ] Paridad web y móvil cuando el módulo tenga interfaz en ambas, con el mismo contrato de API.
+- [ ] Compatible con Expo Go (SDK 58). Hermes no implementa todo lo que Node: que los tests pasen no basta (por ejemplo, no hay `Intl.PluralRules`).
+- [ ] Textos nuevos traducidos en los 8 idiomas.
+- [ ] Accesible con teclado y en móvil.
+- [ ] Si cambia el esquema: migración incluida y revisada.
+- [ ] Tests nuevos para la lógica nueva; E2E en rutas críticas cuando exista la infraestructura (Pendiente).
+- [ ] Sin secretos ni datos sensibles en el código.
+
+Nota (2026-12-07): `pnpm format:check` ya falla en `main` por archivos anteriores a este documento. No añadas fallos nuevos y formatea solo los archivos que toques; no ejecutes `pnpm format` sobre todo el repo dentro de otra tarea.
+
+CLAUDE.md considera además terminada una tarea cuando está subida a `main` y desplegada. En el equipo de agentes eso ocurre tras la revisión y QA, con el merge hecho por el usuario.
