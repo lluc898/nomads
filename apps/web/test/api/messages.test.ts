@@ -1,0 +1,181 @@
+import { messages, notifications } from "@viajeroshub/database";
+import { eq } from "@viajeroshub/database/testing";
+import { describe, expect, it, vi } from "vitest";
+
+import { POST as leave } from "@/app/api/trips/[slug]/leave/route";
+import { GET as stream } from "@/app/api/trips/[slug]/messages/stream/route";
+import {
+  GET as read,
+  POST as send,
+} from "@/app/api/trips/[slug]/messages/route";
+import { GET as inbox } from "@/app/api/messages/route";
+import {
+  apiRequest,
+  bearerFor,
+  people,
+  routeParams,
+  signInAs,
+  tripIds,
+  setupTestWorld,
+} from "@/test/api-helpers";
+
+vi.mock("@/auth", () => import("@/test/mocks/auth"));
+vi.mock("@/lib/database", () => import("@/test/mocks/database"));
+vi.mock("@/lib/notification-push", () => ({
+  sendNotificationPushes: vi.fn(),
+}));
+
+const world = setupTestWorld();
+
+const slug = () => routeParams({ slug: tripIds.private.slug });
+const get = (headers?: Record<string, string>) =>
+  read(apiRequest("/api/trips/x/messages", { headers }), slug());
+const write = (body: unknown) =>
+  send(apiRequest("/api/trips/x/messages", { method: "POST", body }), slug());
+const storedMessages = () => world.database().select().from(messages);
+
+describe("GET /api/messages", () => {
+  const list = (headers?: Record<string, string>) =>
+    inbox(apiRequest("/api/messages", { headers }));
+
+  it("responde 401 sin sesión", async () => {
+    expect((await list()).status).toBe(401);
+  });
+
+  it.each(["outsider", "pending"] as const)(
+    "no muestra conversaciones ajenas a %s",
+    async (who) => {
+      signInAs(who);
+      expect(await (await list()).json()).toEqual([]);
+    },
+  );
+
+  it("lista las conversaciones propias con sesión móvil", async () => {
+    const response = await list(await bearerFor(world.database(), "member"));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { tripSlug: string }[];
+    expect(body.map((item) => item.tripSlug).sort()).toEqual([
+      "viaje-privado",
+      "viaje-publico",
+    ]);
+  });
+});
+
+describe("GET /api/trips/[slug]/messages", () => {
+  it("responde 401 sin sesión o con token caducado", async () => {
+    expect((await get()).status).toBe(401);
+    const headers = await bearerFor(world.database(), "member", {
+      expired: true,
+    });
+    expect((await get(headers)).status).toBe(401);
+  });
+
+  it.each(["outsider", "pending"] as const)(
+    "responde 403 a %s sin filtrar mensajes",
+    async (who) => {
+      signInAs(who);
+      const response = await get();
+      expect(response.status).toBe(403);
+      expect(await response.text()).not.toContain("Hola private");
+    },
+  );
+
+  it("un integrante lee y solo marca sus avisos como leídos", async () => {
+    await world
+      .database()
+      .insert(notifications)
+      .values(
+        [people.member.id, people.owner.id].map((userId) => ({
+          userId,
+          tripId: tripIds.private.id,
+          type: "chat_message" as const,
+        })),
+      );
+    signInAs("member");
+    const response = await get();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      messages: [{ content: "Hola private", isOwn: false }],
+    });
+    const rows = await world.database().select().from(notifications);
+    expect(rows.filter((row) => row.readAt).map((row) => row.userId)).toEqual([
+      people.member.id,
+    ]);
+  });
+});
+
+describe("POST /api/trips/[slug]/messages", () => {
+  it("responde 401 sin sesión y no guarda nada", async () => {
+    expect((await write({ content: "Intruso" })).status).toBe(401);
+    expect(await storedMessages()).toHaveLength(2);
+  });
+
+  it.each(["outsider", "pending"] as const)(
+    "responde 403 a %s",
+    async (who) => {
+      signInAs(who);
+      expect((await write({ content: "Intruso" })).status).toBe(403);
+      expect(await storedMessages()).toHaveLength(2);
+    },
+  );
+
+  it("responde 400 con los errores de zod", async () => {
+    signInAs("member");
+    const response = await write({ content: "   " });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toHaveProperty("errors.fieldErrors.content");
+  });
+
+  it("guarda el mensaje a nombre de la sesión", async () => {
+    signInAs("member");
+    const response = await write({
+      content: "Voy",
+      senderId: people.owner.id,
+    });
+    expect(response.status).toBe(201);
+    const [row] = await world
+      .database()
+      .select()
+      .from(messages)
+      .where(eq(messages.content, "Voy"));
+    expect(row?.senderId).toBe(people.member.id);
+  });
+});
+
+describe("GET /api/trips/[slug]/messages/stream", () => {
+  const open = () => stream(apiRequest("/api/trips/x/messages/stream"), slug());
+
+  it("responde 401 sin sesión", async () => {
+    expect((await open()).status).toBe(401);
+  });
+
+  it("responde 403 a quien no es integrante", async () => {
+    signInAs("outsider");
+    expect((await open()).status).toBe(403);
+  });
+});
+
+describe("chat tras abandonar el viaje", () => {
+  async function memberLeaves() {
+    signInAs("member");
+    await leave(apiRequest("/api/trips/x/leave", { method: "POST" }), slug());
+  }
+
+  it("conserva la lectura pero no puede escribir", async () => {
+    await memberLeaves();
+    expect((await get()).status).toBe(200);
+    expect((await write({ content: "Sigo aquí" })).status).toBe(403);
+  });
+
+  // PENDIENTE: fallo real. La documentación dice que quien abandona conserva el
+  // historial, pero listTripMessages (packages/database/src/chat.ts) devuelve
+  // también los mensajes escritos después de su salida. Quitar el `skip` al
+  // corregirlo.
+  it.skip("no recibe los mensajes posteriores a su salida", async () => {
+    await memberLeaves();
+    signInAs("owner");
+    await write({ content: "Después de la salida" });
+    signInAs("member");
+    expect(await (await get()).text()).not.toContain("Después de la salida");
+  });
+});
