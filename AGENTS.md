@@ -2,7 +2,7 @@
 
 Contexto común para todos los agentes que trabajan en este repositorio.
 
-> [CLAUDE.md](CLAUDE.md), [codex.md](codex.md) y [docs/](docs/) siguen siendo la fuente detallada; este archivo solo es el resumen común. En caso de conflicto mandan el código y CLAUDE.md, con una salvedad: el flujo de Git y despliegue del equipo de agentes (sección 7) difiere del descrito en CLAUDE.md, y los agentes del equipo aplican el de la sección 7.
+> [CLAUDE.md](CLAUDE.md), [codex.md](codex.md) y [docs/](docs/) siguen siendo la fuente detallada; este archivo solo es el resumen común. En caso de conflicto, el código manda sobre la documentación, y CLAUDE.md sobre codex.md y docs/. Excepción: para Git y despliegue, los agentes del equipo siguen TEAM-PROTOCOL (`/srv/ai-platform/bots/nomads/TEAM-PROTOCOL.md`, fuera del repositorio) y las secciones 6 y 7 de este archivo, no la sección «Git y despliegue» de CLAUDE.md.
 
 ## 1. Resumen del producto y arquitectura
 
@@ -76,7 +76,7 @@ CLAUDE.md incluye en el stack elementos que no aparecen en las dependencias del 
 - TypeScript estricto; evita `any`. `tsconfig.base.json` activa además `noUncheckedIndexedAccess` y `noFallthroughCasesInSwitch` (la app móvil extiende `expo/tsconfig.base` con `strict`).
 - Formato (`.editorconfig`): UTF-8, LF, salto de línea final, indentación de 2 espacios.
 - Prettier (`.prettierrc.json`): comillas dobles, `trailingComma: "all"`, plugin de Tailwind.
-- Nombres en inglés para el código y español de España para los textos de UI, con tono cercano y profesional.
+- Nombres en inglés para el código. Los textos de UI se redactan en español de España (idioma base), con tono cercano y profesional, y se traducen a los 8 idiomas (ver i18n).
 - Server Components por defecto en Next.js; `"use client"` solo cuando haga falta.
 - Componentes pequeños, funciones puras y módulos testeables; errores explícitos, sin `try/catch` vacíos.
 - Comentarios solo para decisiones no evidentes; no dejes TODOs sin explicación.
@@ -89,7 +89,7 @@ CLAUDE.md incluye en el stack elementos que no aparecen en las dependencias del 
 
 ### i18n
 
-Web y móvil comparten los catálogos de `packages/shared/src/i18n.ts` en 8 idiomas: `es`, `en`, `ca`, `fr`, `de`, `it`, `pt` y `nl`. Todo texto nuevo se añade en los 8. La elección manual persistida (cookie en web, SecureStore en móvil) prevalece sobre la detección inicial.
+Web y móvil comparten los catálogos de `packages/shared/src/i18n.ts` en 8 idiomas: `es`, `en`, `ca`, `fr`, `de`, `it`, `pt` y `nl`. Todo texto nuevo de UI se añade en los 8. La elección manual persistida (cookie en web, SecureStore en móvil) prevalece sobre la detección inicial.
 
 ## 4. Instalación, ejecución, tests, lint y typecheck
 
@@ -153,7 +153,7 @@ En el equipo de agentes despliega QA, solo con:
 Ese script (vive en el servidor, fuera del repositorio):
 
 - Comprueba que el worktree es de `lluc898/nomads` y que tiene `scripts/deploy.sh` ejecutable.
-- Enlaza temporalmente el `deploy/.env` del clon principal dentro del worktree y retira el enlace al terminar.
+- Si el worktree no tiene `deploy/.env`, enlaza temporalmente el del clon principal y al terminar retira solo el enlace que haya creado.
 - Impide dos despliegues simultáneos (`flock`): **un despliegue a la vez**.
 - Ejecuta el `scripts/deploy.sh` de la rama; el destino por defecto es `all`.
 - Registra inicio, resultado, rama y commit en `/srv/ai-platform/logs/nomads-deploy.log`.
@@ -175,7 +175,7 @@ Del equipo de agentes:
 - No trabajes en `main` ni en el clon base `/home/lluc/apps/viajeroshub`: solo en worktrees de Orca, en ramas `Lluc/<tarea>`.
 - Nada de `git push --force` ni merges automáticos: el merge lo hace el usuario.
 - Base de datos sin operaciones destructivas.
-- No modifiques secretos ni CI salvo que esté planificado.
+- No modifiques nunca secretos. No modifiques la CI salvo que el plan lo indique.
 
 > CLAUDE.md pide hacer commit y `git push origin main` al terminar cada tarea, desplegar con `scripts/deploy.sh` y actualizar `docs/implementaciones-sesion.md`. Los agentes del equipo no hacen push a `main` y despliegan solo como indica la sección 6.
 
@@ -191,17 +191,17 @@ Del producto (detalle en CLAUDE.md):
 ## 8. Criterios de calidad / Definition of Done
 
 - [ ] `pnpm test`, `pnpm lint`, `pnpm typecheck` y `pnpm format:check` en verde.
-- [ ] `pnpm build` en verde si el cambio toca la web.
+- [ ] `pnpm build` en verde si el cambio toca la web (criterio del equipo, no de CLAUDE.md).
 - [ ] Permisos comprobados en el servidor.
 - [ ] Estados de carga, error, vacío y éxito cubiertos.
 - [ ] Paridad web y móvil cuando el módulo tenga interfaz en ambas, con el mismo contrato de API.
 - [ ] Compatible con Expo Go (SDK 58). Hermes no implementa todo lo que Node: que los tests pasen no basta (por ejemplo, no hay `Intl.PluralRules`).
-- [ ] Textos nuevos traducidos en los 8 idiomas.
+- [ ] Todo texto nuevo de UI traducido a los 8 idiomas.
 - [ ] Accesible con teclado y en móvil.
 - [ ] Si cambia el esquema: migración incluida y revisada.
 - [ ] Tests nuevos para la lógica nueva; E2E en rutas críticas cuando exista la infraestructura (Pendiente).
 - [ ] Sin secretos ni datos sensibles en el código.
 
-Nota (2026-12-07): `pnpm format:check` ya falla en `main` por archivos anteriores a este documento. No añadas fallos nuevos y formatea solo los archivos que toques; no ejecutes `pnpm format` sobre todo el repo dentro de otra tarea.
+Si `pnpm format:check` falla en `main` por archivos ajenos a tu tarea, no añadas fallos nuevos y formatea solo los archivos que toques; no ejecutes `pnpm format` sobre todo el repo dentro de otra tarea.
 
 CLAUDE.md considera además terminada una tarea cuando está subida a `main` y desplegada. En el equipo de agentes eso ocurre tras la revisión y QA, con el merge hecho por el usuario.
