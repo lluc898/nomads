@@ -16,16 +16,18 @@ Trabaja como un desarrollador senior full-stack: prioriza código simple, tipado
 ## Stack obligatorio
 
 - **Monorepo:** Turborepo + pnpm.
-- **Web:** Next.js 15+ con App Router, TypeScript, Tailwind CSS v4 y shadcn/ui.
+- **Web:** Next.js 16.x con App Router, TypeScript y Tailwind CSS v4. shadcn/ui: planificado.
 - **Móvil:** Expo SDK 58 + React Native 0.88 + Expo Router + TypeScript + NativeWind.
 - **Backend inicial:** Next.js Route Handlers y Server Actions.
 - **Base de datos:** PostgreSQL con Drizzle ORM.
 - **Validación:** Zod.
-- **Autenticación:** Auth.js o Clerk.
-- **Colas y caché:** Redis + BullMQ.
-- **Emails:** Resend o Postmark.
-- **Testing:** Vitest para unidades, Playwright para E2E web.
-- **Calidad:** ESLint, Prettier, TypeScript estricto, Husky y lint-staged.
+- **Autenticación:** Auth.js (`next-auth`).
+- **Colas y caché:** Redis + BullMQ (planificado).
+- **Emails:** Resend o Postmark (planificado).
+- **Testing:** Vitest para unidades. Playwright para E2E web: planificado.
+- **Calidad:** ESLint, Prettier y TypeScript estricto. Husky y lint-staged: planificado.
+
+Lo marcado como «planificado» todavía no está en las dependencias: no lo des por disponible.
 
 ## Estructura del monorepo
 
@@ -36,7 +38,7 @@ apps/
 packages/
   database/   # Esquema Drizzle, migraciones y seeds
   shared/     # Tipos, constantes, validaciones Zod y utilidades
-  api-client/ # Cliente tipado para web y móvil
+  api-client/ # Cliente tipado; hoy solo lo usa mobile (web: planificado)
   ui/         # Tokens y componentes compartidos cuando aplique
 ```
 
@@ -168,14 +170,21 @@ pnpm deploy:mobile   # solo Metro/túnel Expo
 
 Usa `corepack pnpm …` si `pnpm` no está en el PATH.
 
+Los agentes del equipo no usan `pnpm deploy*`: despliegan como indica la sección siguiente.
+
 ## Git y despliegue
 
-- Repo: `https://github.com/lluc898/nomads`, rama `main`. Este directorio (`/home/lluc/apps/viajeroshub`) es a la vez el clon de trabajo y el servidor de producción.
-- **Al terminar cada tarea**, cuando typecheck, lint y tests estén en verde:
-  1. Haz commit con un mensaje claro en inglés, en imperativo (como el historial), y `git push origin main`.
-  2. Despliega lo afectado con `scripts/deploy.sh web|mobile|all`. Si el cambio toca `packages/shared` o `packages/api-client`, despliega ambos.
-  3. Verifica: la web responde HTTP 200 en `https://viajes.llucbosch.com` y `https://viajes.llucbosch.com/expo` redirige al túnel Expo activo (es la URL para Expo Go).
-  4. Actualiza `docs/implementaciones-sesion.md` con lo implementado y el estado del despliegue.
+El detalle está en [AGENTS.md](AGENTS.md) (secciones 6 y 7) y en TEAM-PROTOCOL (`/srv/ai-platform/bots/nomads/TEAM-PROTOCOL.md`, fuera del repositorio).
+
+- Repo: `https://github.com/lluc898/nomads`. `main` está protegida: todo entra por PR.
+- Trabaja solo en worktrees de Orca, nunca en `main` ni en el clon base `/home/lluc/apps/viajeroshub`.
+- Ramas `Lluc/<tarea>`; para las tareas de la cola, `Lluc/issue-<n>-<slug>`.
+- Commits claros, en inglés y en imperativo. Sube tu rama (nunca con `--force`) y abre una PR contra `main`; si resuelve una issue, incluye `Closes #<n>`.
+- La PR pasa por revisión y QA (QA se omite si solo cambia documentación).
+- Solo el TECH-LEAD integra (squash merge) y despliega `main`, con `/srv/ai-platform/operations/scripts/nomads-merge-and-deploy.sh`.
+- Las ramas se despliegan en el entorno de pruebas con `/srv/ai-platform/operations/scripts/nomads-deploy-test.sh`.
+- Tras desplegar, verifica que la web responde HTTP 200 en `https://viajes.llucbosch.com` y que `https://viajes.llucbosch.com/expo` redirige al túnel Expo activo (es la URL para Expo Go).
+- Si la tarea cambia el producto, actualiza `docs/implementaciones-sesion.md` dentro de la PR.
 - El despliegue usa `deploy/compose.yml` con secretos en `deploy/.env`. Nunca hagas commit de `deploy/.env` ni de sus copias de seguridad.
 - La web se publica a través de Nginx Proxy Manager (`viajeroshub-web:3000`). El servicio móvil (`mobile-dev`, perfil `mobile`) mantiene Metro y el túnel Expo con watchdog.
 - Expo Go no admite push remotas; para probarlas hace falta una development build.
@@ -190,4 +199,4 @@ Usa `corepack pnpm …` si `pnpm` no está en el PATH.
 - Paridad funcional comprobada en web y app móvil cuando el módulo tenga interfaz en ambas plataformas.
 - Accesible en teclado y móvil.
 - Sin secretos ni datos sensibles en el código.
-- Cambios subidos a `main` y desplegados (web y/o Expo), con la verificación hecha.
+- PR aprobada, integrada en `main` mediante `nomads-merge-and-deploy.sh` y verificada en el entorno de pruebas.
