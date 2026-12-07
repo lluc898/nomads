@@ -6,7 +6,7 @@ Plataforma web y móvil para descubrir, crear y compartir viajes en grupo.
 
 - Node.js 22.13 o superior
 - pnpm 10
-- PostgreSQL y Redis (cuando se active el backend persistente)
+- PostgreSQL (Redis: planificado, todavía no se usa)
 - Expo Go compatible con SDK 58 para probar la app móvil
 
 ## Primer arranque
@@ -67,9 +67,11 @@ dirección interna después de una recuperación o un despliegue.
 
 - `apps/web`: web pública y API con Next.js App Router.
 - `apps/mobile`: app Expo/React Native.
+- `apps/e2e`: tests E2E de la web con Playwright (ver [AGENTS.md](AGENTS.md)).
 - `packages/shared`: contratos Zod, tipos y lógica compartida.
-- `packages/database`: esquema Drizzle y acceso futuro a PostgreSQL.
-- `packages/api-client`: cliente HTTP tipado para web y móvil.
+- `packages/database`: esquema Drizzle, migraciones y acceso a PostgreSQL.
+- `packages/api-client`: cliente HTTP tipado; hoy solo lo usa `apps/mobile`
+  (web: planificado).
 - `packages/ui`: tokens de diseño compartidos.
 
 Consulta [docs/architecture.md](docs/architecture.md) para las decisiones iniciales.

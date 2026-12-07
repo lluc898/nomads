@@ -9,14 +9,16 @@ El objetivo del negocio es generar ingresos por comisiones de afiliados, no vend
 ## Stack
 
 - Turborepo + pnpm
-- Next.js 15+ / React 19 / TypeScript
-- Tailwind CSS v4 + shadcn/ui
+- Next.js 16.x / React 19 / TypeScript
+- Tailwind CSS v4 (shadcn/ui: planificado)
 - Expo SDK 58 + React Native 0.88 + Expo Router + NativeWind
 - PostgreSQL + Drizzle ORM
 - Zod
-- Redis + BullMQ
-- Vitest + Playwright
+- Redis + BullMQ (planificado)
+- Vitest + Playwright (E2E de la web, en `apps/e2e`)
 - ESLint + Prettier
+
+Lo marcado como «planificado» todavía no está en las dependencias: no lo des por disponible.
 
 ## Reglas principales
 
@@ -37,6 +39,7 @@ El objetivo del negocio es generar ingresos por comisiones de afiliados, no vend
 ```text
 apps/web
 apps/mobile
+apps/e2e
 packages/database
 packages/shared
 packages/api-client
@@ -57,12 +60,14 @@ packages/ui
 
 ### Convertir un enlace de afiliado
 
+Planificado: todavía no existen las reglas de afiliado. Hoy se guarda la URL original, sin URL afiliada y pendiente de revisión.
+
 1. Recibe URL del usuario.
 2. Valida protocolo HTTPS y dominio.
 3. Busca regla en `affiliate_rules` por dominio.
 4. Aplica plantilla y parámetros de tracking.
 5. Crea registro en `trip_links` con URL original y URL final.
-6. Devuelve URL corta interna `/go/:code`.
+6. Devuelve URL corta interna `/go/:id`.
 7. Al hacer clic, registra el evento y redirige con 302.
 
 ### Buscador
@@ -127,7 +132,7 @@ packages/ui
 - Unirse a un viaje público es inmediato; en uno privado crea una solicitud que solo puede aceptar o rechazar su creador.
 - El creador cuenta dentro del aforo. La unión y la aceptación bloquean el viaje en transacción y nunca pueden superar `maxParticipants`.
 - Los integrantes aprobados aparecen en el detalle y sus viajes se incluyen en `Mis viajes`.
-- Solo el creador puede finalizar un viaje publicado. Finalizar cambia su estado a `archived`: nunca elimina el viaje, marca integrantes y solicitudes como `expired` y bloquea nuevas uniones y apariciones en el buscador.
+- Solo el creador puede finalizar un viaje publicado. Finalizar cambia su estado a `archived`: nunca elimina el viaje, marca a los integrantes como `expired`, rechaza las solicitudes pendientes y bloquea nuevas uniones y apariciones en el buscador.
 - Los viajes finalizados permanecen atenuados en `Mis viajes` para conservar el historial y siguen accesibles para su creador e integrantes actuales.
 - Un integrante aprobado puede abandonar un viaje, pero el creador no. La membresía se conserva como `left` en vez de eliminarse para mantener trazabilidad y permitir una nueva solicitud posterior.
 - El chat de un viaje finalizado o abandonado conserva el historial en modo de solo lectura. Las entradas y salidas aprobadas generan mensajes de sistema.
