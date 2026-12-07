@@ -112,7 +112,9 @@ export function TripCard({
                 ? t("priceFrom", {
                     price: formatPrice(trip.priceFrom, trip.currency, locale),
                   })
-                : t("undefinedPrice")}
+                : trip.visibility === "private"
+                  ? t("private")
+                  : t("undefinedPrice")}
             </p>
           </div>
           <Link
