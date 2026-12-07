@@ -23,7 +23,8 @@ export function FeaturedTripsCarousel({
   function updatePosition() {
     const element = track.current;
     if (!element) return;
-    const remaining = element.scrollWidth - element.clientWidth - element.scrollLeft;
+    const remaining =
+      element.scrollWidth - element.clientWidth - element.scrollLeft;
     setCanMove({
       previous: element.scrollLeft > 4,
       next: remaining > 4,
@@ -33,7 +34,10 @@ export function FeaturedTripsCarousel({
   function move(direction: -1 | 1) {
     const element = track.current;
     if (!element) return;
-    element.scrollBy({ left: direction * element.clientWidth * 0.9, behavior: "smooth" });
+    element.scrollBy({
+      left: direction * element.clientWidth * 0.9,
+      behavior: "smooth",
+    });
   }
 
   useEffect(() => {
@@ -55,12 +59,12 @@ export function FeaturedTripsCarousel({
       <div
         ref={track}
         onScroll={updatePosition}
-        className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0"
+        className="-mx-5 flex snap-x snap-mandatory [scrollbar-width:none] gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {trips.map((trip) => (
           <div
             key={trip.id}
-            className="w-[88vw] max-w-[390px] shrink-0 snap-start [&>article]:h-full md:w-[calc((100%-1.25rem)/2)] md:max-w-none lg:w-[calc((100%-2.5rem)/3)]"
+            className="w-[88vw] max-w-[390px] shrink-0 snap-start md:w-[calc((100%-1.25rem)/2)] md:max-w-none lg:w-[calc((100%-2.5rem)/3)] [&>article]:h-full"
           >
             <TripCard trip={trip} locale={locale} />
           </div>

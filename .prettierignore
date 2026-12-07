@@ -7,3 +7,8 @@ node_modules/
 dist/
 coverage/
 .turbo/
+
+# Generado: el lockfile lo gestiona pnpm.
+pnpm-lock.yaml
+# Generado: journal y snapshots de drizzle-kit.
+packages/database/drizzle/meta/

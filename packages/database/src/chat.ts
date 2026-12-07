@@ -282,7 +282,9 @@ async function requireTripChatAccess(
   if (!trip) throw new TripChatNotFoundError("Viaje no encontrado.");
   if (trip.creatorId === userId) {
     if (write && trip.status !== "published") {
-      throw new TripChatAccessError("Este chat estÃ¡ disponible solo para consulta.");
+      throw new TripChatAccessError(
+        "Este chat estÃ¡ disponible solo para consulta.",
+      );
     }
     return trip;
   }
@@ -306,7 +308,9 @@ async function requireTripChatAccess(
     write &&
     (trip.status !== "published" || participant.status !== "approved")
   ) {
-    throw new TripChatAccessError("Este chat estÃ¡ disponible solo para consulta.");
+    throw new TripChatAccessError(
+      "Este chat estÃ¡ disponible solo para consulta.",
+    );
   }
   return trip;
 }

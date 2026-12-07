@@ -1,8 +1,5 @@
 import { getTripDetail } from "@viajeroshub/database";
-import {
-  isSupportedLocale,
-  tripDetailSchema,
-} from "@viajeroshub/shared";
+import { isSupportedLocale, tripDetailSchema } from "@viajeroshub/shared";
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";

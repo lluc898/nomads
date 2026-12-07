@@ -37,8 +37,7 @@ export async function GET(request: Request) {
     locale,
     cursor: url.searchParams.get("cursor") ?? undefined,
     limit: parseTripLimit(url.searchParams.get("limit")),
-    includeTotal:
-      hasSearch && url.searchParams.get("includeTotal") !== "false",
+    includeTotal: hasSearch && url.searchParams.get("includeTotal") !== "false",
   });
   return Response.json(page, {
     headers: {

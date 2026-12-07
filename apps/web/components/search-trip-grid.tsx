@@ -70,7 +70,10 @@ export function SearchTripGrid({
         ))}
       </div>
       {error ? (
-        <p role="alert" className="mt-5 text-center text-sm font-semibold text-red-700">
+        <p
+          role="alert"
+          className="mt-5 text-center text-sm font-semibold text-red-700"
+        >
           {error}
         </p>
       ) : null}
