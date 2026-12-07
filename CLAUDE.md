@@ -24,7 +24,7 @@ Trabaja como un desarrollador senior full-stack: prioriza código simple, tipado
 - **Autenticación:** Auth.js (`next-auth`).
 - **Colas y caché:** Redis + BullMQ (planificado).
 - **Emails:** Resend o Postmark (planificado).
-- **Testing:** Vitest para unidades. Playwright para E2E web: planificado.
+- **Testing:** Vitest para unidades. Playwright para E2E web (`apps/e2e`, ver AGENTS.md).
 - **Calidad:** ESLint, Prettier y TypeScript estricto. Husky y lint-staged: planificado.
 
 Lo marcado como «planificado» todavía no está en las dependencias: no lo des por disponible.

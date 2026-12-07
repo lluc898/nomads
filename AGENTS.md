@@ -42,14 +42,15 @@ Reglas de arquitectura (detalle en CLAUDE.md):
 - Móvil: Expo SDK 58, React Native 0.88, Expo Router, NativeWind (Tailwind CSS 3.4), TypeScript.
 - Datos y validación: PostgreSQL (17 en `deploy/compose.yml`), Drizzle ORM, Zod.
 - Autenticación: Auth.js (`next-auth`).
-- Tests: Vitest.
+- Tests: Vitest; Playwright para E2E de la web.
 - Calidad: ESLint, Prettier, TypeScript estricto.
 
-CLAUDE.md marca como «planificado» lo que todavía no está en las dependencias del repositorio: shadcn/ui, Redis + BullMQ, Resend o Postmark, Playwright (E2E), Husky y lint-staged.
+CLAUDE.md marca como «planificado» lo que todavía no está en las dependencias del repositorio: shadcn/ui, Redis + BullMQ, Resend o Postmark, Husky y lint-staged.
 
 ```text
 .
 ├── apps/
+│   ├── e2e/             # tests/ (Playwright)
 │   ├── mobile/          # app/, components/, lib/, scripts/
 │   └── web/             # app/, components/, lib/, types/
 ├── packages/
@@ -121,7 +122,23 @@ Si el móvil no alcanza el ordenador por LAN: `pnpm --filter @viajeroshub/mobile
 | `database`   | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
 | `ui`         | No     | solo `tsc --noEmit`         | Sí          | solo `tsc --noEmit`        |
 
-Tests E2E: Pendiente.
+### Tests E2E
+
+Están en `apps/e2e` (`@viajeroshub/e2e`) y usan Playwright contra una web ya desplegada, en Chromium de escritorio (`chromium`) y móvil emulado (`mobile-chrome`, Pixel 7).
+
+```bash
+pnpm e2e:install                              # una vez: descarga Chromium
+pnpm e2e                                      # contra https://viajes.llucbosch.com
+E2E_BASE_URL=http://127.0.0.1:3010 pnpm e2e   # contra otra URL
+```
+
+- Desde el servidor de pruebas la URL pública puede dar timeout: usa `E2E_BASE_URL=http://127.0.0.1:3010`.
+- Prueban lo que haya desplegado en esa URL, no el código del worktree: despliega antes la rama (sección 6).
+- Son de solo lectura y sin login. Importa `test` de `tests/fixtures.ts`, que fija el idioma a español y hace fallar el test si el navegador intenta una petición distinta de `GET`, `HEAD` u `OPTIONS`.
+- Selecciona por rol, etiqueta o texto, con los textos de `@viajeroshub/shared` (`t("…")`); nunca por clases CSS.
+- El test de un viaje público se salta si no hay ninguno en la primera página del listado.
+- Resultados en `apps/e2e/playwright-report/` y `apps/e2e/test-results/` (ignorados por git).
+- No forman parte de `pnpm test` ni de la CI, porque dependen del entorno desplegado y de la red.
 
 ### Tests de rutas de la API
 
@@ -227,7 +244,7 @@ Del producto (detalle en CLAUDE.md):
 - [ ] Todo texto nuevo de UI traducido a los 8 idiomas.
 - [ ] Accesible con teclado y en móvil.
 - [ ] Si cambia el esquema: migración incluida y revisada.
-- [ ] Tests nuevos para la lógica nueva; E2E en rutas críticas cuando exista la infraestructura (Pendiente).
+- [ ] Tests nuevos para la lógica nueva; E2E en rutas críticas de la web (`apps/e2e`).
 - [ ] Sin secretos ni datos sensibles en el código.
 
 Si `pnpm format:check` falla en `main` por archivos ajenos a tu tarea, no añadas fallos nuevos y formatea solo los archivos que toques; no ejecutes `pnpm format` sobre todo el repo dentro de otra tarea.
