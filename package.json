@@ -17,6 +17,8 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "e2e": "pnpm --filter @viajeroshub/e2e e2e",
+    "e2e:install": "pnpm --filter @viajeroshub/e2e e2e:install",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "deploy": "scripts/deploy.sh all",
