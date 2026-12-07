@@ -77,15 +77,22 @@ export async function archiveTrip(
       .update(trips)
       .set({ status: "archived", updatedAt: new Date() })
       .where(eq(trips.id, trip.id));
-    await transaction
-      .update(tripParticipants)
-      .set({ status: "expired", respondedAt: new Date(), respondedBy: userId })
-      .where(
-        and(
-          eq(tripParticipants.tripId, trip.id),
-          inArray(tripParticipants.status, ["pending", "approved"]),
-        ),
-      );
+    // Solo quien era integrante pasa a `expired`, que conserva el acceso. Las
+    // solicitudes sin responder quedan rechazadas.
+    for (const [from, to] of [
+      ["approved", "expired"],
+      ["pending", "rejected"],
+    ] as const) {
+      await transaction
+        .update(tripParticipants)
+        .set({ status: to, respondedAt: new Date(), respondedBy: userId })
+        .where(
+          and(
+            eq(tripParticipants.tripId, trip.id),
+            eq(tripParticipants.status, from),
+          ),
+        );
+    }
     return { status: "archived" as const };
   });
 }

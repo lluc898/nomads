@@ -153,7 +153,10 @@ export function setupTestWorld() {
     setDatabase(undefined);
     await handle.close();
   });
-  return { database: () => handle.database };
+  return {
+    database: () => handle.database,
+    runMigration: (tag: string) => handle.runMigration(tag),
+  };
 }
 
 /** Sesión web (cookie de Auth.js). */
