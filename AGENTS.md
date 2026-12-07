@@ -2,7 +2,7 @@
 
 Contexto común para todos los agentes que trabajan en este repositorio.
 
-> [CLAUDE.md](CLAUDE.md), [codex.md](codex.md) y [docs/](docs/) siguen siendo la fuente detallada; este archivo solo es el resumen común. En caso de conflicto, el código manda sobre la documentación, y CLAUDE.md sobre codex.md y docs/. Excepción: para Git y despliegue, los agentes del equipo siguen TEAM-PROTOCOL (`/srv/ai-platform/bots/nomads/TEAM-PROTOCOL.md`, fuera del repositorio) y las secciones 6 y 7 de este archivo, no la sección «Git y despliegue» de CLAUDE.md.
+> [CLAUDE.md](CLAUDE.md), [codex.md](codex.md) y [docs/](docs/) siguen siendo la fuente detallada; este archivo solo es el resumen común. En caso de conflicto, el código manda sobre la documentación, y CLAUDE.md sobre codex.md y docs/. Para Git y despliegue, los agentes del equipo siguen además TEAM-PROTOCOL (`/srv/ai-platform/bots/nomads/TEAM-PROTOCOL.md`, fuera del repositorio) y las secciones 6 y 7 de este archivo.
 
 ## 1. Resumen del producto y arquitectura
 
@@ -22,7 +22,7 @@ Relaciones según los `package.json`:
 - `web` depende de `database` y `shared`.
 - `mobile` depende de `api-client`, `shared` y `ui`; habla con el backend por la API HTTP de la web.
 - `api-client` y `database` dependen de `shared`.
-- CLAUDE.md y README.md describen `api-client` como cliente para web y móvil, pero hoy la web no depende de él.
+- Hoy `api-client` solo lo usa `mobile`; su uso en la web está planificado (README.md todavía lo describe como cliente para web y móvil).
 
 Reglas de arquitectura (detalle en CLAUDE.md):
 
@@ -45,7 +45,7 @@ Reglas de arquitectura (detalle en CLAUDE.md):
 - Tests: Vitest.
 - Calidad: ESLint, Prettier, TypeScript estricto.
 
-CLAUDE.md incluye en el stack elementos que no aparecen en las dependencias del repositorio. Su implantación está Pendiente: shadcn/ui, Redis + BullMQ, Resend o Postmark, Playwright (E2E), Husky y lint-staged.
+CLAUDE.md marca como «planificado» lo que todavía no está en las dependencias del repositorio: shadcn/ui, Redis + BullMQ, Resend o Postmark, Playwright (E2E), Husky y lint-staged.
 
 ```text
 .
@@ -142,7 +142,7 @@ pnpm db:studio     # abre Drizzle Studio
 
 ## 6. Despliegue al entorno de PRUEBAS
 
-Entorno: <https://viajes.llucbosch.com> y Expo Go (<https://viajes.llucbosch.com/expo>, que redirige al túnel activo). CLAUDE.md llama a este servidor «producción»; el equipo de agentes lo usa como entorno de pruebas. Es un único entorno: cada despliegue sustituye lo que hubiera.
+Entorno: <https://viajes.llucbosch.com> y Expo Go (<https://viajes.llucbosch.com/expo>, que redirige al túnel activo). El equipo de agentes usa este servidor como entorno de pruebas. Es un único entorno: cada despliegue sustituye lo que hubiera.
 
 En el equipo de agentes despliega QA, solo con:
 
@@ -173,11 +173,9 @@ Del equipo de agentes:
 
 - No toques ni imprimas `.env`, `.env.local`, `deploy/.env`, sus copias ni ningún secreto o token. Nunca los incluyas en un commit.
 - No trabajes en `main` ni en el clon base `/home/lluc/apps/viajeroshub`: solo en worktrees de Orca, en ramas `Lluc/<tarea>`.
-- Nada de `git push --force` ni merges automáticos: el merge lo hace el usuario.
+- Nada de `git push --force` ni push directo a `main`: el merge lo hace solo el TECH-LEAD, con `/srv/ai-platform/operations/scripts/nomads-merge-and-deploy.sh`.
 - Base de datos sin operaciones destructivas.
 - No modifiques nunca secretos. No modifiques la CI salvo que el plan lo indique.
-
-> CLAUDE.md pide hacer commit y `git push origin main` al terminar cada tarea, desplegar con `scripts/deploy.sh` y actualizar `docs/implementaciones-sesion.md`. Los agentes del equipo no hacen push a `main` y despliegan solo como indica la sección 6.
 
 Del producto (detalle en CLAUDE.md):
 
@@ -204,4 +202,4 @@ Del producto (detalle en CLAUDE.md):
 
 Si `pnpm format:check` falla en `main` por archivos ajenos a tu tarea, no añadas fallos nuevos y formatea solo los archivos que toques; no ejecutes `pnpm format` sobre todo el repo dentro de otra tarea.
 
-CLAUDE.md considera además terminada una tarea cuando está subida a `main` y desplegada. En el equipo de agentes eso ocurre tras la revisión y QA, con el merge hecho por el usuario.
+Una tarea termina cuando la PR está aprobada, integrada por el TECH-LEAD con `nomads-merge-and-deploy.sh` y verificada en el entorno de pruebas.
