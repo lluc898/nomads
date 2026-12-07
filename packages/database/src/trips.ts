@@ -568,7 +568,12 @@ export async function findTripCardPage(
     origin: locationLabel(row, "origin", locale),
     destination: locationLabel(row, "destination", locale),
     dateLabel: formatDateRange(row.departureDate!, row.returnDate!, locale),
-    priceFrom: row.budget === null ? null : Number(row.budget),
+    // El presupuesto de un viaje privado solo se muestra al filtrar por
+    // `userId`, que limita el listado a sus viajes como creador o integrante.
+    priceFrom:
+      row.budget === null || (row.visibility === "private" && !input.userId)
+        ? null
+        : Number(row.budget),
     currency: row.currency,
     availablePlaces:
       row.maxParticipants === null

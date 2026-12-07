@@ -72,6 +72,32 @@ describe("GET /api/trips", () => {
     expect(await slugs(response)).toEqual(["viaje-privado", "viaje-publico"]);
   });
 
+  const prices = async (response: Response) =>
+    Object.fromEntries(
+      (
+        (await response.json()) as {
+          items: { slug: string; priceFrom: number | null }[];
+        }
+      ).items.map((item) => [item.slug, item.priceFrom]),
+    );
+
+  it("oculta el presupuesto de los viajes privados sin sesión", async () => {
+    expect(await prices(await list(apiRequest("/api/trips")))).toEqual({
+      "viaje-privado": null,
+      "viaje-publico": 500,
+    });
+  });
+
+  it.each(["owner", "member"] as const)(
+    "mine=true da el presupuesto privado a %s",
+    async (who) => {
+      signInAs(who);
+      expect(await prices(await mine())).toMatchObject({
+        "viaje-privado": 500,
+      });
+    },
+  );
+
   it("exige sesión para mine=true", async () => {
     expect((await mine()).status).toBe(401);
   });
