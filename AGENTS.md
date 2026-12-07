@@ -22,7 +22,7 @@ Relaciones según los `package.json`:
 - `web` depende de `database` y `shared`.
 - `mobile` depende de `api-client`, `shared` y `ui`; habla con el backend por la API HTTP de la web.
 - `api-client` y `database` dependen de `shared`.
-- Hoy `api-client` solo lo usa `mobile`; su uso en la web está planificado (README.md todavía lo describe como cliente para web y móvil).
+- Hoy `api-client` solo lo usa `mobile`; su uso en la web está planificado.
 
 Reglas de arquitectura (detalle en CLAUDE.md):
 
