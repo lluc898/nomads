@@ -82,7 +82,9 @@ for (const [index, sample] of samples.entries()) {
 
   const originAirportId = airportByIata.get(sample.originAirportCode);
   if (!originAirportId)
-    throw new Error(`No se encuentra el aeropuerto ${sample.originAirportCode}.`);
+    throw new Error(
+      `No se encuentra el aeropuerto ${sample.originAirportCode}.`,
+    );
   const creator = creators[index % creators.length]!;
   const [trip] = await database
     .insert(trips)
@@ -108,5 +110,7 @@ for (const [index, sample] of samples.entries()) {
   console.log(`Creado ${sample.slug} para @${creator.username}.`);
 }
 
-console.log(`Viajes de muestra: ${created} creados, ${samples.length - created} existentes.`);
+console.log(
+  `Viajes de muestra: ${created} creados, ${samples.length - created} existentes.`,
+);
 process.exit(0);

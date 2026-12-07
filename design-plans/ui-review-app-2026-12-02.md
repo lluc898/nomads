@@ -14,6 +14,7 @@ Revisar la app móvil de ViajerosHub en los recorridos principales (Inicio y bú
 ## Review scope
 
 ### Reviewed
+
 - Inicio `app/(tabs)/index.tsx` + `components/home-search.tsx`, `location-picker.tsx`, `travel-date-picker.tsx`, `trip-card.tsx`: estado vacío del buscador, carrusel de destacados con scroll intermedio. Captura 1.
 - Detalle de viaje `app/trips/[slug].tsx`: miembro aprobado de un viaje público, parte superior y scroll hasta el CTA del chat. Capturas 2 y 3.
 - Crear viaje `app/(tabs)/create.tsx`: pasos 1, 2 y 3 con datos introducidos. Capturas 4, 6 y 7. Pasos 4 y 5 solo por código.
@@ -28,6 +29,7 @@ Revisar la app móvil de ViajerosHub en los recorridos principales (Inicio y bú
 Dispositivo de las capturas: iPhone de 1320 x 2868 px (clase 6.9", 440 pt de ancho), tema claro, tamaño de texto por defecto, Expo Go.
 
 ### Not reviewed
+
 - Web (`apps/web`): fuera de alcance. Solo se comprobó que `apps/web/components/trip-card.tsx:103,120-121` y `apps/web/app/viajes/[slug]/page.tsx:256,261` consumen las mismas claves i18n que UI-008.
 - `app/search-results.tsx`, `app/notifications.tsx`, `app/acceso.tsx`, `app/travelers/[username].tsx`, `app/auth/callback.tsx`: sin captura. Solo aparecen como consumidores en UI-001 y UI-003.
 - Android, iPhone pequeño (375 pt), texto dinámico grande, VoiceOver/TalkBack, teclado abierto, modo reducido de movimiento, estados de carga/error/vacío en dispositivo: no verificados.
@@ -35,12 +37,14 @@ Dispositivo de las capturas: iPhone de 1320 x 2868 px (clase 6.9", 440 pt de anc
 - Pasos 4 y 5 de Crear viaje, solicitudes pendientes (vista del creador), viaje privado sin acceso y chat en solo lectura: solo por código.
 
 ### Evidence inspected
+
 - 11 capturas de iPhone aportadas por el usuario (numeradas en este documento como C1–C11 en el orden del encargo: C1 Inicio, C2 Detalle arriba, C3 Detalle scroll, C4 Crear paso 1, C5 Chat otros, C6 Crear paso 2, C7 Crear paso 3, C8 Mis viajes, C9 Mensajes, C10 Perfil, C11 Chat propios/sistema).
 - Código fuente citado con archivo:línea en cada corrección (líneas del commit indicado).
 - `packages/shared/src/i18n.ts` (cadenas `es`) y `translate()` en `:1590-1599`.
 - `grep` de clases `brand-700` (12 apariciones) y de glifos Unicode/emoji usados como icono (32 apariciones).
 
 ### Indicios del encargo que NO se confirman como defecto de producto
+
 - **Botón flotante de engranaje** (C1–C11): ningún archivo de `apps/mobile` lo renderiza (`grep -i "gear|cog|settings"` sin resultados). Es el botón de herramientas de desarrollo de Expo Go, no está en la app y no aparecerá en una build de desarrollo ni de producción. Se oculta desde el menú de desarrollo de Expo Go. Para capturas de validación, ocultarlo o ignorarlo. No requiere cambios.
 - **La isla flotante tapa contenido al final del scroll**: `lib/tab-bar-inset.ts:21-25` reserva `64 + max(insetInferior, 12) + 16` (114 pt en este iPhone) y Inicio (`index.tsx:68`), Crear (`create.tsx:126`), Mis viajes (`trips.tsx:49`), Mensajes (`messages.tsx:75`) y Perfil (`profile-editor.tsx:163-165`) lo aplican. C1 y C8 muestran un scroll intermedio, donde el solapamiento con una barra traslúcida es lo esperado. Queda como comprobación obligatoria en la matriz de validación, no como corrección.
 - **"Abandonar viaje" sin confirmación**: sí la tiene (`Alert.alert` en `trips/[slug].tsx:131-140`). El problema real es de jerarquía y se trata en UI-007.
@@ -76,12 +80,12 @@ La base es sólida: la paleta, los radios, las tarjetas, el progreso por pasos y
 
 Orden recomendado: tokens y campos (UI-001, UI-002) → iconografía (UI-003) → búsqueda (UI-004) → chat (UI-005, UI-006) → detalle (UI-007) → formato compartido (UI-008) → formularios de creación (UI-009, UI-010) → tarjetas y accesibilidad (UI-011, UI-012) → pulido (UI-013 a UI-015).
 
-| Priority | Verified defects | Implementation risks | Design recommendations |
-| --- | ---: | ---: | ---: |
-| P0 | 0 | 0 | 0 |
-| P1 | 3 (UI-001, UI-002, UI-003) | 1 (UI-005) | 1 (UI-004) |
-| P2 | 4 (UI-006, UI-008, UI-009, UI-010) | 1 (UI-012) | 2 (UI-007, UI-011) |
-| P3 | 1 (UI-013) | 0 | 2 (UI-014, UI-015) |
+| Priority |                   Verified defects | Implementation risks | Design recommendations |
+| -------- | ---------------------------------: | -------------------: | ---------------------: |
+| P0       |                                  0 |                    0 |                      0 |
+| P1       |         3 (UI-001, UI-002, UI-003) |           1 (UI-005) |             1 (UI-004) |
+| P2       | 4 (UI-006, UI-008, UI-009, UI-010) |           1 (UI-012) |     2 (UI-007, UI-011) |
+| P3       |                         1 (UI-013) |                    0 |     2 (UI-014, UI-015) |
 
 Total: 15 correcciones.
 
@@ -537,13 +541,16 @@ Total: 15 correcciones.
 ## Cross-platform implementation notes
 
 ### Shared
+
 - UI-008 añade `packages/shared/src/format.ts` y claves plurales, y cambia `priceFrom` (se quita "€"). Hay que actualizar a la vez los consumidores web (`apps/web/components/trip-card.tsx`, `apps/web/app/viajes/[slug]/page.tsx`) para no romper la web, y desplegar web y móvil.
 - UI-004, UI-005, UI-006, UI-009 y UI-010 añaden claves i18n: completar los 8 idiomas (`es`, `en`, `ca`, `fr`, `de`, `it`, `pt`, `nl`). Los tests de `i18n.test.ts` deben seguir en verde.
 
 ### Web
+
 - Solo la adaptación mínima de UI-008. No se rediseña nada de la web en esta iteración. La paridad visual del resto de correcciones (chat, iconografía) queda para una revisión web aparte.
 
 ### App
+
 - Toda la iconografía usa `@expo/vector-icons` (ya instalado). No añadir dependencias.
 - Respetar safe areas: el chat independiente usa `insets.bottom` en la barra de entrada y las pestañas siguen usando `useTabBarInset`.
 - El botón de engranaje de Expo Go no forma parte de la app. No intentar ocultarlo desde el código.
@@ -564,17 +571,17 @@ Cada grupo: typecheck, lint y test en verde antes del siguiente commit.
 
 ## Validation matrix
 
-| Platform | Surface | Viewport/device | Theme | Input/AT | State | Expected result |
-| --- | --- | --- | --- | --- | --- | --- |
-| iOS (Expo Go) | Inicio | iPhone 6.9" (como C1) y 375 pt | Claro | Táctil | Vacío, incompleto, completo, final del scroll | Mensaje de campos pendientes; iconos Feather; "Buscar viajes" visible; última tarjeta despejada por encima de la isla |
-| iOS | Detalle | iPhone 6.9" y 6.1" | Claro | Táctil + VoiceOver | Owner, aprobado, pendiente, anónimo, finalizado | Chat primero, destructivas al final con confirmación; colores `brand-600`; "1 plaza disponible"; precio con `Intl`; atrás anunciado |
-| iOS | Chat | iPhone 6.9" | Claro | Táctil + teclado + VoiceOver | Más de 30 mensajes, varios días, solo lectura, silenciado | Abre en el último mensaje; separadores de día; agrupación; cabecera con nombre del viaje; envío deshabilitado distinguible |
-| iOS | Crear pasos 1–5 | iPhone 6.9" y 375 pt; texto máximo | Claro | Táctil + VoiceOver | Enlace inválido, error al publicar (modo avión) | Sin hueco en paso 2; etiquetas visibles en paso 3; `publishError`; revisión con fechas y precios formateados |
-| iOS | Mis viajes | iPhone 6.9" | Claro | Táctil | Publicado, finalizado, final del scroll | Texto legible en finalizado; badge con icono; nada oculto bajo la isla |
-| iOS | Mensajes | iPhone 6.9" | Claro | Táctil + VoiceOver | Con y sin mensajes, no leídos | Icono de chat reconocible; fechas relativas; filas anunciadas |
-| iOS | Perfil | iPhone 6.9"; texto máximo | Claro | Táctil + VoiceOver | Username fijo y configuración obligatoria | Campos de 56 pt sin recorte; username de solo lectura anunciado |
-| Android (Expo Go) | Todas las anteriores | Teléfono de unos 412 dp, navegación por gestos y por 3 botones | Claro | Táctil + TalkBack si es posible | Igual | Sin "tofu" en iconos; `Intl` plurales y moneda correctos; teclado no tapa el input del chat |
-| Web | `/`, `/viajes/[slug]` | 360 y 1440 px | Claro | Ratón/teclado | Tarjeta y detalle con precio y plazas | Mismos textos que la app (UI-008) y sin regresiones |
+| Platform          | Surface               | Viewport/device                                                | Theme | Input/AT                        | State                                                     | Expected result                                                                                                                     |
+| ----------------- | --------------------- | -------------------------------------------------------------- | ----- | ------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| iOS (Expo Go)     | Inicio                | iPhone 6.9" (como C1) y 375 pt                                 | Claro | Táctil                          | Vacío, incompleto, completo, final del scroll             | Mensaje de campos pendientes; iconos Feather; "Buscar viajes" visible; última tarjeta despejada por encima de la isla               |
+| iOS               | Detalle               | iPhone 6.9" y 6.1"                                             | Claro | Táctil + VoiceOver              | Owner, aprobado, pendiente, anónimo, finalizado           | Chat primero, destructivas al final con confirmación; colores `brand-600`; "1 plaza disponible"; precio con `Intl`; atrás anunciado |
+| iOS               | Chat                  | iPhone 6.9"                                                    | Claro | Táctil + teclado + VoiceOver    | Más de 30 mensajes, varios días, solo lectura, silenciado | Abre en el último mensaje; separadores de día; agrupación; cabecera con nombre del viaje; envío deshabilitado distinguible          |
+| iOS               | Crear pasos 1–5       | iPhone 6.9" y 375 pt; texto máximo                             | Claro | Táctil + VoiceOver              | Enlace inválido, error al publicar (modo avión)           | Sin hueco en paso 2; etiquetas visibles en paso 3; `publishError`; revisión con fechas y precios formateados                        |
+| iOS               | Mis viajes            | iPhone 6.9"                                                    | Claro | Táctil                          | Publicado, finalizado, final del scroll                   | Texto legible en finalizado; badge con icono; nada oculto bajo la isla                                                              |
+| iOS               | Mensajes              | iPhone 6.9"                                                    | Claro | Táctil + VoiceOver              | Con y sin mensajes, no leídos                             | Icono de chat reconocible; fechas relativas; filas anunciadas                                                                       |
+| iOS               | Perfil                | iPhone 6.9"; texto máximo                                      | Claro | Táctil + VoiceOver              | Username fijo y configuración obligatoria                 | Campos de 56 pt sin recorte; username de solo lectura anunciado                                                                     |
+| Android (Expo Go) | Todas las anteriores  | Teléfono de unos 412 dp, navegación por gestos y por 3 botones | Claro | Táctil + TalkBack si es posible | Igual                                                     | Sin "tofu" en iconos; `Intl` plurales y moneda correctos; teclado no tapa el input del chat                                         |
+| Web               | `/`, `/viajes/[slug]` | 360 y 1440 px                                                  | Claro | Ratón/teclado                   | Tarjeta y detalle con precio y plazas                     | Mismos textos que la app (UI-008) y sin regresiones                                                                                 |
 
 ## Repository checks
 
@@ -597,17 +604,17 @@ The development agent must update this section after implementation:
 
 Implementado el 2026-12-02 sobre `f172e5d`, un commit por grupo de la secuencia:
 
-| Grupo | Commit | Correcciones |
-| --- | --- | --- |
-| 1 | `720bb08` | UI-001, UI-002 (+ este handoff) |
-| 2 | `fd6c565` | UI-003 |
-| 3 | `62be2df` | UI-008 |
-| 4 | `f62ee09` | UI-005, UI-006 |
-| 5 | `ce0a538` | UI-007 |
-| 6 | `3a16e73` | UI-004 |
-| 7 | `2dc11dc` | UI-009, UI-010 |
-| 8 | `d3e8d6f` | UI-011, UI-012 |
-| 9 | `64c3d60` | UI-013, UI-014, UI-015 |
+| Grupo | Commit    | Correcciones                    |
+| ----- | --------- | ------------------------------- |
+| 1     | `720bb08` | UI-001, UI-002 (+ este handoff) |
+| 2     | `fd6c565` | UI-003                          |
+| 3     | `62be2df` | UI-008                          |
+| 4     | `f62ee09` | UI-005, UI-006                  |
+| 5     | `ce0a538` | UI-007                          |
+| 6     | `3a16e73` | UI-004                          |
+| 7     | `2dc11dc` | UI-009, UI-010                  |
+| 8     | `d3e8d6f` | UI-011, UI-012                  |
+| 9     | `64c3d60` | UI-013, UI-014, UI-015          |
 
 ### Estado por corrección
 
@@ -629,32 +636,32 @@ Implementado el 2026-12-02 sobre `f172e5d`, un commit por grupo de la secuencia:
 
 ### Comandos y resultados
 
-| Comando | Resultado |
-| --- | --- |
-| `corepack pnpm typecheck` | 6/6 tareas OK, 0 errores (tras cada grupo y al final) |
-| `corepack pnpm lint` | 6/6 tareas OK, 0 errores y 0 avisos (web con `--max-warnings=0`) |
-| `corepack pnpm test` | 7/7 tareas OK. shared 44 tests (incluye `format.test.ts` y `chat-timeline.test.ts`), mobile 8 (incluye `create-trip.test.ts` y `missingTripSearchFields`), web 12 |
-| `corepack pnpm --filter @viajeroshub/mobile build` | `expo export --platform ios` OK; bundle Hermes de 5,2 MB |
-| `grep -rnE "(text\|bg\|border)-brand-(100…900)\|h-13" apps/mobile/app apps/mobile/components` | Sin resultados |
-| `grep -rnE "⌕\|▣\|➤\|✎\|🔔\|🔕\|✈\|🏨\|◎\|✦\|↗\|‹\|›\|⌄\|⌃\|\\u2190" apps/mobile/app apps/mobile/components` | Sin resultados |
-| `git push origin main` | `f172e5d..64c3d60` |
-| `scripts/deploy.sh all` | web reconstruida + migraciones (`migrate`), `viajeroshub-web` y `viajeroshub-mobile-dev` healthy |
-| `curl --resolve viajes.llucbosch.com:443:127.0.0.1 https://viajes.llucbosch.com` | HTTP 200 |
-| `… /expo` | HTTP 302 → `exp://viajeroshub-b3427f4329.boltexpo.dev/`; el manifiesto del túnel responde 200 |
+| Comando                                                                                                      | Resultado                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `corepack pnpm typecheck`                                                                                    | 6/6 tareas OK, 0 errores (tras cada grupo y al final)                                                                                                             |
+| `corepack pnpm lint`                                                                                         | 6/6 tareas OK, 0 errores y 0 avisos (web con `--max-warnings=0`)                                                                                                  |
+| `corepack pnpm test`                                                                                         | 7/7 tareas OK. shared 44 tests (incluye `format.test.ts` y `chat-timeline.test.ts`), mobile 8 (incluye `create-trip.test.ts` y `missingTripSearchFields`), web 12 |
+| `corepack pnpm --filter @viajeroshub/mobile build`                                                           | `expo export --platform ios` OK; bundle Hermes de 5,2 MB                                                                                                          |
+| `grep -rnE "(text\|bg\|border)-brand-(100…900)\|h-13" apps/mobile/app apps/mobile/components`                | Sin resultados                                                                                                                                                    |
+| `grep -rnE "⌕\|▣\|➤\|✎\|🔔\|🔕\|✈\|🏨\|◎\|✦\|↗\|‹\|›\|⌄\|⌃\|\\u2190" apps/mobile/app apps/mobile/components` | Sin resultados                                                                                                                                                    |
+| `git push origin main`                                                                                       | `f172e5d..64c3d60`                                                                                                                                                |
+| `scripts/deploy.sh all`                                                                                      | web reconstruida + migraciones (`migrate`), `viajeroshub-web` y `viajeroshub-mobile-dev` healthy                                                                  |
+| `curl --resolve viajes.llucbosch.com:443:127.0.0.1 https://viajes.llucbosch.com`                             | HTTP 200                                                                                                                                                          |
+| `… /expo`                                                                                                    | HTTP 302 → `exp://viajeroshub-b3427f4329.boltexpo.dev/`; el manifiesto del túnel responde 200                                                                     |
 
 ### Validation matrix — resultados
 
-| Fila | Resultado |
-| --- | --- |
-| iOS Inicio (6.9" y 375 pt) | **No verificado en dispositivo.** Código: mensaje de campos pendientes + foco, iconos Feather, `useTabBarInset` sin cambios. Estimación de altura para 375 x 667 en desviaciones. |
-| iOS Detalle (owner, aprobado, pendiente, anónimo, finalizado) + VoiceOver | **No verificado en dispositivo ni con VoiceOver.** Revisado por código: orden chat primero / salida al final, `Alert` intactos, `brand-600`, `formatPlaces` ("1 plaza disponible", test), `formatPrice`, atrás con etiqueta. |
-| iOS Chat (> 30 mensajes, varios días, solo lectura, silenciado, teclado) | **No verificado en dispositivo.** Agrupación y separadores cubiertos por tests unitarios. Anclaje, teclado (`keyboardVerticalOffset={insets.top}`) y anuncio "Enviar, atenuado" pendientes de comprobar en iPhone. |
-| iOS Crear 1–5 (texto máximo, enlace inválido, modo avión) | **No verificado en dispositivo.** Asignación de errores a pasos y validación por campo cubiertas por tests. |
-| iOS Mis viajes | **No verificado en dispositivo.** Contraste del texto de una tarjeta finalizada: ya no hay opacidad, así que valen los colores base (`slate-700`/`slate-500` sobre blanco ≥ 4.7:1). |
-| iOS Mensajes | **No verificado en dispositivo.** Formato relativo cubierto por tests. |
-| iOS Perfil (texto máximo) | **No verificado en dispositivo.** |
-| Android (Expo Go) + TalkBack | **No verificado** (sin dispositivo). Todos los nombres de icono existen en los glyphmaps de `@expo/vector-icons` 15.1.1, así que no debería aparecer "tofu". `Intl.PluralRules`/`NumberFormat`/`formatToParts` dependen de Hermes Intl: pendiente de confirmar en Android. |
-| Web `/` y `/viajes/[slug]` | **Verificado (HTML renderizado en servidor, `es`)**: tarjetas "1 plaza disponible", "4 plazas disponibles", "Desde 6464 €", "Desde 480 €", "Desde 950 €"; detalle `abidjan-abj-d07e66a9`: "Precio orientativo 6464 €", "Plazas · 1 plaza disponible", sin "EUR" visible. No se pudieron tomar capturas a 360/1440 px (Playwright no está instalado en el servidor). |
+| Fila                                                                      | Resultado                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS Inicio (6.9" y 375 pt)                                                | **No verificado en dispositivo.** Código: mensaje de campos pendientes + foco, iconos Feather, `useTabBarInset` sin cambios. Estimación de altura para 375 x 667 en desviaciones.                                                                                                                                                                                   |
+| iOS Detalle (owner, aprobado, pendiente, anónimo, finalizado) + VoiceOver | **No verificado en dispositivo ni con VoiceOver.** Revisado por código: orden chat primero / salida al final, `Alert` intactos, `brand-600`, `formatPlaces` ("1 plaza disponible", test), `formatPrice`, atrás con etiqueta.                                                                                                                                        |
+| iOS Chat (> 30 mensajes, varios días, solo lectura, silenciado, teclado)  | **No verificado en dispositivo.** Agrupación y separadores cubiertos por tests unitarios. Anclaje, teclado (`keyboardVerticalOffset={insets.top}`) y anuncio "Enviar, atenuado" pendientes de comprobar en iPhone.                                                                                                                                                  |
+| iOS Crear 1–5 (texto máximo, enlace inválido, modo avión)                 | **No verificado en dispositivo.** Asignación de errores a pasos y validación por campo cubiertas por tests.                                                                                                                                                                                                                                                         |
+| iOS Mis viajes                                                            | **No verificado en dispositivo.** Contraste del texto de una tarjeta finalizada: ya no hay opacidad, así que valen los colores base (`slate-700`/`slate-500` sobre blanco ≥ 4.7:1).                                                                                                                                                                                 |
+| iOS Mensajes                                                              | **No verificado en dispositivo.** Formato relativo cubierto por tests.                                                                                                                                                                                                                                                                                              |
+| iOS Perfil (texto máximo)                                                 | **No verificado en dispositivo.**                                                                                                                                                                                                                                                                                                                                   |
+| Android (Expo Go) + TalkBack                                              | **No verificado** (sin dispositivo). Todos los nombres de icono existen en los glyphmaps de `@expo/vector-icons` 15.1.1, así que no debería aparecer "tofu". `Intl.PluralRules`/`NumberFormat`/`formatToParts` dependen de Hermes Intl: pendiente de confirmar en Android.                                                                                          |
+| Web `/` y `/viajes/[slug]`                                                | **Verificado (HTML renderizado en servidor, `es`)**: tarjetas "1 plaza disponible", "4 plazas disponibles", "Desde 6464 €", "Desde 480 €", "Desde 950 €"; detalle `abidjan-abj-d07e66a9`: "Precio orientativo 6464 €", "Plazas · 1 plaza disponible", sin "EUR" visible. No se pudieron tomar capturas a 360/1440 px (Playwright no está instalado en el servidor). |
 
 Verificación visual en la app: **ninguna** (ver arriba). Pendiente: repetir C1–C11 en el iPhone de las capturas con Expo Go (`https://viajes.llucbosch.com/expo`), y hacer una pasada en Android.
 
