@@ -94,7 +94,7 @@ Web y móvil comparten los catálogos de `packages/shared/src/i18n.ts` en 8 idio
 
 ## 4. Instalación, ejecución, tests, lint y typecheck
 
-Requisitos: Node `>=22.13.0` y pnpm `10.18.3`. Usa `corepack pnpm …` si `pnpm` no está en el `PATH`. Para probar la app móvil hace falta Expo Go compatible con SDK 58.
+Requisitos: Node `>=22.13.0` y pnpm `10.34.9`. Usa `corepack pnpm …` si `pnpm` no está en el `PATH`. Para probar la app móvil hace falta Expo Go compatible con SDK 58.
 
 Variables de entorno: copia `.env.example` a `.env.local` en la raíz (nombres en `.env.example`: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_URL`, `AUTH_TRUST_HOST`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `REDIS_URL`, `NEXT_PUBLIC_APP_URL`, `EXPO_PUBLIC_API_URL`, `EXPO_PACKAGER_HOST`, `EXPO_TOKEN`, `EXPO_ACCESS_TOKEN`, `AVATAR_STORAGE_DIR`, `IP_HASH_SECRET`).
 
