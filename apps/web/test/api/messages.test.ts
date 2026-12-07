@@ -8,6 +8,7 @@ import {
   GET as read,
   POST as send,
 } from "@/app/api/trips/[slug]/messages/route";
+import { POST as join } from "@/app/api/trips/[slug]/join/route";
 import { GET as inbox } from "@/app/api/messages/route";
 import {
   apiRequest,
@@ -160,22 +161,102 @@ describe("chat tras abandonar el viaje", () => {
     signInAs("member");
     await leave(apiRequest("/api/trips/x/leave", { method: "POST" }), slug());
   }
+  async function ownerWrites(content: string) {
+    signInAs("owner");
+    expect((await write({ content })).status).toBe(201);
+    signInAs("member");
+  }
+  const contents = async () =>
+    ((await (await get()).json()) as { messages: { content: string }[] })
+      .messages;
 
-  it("conserva la lectura pero no puede escribir", async () => {
+  it("conserva el historial hasta su salida pero no puede escribir", async () => {
     await memberLeaves();
-    expect((await get()).status).toBe(200);
+    expect(await contents()).toMatchObject([
+      { content: "Hola private" },
+      { content: "Nombre member_user ha abandonado el grupo" },
+    ]);
     expect((await write({ content: "Sigo aquí" })).status).toBe(403);
   });
 
-  // PENDIENTE: fallo real. La documentación dice que quien abandona conserva el
-  // historial, pero listTripMessages (packages/database/src/chat.ts) devuelve
-  // también los mensajes escritos después de su salida. Quitar el `skip` al
-  // corregirlo.
-  it.skip("no recibe los mensajes posteriores a su salida", async () => {
+  it("no recibe los mensajes posteriores a su salida", async () => {
     await memberLeaves();
-    signInAs("owner");
-    await write({ content: "Después de la salida" });
-    signInAs("member");
+    await ownerWrites("Después de la salida");
     expect(await (await get()).text()).not.toContain("Después de la salida");
   });
+
+  it("la bandeja muestra como último mensaje el de su salida", async () => {
+    await memberLeaves();
+    await ownerWrites("Después de la salida");
+    const response = await inbox(apiRequest("/api/messages"));
+    const body = (await response.json()) as { tripSlug: string }[];
+    expect(
+      body.find((item) => item.tripSlug === tripIds.private.slug),
+    ).toMatchObject({
+      lastMessage: "Nombre member_user ha abandonado el grupo",
+      unreadCount: 0,
+    });
+  });
+
+  it("no genera avisos de chat para quien salió", async () => {
+    await memberLeaves();
+    await ownerWrites("Después de la salida");
+    const rows = await world.database().select().from(notifications);
+    expect(rows.filter((row) => row.userId === people.member.id)).toEqual([]);
+  });
+
+  it.each([
+    ["sigue dentro", false, true],
+    ["abandonó", true, false],
+  ])(
+    "el stream avisa de mensajes nuevos a quien %s",
+    async (_case, leaves, notified) => {
+      if (leaves) await memberLeaves();
+      signInAs("member");
+      const response = await stream(
+        apiRequest("/api/trips/x/messages/stream"),
+        slug(),
+      );
+      expect(response.status).toBe(200);
+      const reader = response.body!.getReader();
+      let received = "";
+      const reading = (async () => {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return;
+          received += new TextDecoder().decode(value);
+        }
+      })();
+      await pause();
+      await ownerWrites("Nuevo");
+      await pause();
+      await reader.cancel();
+      await reading;
+      expect(received).toContain("event: ready");
+      expect(received.includes("event: messages")).toBe(notified);
+    },
+  );
+
+  it("recupera todo el chat si vuelve a unirse", async () => {
+    const publicTrip = routeParams({ slug: tripIds.public.slug });
+    const post = () => apiRequest("/api/trips/x", { method: "POST" });
+    signInAs("member");
+    await leave(post(), publicTrip);
+    signInAs("owner");
+    await send(
+      apiRequest("/api/x", {
+        method: "POST",
+        body: { content: "Mientras no estaba" },
+      }),
+      publicTrip,
+    );
+    signInAs("member");
+    await join(post(), publicTrip);
+    const response = await read(apiRequest("/api/x"), publicTrip);
+    expect(await response.text()).toContain("Mientras no estaba");
+  });
 });
+
+function pause() {
+  return new Promise((resolve) => setTimeout(resolve, 100));
+}

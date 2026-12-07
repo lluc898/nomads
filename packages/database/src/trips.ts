@@ -136,7 +136,8 @@ export async function leaveTrip(
     }
     await transaction
       .update(tripParticipants)
-      .set({ status: "left", respondedAt: new Date(), respondedBy: userId })
+      // Mismo reloj que `messages.createdAt`: marca hasta dónde llega su historial.
+      .set({ status: "left", respondedAt: sql`now()`, respondedBy: userId })
       .where(eq(tripParticipants.id, participant.id));
     await createMembershipSystemMessage(
       transaction,
@@ -682,8 +683,7 @@ export async function getTripDetail(
     trip.visibility === "public" ||
     viewerMembershipStatus === "owner" ||
     viewerMembershipStatus === "approved" ||
-    viewerMembershipStatus === "expired" ||
-    viewerMembershipStatus === "left";
+    viewerMembershipStatus === "expired";
 
   const approvedParticipants = await database
     .select({

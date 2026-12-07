@@ -20,12 +20,17 @@ export async function createTestDatabase() {
 
   // Las consultas usan dos detalles de postgres-js que PGlite no comparte:
   // `execute` devuelve las filas directamente y el cliente tiene `notify`.
+  // (`listen` sí tiene la misma forma en los dos.)
   const execute = database.execute.bind(database);
   Object.assign(database, {
     execute: async (query: Parameters<typeof execute>[0]) =>
       (await execute(query)).rows,
   });
-  Object.assign(client, { notify: async () => {} });
+  Object.assign(client, {
+    notify: async (channel: string, payload: string) => {
+      await client.query("select pg_notify($1, $2)", [channel, payload]);
+    },
+  });
 
   return {
     database: database as unknown as Database,
