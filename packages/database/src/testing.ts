@@ -3,6 +3,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import type { Database } from "./client";
@@ -34,6 +35,11 @@ export async function createTestDatabase() {
 
   return {
     database: database as unknown as Database,
+    /** Vuelve a ejecutar una migración de datos sobre las filas del test. */
+    runMigration: async (tag: string) => {
+      const file = new URL(`../drizzle/${tag}.sql`, import.meta.url);
+      await client.exec(await readFile(file, "utf8"));
+    },
     close: () => client.close(),
   };
 }
