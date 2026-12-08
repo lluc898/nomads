@@ -1,7 +1,11 @@
 import { Feather } from "@expo/vector-icons";
-import type { TripCard as TripCardData } from "@viajeroshub/shared";
+import type {
+  SupportedLocale,
+  TripCard as TripCardData,
+  TripFilters,
+} from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -13,8 +17,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { HomeSearch } from "@/components/home-search";
 import { TripCard } from "@/components/trip-card";
+import { TripFiltersModal } from "@/components/trip-filters-modal";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
+import {
+  countActiveTripFilters,
+  type TripFilterDraft,
+} from "@/lib/trip-filters";
 import {
   parseTripSearch,
   serializeTripSearch,
@@ -30,6 +39,13 @@ export default function SearchResultsScreen() {
     initialSearch,
   );
   const [editing, setEditing] = useState(false);
+  const [applied, setApplied] = useState<{
+    draft: TripFilterDraft;
+    filters: TripFilters;
+  }>({ draft: {}, filters: {} });
+  const [filtering, setFiltering] = useState(false);
+  // Descarta una página siguiente que llegue después de cambiar la búsqueda.
+  const generation = useRef(0);
   const [trips, setTrips] = useState<TripCardData[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [total, setTotal] = useState<number | null>(null);
@@ -43,19 +59,9 @@ export default function SearchResultsScreen() {
   useEffect(() => {
     if (!search) return;
     let active = true;
+    generation.current += 1;
     api
-      .listTrips({
-        origin: search.origin.id,
-        destination: search.destination.id,
-        ...(search.dates.dateMode === "exact"
-          ? {
-              departureDate: search.dates.departureDate,
-              returnDate: search.dates.returnDate,
-            }
-          : { flexibleMonth: search.dates.flexibleMonth }),
-        locale,
-        limit: 10,
-      })
+      .listTrips(tripQuery(search, applied.filters, locale))
       .then((page) => {
         if (active) {
           setTrips(page.items);
@@ -75,7 +81,7 @@ export default function SearchResultsScreen() {
     return () => {
       active = false;
     };
-  }, [locale, reloadKey, search, t]);
+  }, [applied, locale, reloadKey, search, t]);
 
   if (!search) {
     return (
@@ -95,6 +101,16 @@ export default function SearchResultsScreen() {
   }
 
   const dateLabel = formatDates(search, locale);
+  const activeFilters = countActiveTripFilters(applied.draft);
+
+  function applyFilters(next: typeof applied) {
+    setFiltering(false);
+    setLoading(true);
+    setError(null);
+    setLoadingMore(false);
+    setLoadMoreError(null);
+    setApplied({ draft: next.draft, filters: next.filters });
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
@@ -148,7 +164,34 @@ export default function SearchResultsScreen() {
             </Pressable>
           </View>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            activeFilters
+              ? `${t("filters")}, ${t("filtersActive", { count: activeFilters })}`
+              : t("filters")
+          }
+          onPress={() => setFiltering(true)}
+          className="mt-3 min-h-11 flex-row items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 active:bg-brand-50"
+        >
+          <Feather aria-hidden name="sliders" size={18} color="#0857C9" />
+          <Text className="font-bold text-brand-600">{t("filters")}</Text>
+          {activeFilters ? (
+            <View className="min-w-6 items-center rounded-full bg-brand-500 px-2 py-0.5">
+              <Text className="text-xs font-bold text-white">
+                {activeFilters}
+              </Text>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
+      {filtering ? (
+        <TripFiltersModal
+          applied={applied.draft}
+          onApply={applyFilters}
+          onClose={() => setFiltering(false)}
+        />
+      ) : null}
 
       <ScrollView
         contentContainerClassName="px-5 pb-10 pt-5"
@@ -224,11 +267,20 @@ export default function SearchResultsScreen() {
               <Feather aria-hidden name="search" size={26} color="#0857C9" />
             </View>
             <Text className="mt-5 text-xl font-extrabold text-slate-950">
-              {t("noTripsRoute")}
+              {t(activeFilters ? "noTripsFilters" : "noTripsRoute")}
             </Text>
             <Text className="mt-2 leading-6 text-slate-600">
-              {t("noTripsHelp")}
+              {t(activeFilters ? "noTripsFiltersHelp" : "noTripsHelp")}
             </Text>
+            {activeFilters ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => applyFilters({ draft: {}, filters: {} })}
+                className="mt-5 min-h-12 items-center justify-center rounded-xl bg-brand-500 px-5"
+              >
+                <Text className="font-bold text-white">{t("filterClear")}</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               onPress={() => setEditing(true)}
@@ -254,26 +306,20 @@ export default function SearchResultsScreen() {
             onPress={() => {
               setLoadingMore(true);
               setLoadMoreError(null);
+              const requested = generation.current;
               api
                 .listTrips({
-                  origin: search.origin.id,
-                  destination: search.destination.id,
-                  ...(search.dates.dateMode === "exact"
-                    ? {
-                        departureDate: search.dates.departureDate,
-                        returnDate: search.dates.returnDate,
-                      }
-                    : { flexibleMonth: search.dates.flexibleMonth }),
-                  locale,
-                  limit: 10,
+                  ...tripQuery(search, applied.filters, locale),
                   cursor: nextCursor,
                   includeTotal: false,
                 })
                 .then((page) => {
+                  if (requested !== generation.current) return;
                   setTrips((current) => [...current, ...page.items]);
                   setNextCursor(page.nextCursor);
                 })
                 .catch((caught: unknown) => {
+                  if (requested !== generation.current) return;
                   setLoadMoreError(
                     caught instanceof Error ? caught.message : t("searchError"),
                   );
@@ -295,6 +341,26 @@ export default function SearchResultsScreen() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function tripQuery(
+  search: TripSearchSelection,
+  filters: TripFilters,
+  locale: SupportedLocale,
+) {
+  return {
+    origin: search.origin.id,
+    destination: search.destination.id,
+    ...(search.dates.dateMode === "exact"
+      ? {
+          departureDate: search.dates.departureDate,
+          returnDate: search.dates.returnDate,
+        }
+      : { flexibleMonth: search.dates.flexibleMonth }),
+    ...filters,
+    locale,
+    limit: 10,
+  };
 }
 
 function formatDates(search: TripSearchSelection, locale: string) {
