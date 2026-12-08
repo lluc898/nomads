@@ -4,6 +4,7 @@ import {
   type SupportedLocale,
   type TripCard,
   type TripCardPage,
+  type TripFilters,
 } from "@viajeroshub/shared";
 import {
   and,
@@ -15,6 +16,8 @@ import {
   lt,
   lte,
   inArray,
+  isNotNull,
+  isNull,
   or,
   sql,
   type SQL,
@@ -435,17 +438,27 @@ export async function findTripCardPage(
     cursor?: string;
     includeTotal?: boolean;
     includeInactive?: boolean;
-  } = {},
+  } & TripFilters = {},
 ): Promise<TripCardPage> {
   const originCountry = alias(countries, "origin_country");
   const destinationCountry = alias(countries, "destination_country");
   const originAirport = alias(airports, "origin_airport");
   const destinationAirport = alias(airports, "destination_airport");
   const conditions: SQL[] = [
-    input.includeInactive
+    input.includeInactive || input.includeExpired
       ? inArray(trips.status, ["published", "archived"])
       : eq(trips.status, "published"),
   ];
+  // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
+  const memberCount = sql<number>`(
+    select count(*)::int from ${tripParticipants}
+    where ${tripParticipants.tripId} = ${trips.id}
+      and (
+        ${tripParticipants.status} = 'approved'
+        or (${trips.status} = 'archived' and ${tripParticipants.status} = 'expired')
+      )
+  )`;
+  addFilterConditions(conditions, input, memberCount);
   addLocationCondition(conditions, input.origin, "origin");
   if (input.destination && input.destination !== "anywhere")
     addLocationCondition(conditions, input.destination, "destination");
@@ -501,11 +514,7 @@ export async function findTripCardPage(
       budget: trips.budget,
       currency: trips.currency,
       maxParticipants: trips.maxParticipants,
-      approvedParticipantCount: sql<number>`(
-        select count(*)::int from ${tripParticipants}
-        where ${tripParticipants.tripId} = ${trips.id}
-          and ${tripParticipants.status} = 'approved'
-      )`,
+      approvedParticipantCount: memberCount,
       createdAt: trips.createdAt,
       creatorName: users.name,
       creatorUsername: users.username,
@@ -605,6 +614,44 @@ export async function findTripCardPage(
         : null,
   }));
   return { items, nextCursor, total };
+}
+
+function addFilterConditions(
+  conditions: SQL[],
+  filters: TripFilters & { userId?: string },
+  memberCount: SQL<number>,
+) {
+  // El importe se compara tal cual, sin convertir divisas.
+  if (filters.minBudget !== undefined || filters.maxBudget !== undefined) {
+    // Solo entran los presupuestos que quien busca puede ver: si no, filtrar
+    // permitiría deducir el de un viaje privado. Con `userId` el listado ya se
+    // limita a sus viajes.
+    conditions.push(isNotNull(trips.budget));
+    if (!filters.userId) conditions.push(eq(trips.visibility, "public"));
+    if (filters.minBudget !== undefined)
+      conditions.push(sql`${trips.budget} >= ${filters.minBudget}`);
+    if (filters.maxBudget !== undefined)
+      conditions.push(sql`${trips.budget} <= ${filters.maxBudget}`);
+  }
+  // Quien creó el viaje también es integrante y ocupa plaza.
+  if (filters.minParticipants !== undefined)
+    conditions.push(sql`1 + ${memberCount} >= ${filters.minParticipants}`);
+  if (filters.maxParticipants !== undefined)
+    conditions.push(sql`1 + ${memberCount} <= ${filters.maxParticipants}`);
+  // Un viaje sin límite (NULL) no entra en un rango de máximo.
+  if (filters.unlimitedCapacity) conditions.push(isNull(trips.maxParticipants));
+  if (filters.minCapacity !== undefined)
+    conditions.push(gte(trips.maxParticipants, filters.minCapacity));
+  if (filters.maxCapacity !== undefined)
+    conditions.push(lte(trips.maxParticipants, filters.maxCapacity));
+  // Mismo cálculo que las plazas de la tarjeta; sin límite siempre cumple.
+  if (filters.minAvailableSpots)
+    conditions.push(
+      or(
+        isNull(trips.maxParticipants),
+        sql`${trips.maxParticipants} - 1 - ${memberCount} >= ${filters.minAvailableSpots}`,
+      )!,
+    );
 }
 
 function formatTripCursor(createdAt: Date, id: string) {
