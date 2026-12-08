@@ -4,7 +4,12 @@ import {
   getUserProfileById,
   InvalidTripLocationError,
 } from "@viajeroshub/database";
-import { createTripInputSchema, isSupportedLocale } from "@viajeroshub/shared";
+import {
+  createTripInputSchema,
+  isSupportedLocale,
+  tripFilterNames,
+  tripFiltersSchema,
+} from "@viajeroshub/shared";
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
@@ -23,10 +28,29 @@ export async function GET(request: Request) {
   const departureDate = url.searchParams.get("departureDate") ?? undefined;
   const returnDate = url.searchParams.get("returnDate") ?? undefined;
   const flexibleMonth = url.searchParams.get("flexibleMonth") ?? undefined;
+  const filters = tripFiltersSchema.safeParse(
+    Object.fromEntries(
+      tripFilterNames.map((name) => [name, url.searchParams.get(name)]),
+    ),
+  );
+  if (!filters.success) {
+    return Response.json(
+      {
+        message: "Revisa los filtros.",
+        errors: filters.error.flatten().fieldErrors,
+      },
+      { status: 400 },
+    );
+  }
   const hasSearch = Boolean(
-    origin || destination || departureDate || flexibleMonth,
+    origin ||
+    destination ||
+    departureDate ||
+    flexibleMonth ||
+    Object.values(filters.data).some((value) => value !== undefined),
   );
   const page = await findTripCardPage(getDatabase(), {
+    ...filters.data,
     origin,
     destination,
     departureDate,

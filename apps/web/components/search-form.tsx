@@ -15,13 +15,23 @@ export type SearchFormValues = {
   flexibleMonth?: string;
 };
 
-export function SearchForm({ values = {} }: { values?: SearchFormValues }) {
+export function SearchForm({
+  values = {},
+  keepParams = {},
+}: {
+  values?: SearchFormValues;
+  /** Parámetros de la URL que deben sobrevivir a una nueva búsqueda. */
+  keepParams?: Record<string, string>;
+}) {
   const { t } = useI18n();
   return (
     <form
       action="/buscar"
       className="rounded-2xl border border-white/60 bg-white shadow-[0_18px_50px_rgba(15,23,42,.18)] md:flex md:items-stretch"
     >
+      {Object.entries(keepParams).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <LocationCombobox
         label={t("from")}
         name="origen"

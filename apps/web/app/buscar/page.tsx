@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { findTripCardPage } from "@viajeroshub/database";
-import { translate } from "@viajeroshub/shared";
+import { translate, tripFiltersSchema } from "@viajeroshub/shared";
 
 import { SearchIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { SearchFilters } from "@/components/search-filters";
 import { SearchForm } from "@/components/search-form";
 import { SearchTripGrid } from "@/components/search-trip-grid";
 import { SiteHeader } from "@/components/site-header";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
+import { readFilterParams } from "@/lib/search-filter-params";
 
 type SearchPageProps = {
   searchParams: Promise<{
+    [name: string]: string | string[] | undefined;
     origen?: string;
     origenLabel?: string;
     destino?: string;
@@ -30,13 +33,37 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
+  const { values: filterValues, urlParams: filterParams } =
+    readFilterParams(params);
+  const parsedFilters = tripFiltersSchema.safeParse(filterValues);
+  // Con filtros incoherentes se avisa y se busca sin ellos.
+  const filters = parsedFilters.success ? parsedFilters.data : {};
+  const hasFilters = Object.values(filters).some(
+    (value) => value !== undefined,
+  );
   const hasSearch = Boolean(
     params.origen ||
     params.destino ||
     params.departureDate ||
-    params.flexibleMonth,
+    params.flexibleMonth ||
+    hasFilters,
+  );
+  const searchValues = {
+    origen: params.origen,
+    origenLabel: params.origenLabel,
+    destino: params.destino,
+    destinoLabel: params.destinoLabel,
+    departureDate: params.departureDate,
+    returnDate: params.returnDate,
+    flexibleMonth: params.flexibleMonth,
+  };
+  const searchOnly = Object.fromEntries(
+    Object.entries(searchValues).filter((entry): entry is [string, string] =>
+      Boolean(entry[1]),
+    ),
   );
   const page = await findTripCardPage(getDatabase(), {
+    ...filters,
     origin: params.origen,
     destination: params.destino,
     departureDate: params.departureDate,
@@ -67,6 +94,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           />
           <div className="mt-6">
             <SearchForm
+              keepParams={filterParams}
               values={{
                 origin: params.origen,
                 originLabel: params.origenLabel,
@@ -78,6 +106,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               }}
             />
           </div>
+          <SearchFilters
+            key={new URLSearchParams(filterParams).toString()}
+            locale={locale}
+            values={filterParams}
+            searchParams={searchOnly}
+            invalid={!parsedFilters.success}
+          />
         </div>
       </section>
       <section className="px-5 py-10 md:py-12">
@@ -91,6 +126,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               </div>
             </div>
             <SearchTripGrid
+              key={new URLSearchParams({
+                ...searchOnly,
+                ...filterParams,
+              }).toString()}
               initialPage={page}
               locale={locale}
               query={{
@@ -99,6 +138,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 departureDate: params.departureDate,
                 returnDate: params.returnDate,
                 flexibleMonth: params.flexibleMonth,
+                ...(parsedFilters.success ? filterValues : {}),
               }}
             />
           </div>
@@ -108,10 +148,18 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               <SearchIcon className="size-6" />
             </div>
             <h2 className="mt-5 text-2xl font-extrabold text-slate-950">
-              {hasSearch ? t("noTripsRoute") : t("noTripsYet")}
+              {hasFilters
+                ? t("noTripsFilters")
+                : hasSearch
+                  ? t("noTripsRoute")
+                  : t("noTripsYet")}
             </h2>
             <p className="mx-auto mt-2 max-w-xl leading-6 text-slate-600">
-              {hasSearch ? t("noTripsHelp") : t("noTripsYetHelp")}
+              {hasFilters
+                ? t("noTripsFiltersHelp")
+                : hasSearch
+                  ? t("noTripsHelp")
+                  : t("noTripsYetHelp")}
             </p>
             <Link
               href="/crear"

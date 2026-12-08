@@ -4,6 +4,7 @@ import {
   translate,
   tripCardPageSchema,
   type SupportedLocale,
+  type TripFilterName,
   type TripCardPage,
 } from "@viajeroshub/shared";
 import { useState } from "react";
@@ -16,7 +17,7 @@ type SearchQuery = {
   departureDate?: string;
   returnDate?: string;
   flexibleMonth?: string;
-};
+} & Partial<Record<TripFilterName, string>>;
 
 export function SearchTripGrid({
   initialPage,
