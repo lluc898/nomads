@@ -6,6 +6,7 @@ import { auth, signOut } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
+import { DismissableDetails } from "./dismissable-details";
 import { ChevronDownIcon, MenuIcon, MessagesIcon } from "./icons";
 import { LanguageSelector } from "./language-selector";
 import { Logo } from "./logo";
@@ -131,7 +132,7 @@ export async function SiteHeader() {
               label={t("notifications")}
             />
           ) : null}
-          <details className="group relative">
+          <DismissableDetails className="group relative">
             <summary
               aria-label={t("navAccount")}
               className="grid size-11 cursor-pointer list-none place-items-center rounded-xl text-slate-700 transition hover:bg-slate-100 [&::-webkit-details-marker]:hidden"
@@ -213,7 +214,7 @@ export async function SiteHeader() {
                 </form>
               ) : null}
             </div>
-          </details>
+          </DismissableDetails>
         </div>
       </div>
     </header>

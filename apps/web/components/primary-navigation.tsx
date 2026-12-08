@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { DismissableDetails } from "./dismissable-details";
+
 export function PathAwareLink({
   href,
   match,
@@ -42,7 +44,7 @@ export function PathAwareAccountDetails({
   const pathname = usePathname();
   const active = pathname === "/perfil";
   return (
-    <details className="group relative ml-1">
+    <DismissableDetails className="group relative ml-1">
       <summary
         aria-current={active ? "page" : undefined}
         className={`flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border pr-2.5 pl-1.5 text-sm font-bold transition [&::-webkit-details-marker]:hidden ${
@@ -54,6 +56,6 @@ export function PathAwareAccountDetails({
         {summary}
       </summary>
       {children}
-    </details>
+    </DismissableDetails>
   );
 }
