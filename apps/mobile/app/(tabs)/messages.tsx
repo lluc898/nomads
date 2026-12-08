@@ -1,10 +1,7 @@
 import { Feather } from "@expo/vector-icons";
-import {
-  formatConversationTime,
-  type TripConversationSummary,
-} from "@viajeroshub/shared";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { formatConversationTime } from "@viajeroshub/shared";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import {
   Pressable,
   RefreshControl,
@@ -23,35 +20,20 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
+import { useFocusList } from "@/lib/use-focus-list";
 
 export default function MessagesScreen() {
   const tabBarInset = useTabBarInset();
   const router = useRouter();
   const { listTripConversations } = useAuth();
   const { locale, t } = useI18n();
-  const [conversations, setConversations] = useState<TripConversationSummary[]>(
-    [],
-  );
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setConversations(await listTripConversations());
-    } catch (caught) {
-      console.warn("Conversations load failed", caught);
-      setError(t("loadError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [listTripConversations, t]);
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
+  const {
+    items: conversations,
+    failed,
+    loading,
+    reload,
+  } = useFocusList(listTripConversations);
   const now = new Date();
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
@@ -79,19 +61,21 @@ export default function MessagesScreen() {
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
-                void load().finally(() => setRefreshing(false));
+                void reload().finally(() => setRefreshing(false));
               }}
             />
           }
         >
-          {error ? (
-            <ErrorState
-              title={t("loadError")}
-              retryLabel={t("retry")}
-              onRetry={() => void load()}
-            />
+          {failed ? (
+            <View className={conversations?.length ? "mb-4" : ""}>
+              <ErrorState
+                title={t("loadError")}
+                retryLabel={t("retry")}
+                onRetry={() => void reload()}
+              />
+            </View>
           ) : null}
-          {!error && conversations.length ? (
+          {conversations?.length ? (
             <View className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
               {conversations.map((conversation, index) => (
                 <Pressable
@@ -176,7 +160,7 @@ export default function MessagesScreen() {
                 </Pressable>
               ))}
             </View>
-          ) : !error ? (
+          ) : !failed ? (
             <EmptyState
               title={t("noConversations")}
               message={t("emptyMessagesHelp")}
