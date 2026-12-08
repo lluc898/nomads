@@ -39,6 +39,23 @@ const PILL_HEIGHT = TAB_BAR_HEIGHT - ROW_PADDING * 2;
  */
 const SPRING = { damping: 20, stiffness: 220, mass: 0.9 } as const;
 
+/**
+ * En Android, expo-blur solo difumina lo que esté dentro de un BlurTargetView
+ * (habría que envolver el contenido de cada pestaña). Sin él, la barra es
+ * semitransparente sin desenfoque, con un velo más denso para que el texto que
+ * pasa por detrás no compita con los iconos.
+ */
+const HAS_BLUR = Platform.OS !== "android";
+const GLASS_VEIL = HAS_BLUR
+  ? "rgba(255, 255, 255, 0.3)"
+  : "rgba(255, 255, 255, 0.82)";
+/** Sombra exterior: a diferencia de `elevation`, no se ve a través del cristal. */
+const GLASS_SHADOW =
+  "0px 8px 24px rgba(15, 23, 42, 0.16), 0px 0px 1px rgba(15, 23, 42, 0.3)";
+/** Oscuros para que se lean también con fotos u otro contenido oscuro detrás. */
+const ACTIVE_COLOR = "#064297";
+const INACTIVE_COLOR = "#1E293B";
+
 /** Posición animada de la pestaña activa (índice continuo). */
 function useAnimatedIndex(index: number) {
   const [position] = useState(() => new Animated.Value(index));
@@ -105,20 +122,14 @@ export function FloatingTabBar({
         backgroundColor: "transparent",
       }}
     >
-      {/* Capa de sombra: sin overflow para que iOS pueda dibujarla. */}
+      {/* Capa de sombra: sin overflow, que la recortaría. */}
       <View
         style={{
           width: "100%",
           maxWidth: 440,
           height: TAB_BAR_HEIGHT,
           borderRadius: TAB_BAR_HEIGHT / 2,
-          backgroundColor:
-            Platform.OS === "android" ? "#FFFFFF" : "transparent",
-          shadowColor: "#0F172A",
-          shadowOpacity: 0.18,
-          shadowRadius: 20,
-          shadowOffset: { width: 0, height: 8 },
-          elevation: 10,
+          boxShadow: GLASS_SHADOW,
         }}
       >
         {/* Cápsula recortada: el blur hereda las esquinas redondeadas. */}
@@ -127,19 +138,21 @@ export function FloatingTabBar({
             flex: 1,
             borderRadius: TAB_BAR_HEIGHT / 2,
             overflow: "hidden",
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: "rgba(15, 23, 42, 0.08)",
+            borderWidth: 1,
+            borderColor: "rgba(255, 255, 255, 0.55)",
+            borderTopColor: "rgba(255, 255, 255, 0.95)",
           }}
         >
-          <BlurView
-            intensity={80}
-            tint="systemChromeMaterialLight"
-            blurMethod="dimezisBlurViewSdk31Plus"
-            style={[
-              StyleSheet.absoluteFill,
-              { borderRadius: TAB_BAR_HEIGHT / 2, overflow: "hidden" },
-            ]}
-          />
+          {HAS_BLUR ? (
+            <BlurView
+              intensity={90}
+              tint="systemUltraThinMaterialLight"
+              style={[
+                StyleSheet.absoluteFill,
+                { borderRadius: TAB_BAR_HEIGHT / 2, overflow: "hidden" },
+              ]}
+            />
+          ) : null}
           <View
             onLayout={onRowLayout}
             style={{
@@ -147,7 +160,7 @@ export function FloatingTabBar({
               flexDirection: "row",
               alignItems: "center",
               padding: ROW_PADDING,
-              backgroundColor: "rgba(255, 255, 255, 0.72)",
+              backgroundColor: GLASS_VEIL,
             }}
           >
             {measured ? (
@@ -161,7 +174,9 @@ export function FloatingTabBar({
                     width: ACTIVE_WEIGHT * unit,
                     height: PILL_HEIGHT,
                     borderRadius: PILL_HEIGHT / 2,
-                    backgroundColor: "rgba(219, 234, 254, 0.95)",
+                    backgroundColor: "rgba(219, 234, 254, 0.8)",
+                    borderWidth: 1,
+                    borderColor: "rgba(255, 255, 255, 0.9)",
                     transform: [
                       {
                         translateX: Animated.multiply(
@@ -209,20 +224,23 @@ export function FloatingTabBar({
                   {route.name === "profile" && avatar ? (
                     <Image
                       source={{ uri: avatar }}
-                      className={`h-6 w-6 rounded-full ${focused ? "border-2 border-brand-600" : "border border-slate-600"}`}
+                      className={`h-6 w-6 rounded-full ${focused ? "border-2 border-brand-600" : "border border-slate-800"}`}
                     />
                   ) : (
                     <Feather
                       name={icons[route.name as keyof typeof icons] ?? "circle"}
                       size={21}
-                      color={focused ? "#0857C9" : "#334155"}
+                      color={focused ? ACTIVE_COLOR : INACTIVE_COLOR}
                     />
                   )}
                   {focused ? (
                     <Animated.Text
-                      style={{ opacity: labelOpacity(position, index) }}
+                      style={{
+                        color: ACTIVE_COLOR,
+                        opacity: labelOpacity(position, index),
+                      }}
                       numberOfLines={1}
-                      className="max-w-20 text-xs font-extrabold text-brand-600"
+                      className="max-w-20 text-xs font-extrabold"
                     >
                       {label}
                     </Animated.Text>
