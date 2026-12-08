@@ -121,6 +121,8 @@ const es = {
     "Se compara el importe de cada viaje, sin convertir divisas.",
   filterInvalid:
     "Revisa los filtros: cada mínimo debe ser menor o igual que su máximo, y «sin límite» no admite un rango.",
+  filterInvalidNumber:
+    "Usa números positivos; solo el precio admite decimales.",
   noTripsFilters: "Ningún viaje coincide con estos filtros",
   noTripsFiltersHelp: "Prueba a ampliar o limpiar los filtros.",
   previousTrip: "Viaje anterior",
@@ -439,6 +441,7 @@ const en: Messages = {
     "Each trip's amount is compared as is, without currency conversion.",
   filterInvalid:
     'Check the filters: each minimum must not exceed its maximum, and "no limit" cannot be combined with a range.',
+  filterInvalidNumber: "Use positive numbers; only the price accepts decimals.",
   noTripsFilters: "No trips match these filters",
   noTripsFiltersHelp: "Try widening or clearing the filters.",
   previousTrip: "Previous trip",
@@ -750,6 +753,8 @@ const ca: Messages = {
     "Es compara l'import de cada viatge, sense convertir divises.",
   filterInvalid:
     "Revisa els filtres: cada mínim ha de ser menor o igual que el màxim, i «sense límit» no admet un interval.",
+  filterInvalidNumber:
+    "Fes servir números positius; només el preu admet decimals.",
   noTripsFilters: "Cap viatge coincideix amb aquests filtres",
   noTripsFiltersHelp: "Prova d'ampliar o netejar els filtres.",
   previousTrip: "Viatge anterior",
@@ -1032,6 +1037,8 @@ const fr: Messages = {
     "Le montant de chaque voyage est comparé tel quel, sans conversion de devise.",
   filterInvalid:
     "Vérifiez les filtres : chaque minimum doit être inférieur ou égal à son maximum, et « sans limite » n'accepte pas d'intervalle.",
+  filterInvalidNumber:
+    "Utilisez des nombres positifs ; seul le prix accepte les décimales.",
   noTripsFilters: "Aucun voyage ne correspond à ces filtres",
   noTripsFiltersHelp: "Essayez d'élargir ou d'effacer les filtres.",
   previousTrip: "Voyage précédent",
@@ -1314,6 +1321,8 @@ const de: Messages = {
     "Der Betrag jeder Reise wird ohne Währungsumrechnung verglichen.",
   filterInvalid:
     "Prüfe die Filter: Jedes Minimum darf sein Maximum nicht übersteigen, und „ohne Begrenzung“ lässt sich nicht mit einem Bereich kombinieren.",
+  filterInvalidNumber:
+    "Verwende positive Zahlen; nur der Preis darf Nachkommastellen haben.",
   noTripsFilters: "Keine Reise passt zu diesen Filtern",
   noTripsFiltersHelp: "Erweitere die Filter oder setze sie zurück.",
   previousTrip: "Vorherige Reise",
@@ -1598,6 +1607,7 @@ const it: Messages = {
     "L'importo di ogni viaggio viene confrontato così com'è, senza conversione di valuta.",
   filterInvalid:
     "Controlla i filtri: ogni minimo non può superare il massimo e «senza limite» non ammette un intervallo.",
+  filterInvalidNumber: "Usa numeri positivi; solo il prezzo ammette decimali.",
   noTripsFilters: "Nessun viaggio corrisponde a questi filtri",
   noTripsFiltersHelp: "Prova ad ampliare o cancellare i filtri.",
   previousTrip: "Viaggio precedente",
@@ -1877,6 +1887,7 @@ const pt: Messages = {
     "O valor de cada viagem é comparado tal como está, sem conversão de moeda.",
   filterInvalid:
     "Verifica os filtros: cada mínimo não pode ultrapassar o máximo e «sem limite» não admite um intervalo.",
+  filterInvalidNumber: "Usa números positivos; só o preço admite decimais.",
   noTripsFilters: "Nenhuma viagem corresponde a estes filtros",
   noTripsFiltersHelp: "Experimenta alargar ou limpar os filtros.",
   previousTrip: "Viagem anterior",
@@ -2157,6 +2168,8 @@ const nl: Messages = {
     "Het bedrag van elke reis wordt zonder valutaomrekening vergeleken.",
   filterInvalid:
     "Controleer de filters: een minimum mag niet hoger zijn dan het maximum en 'zonder limiet' kan niet met een bereik worden gecombineerd.",
+  filterInvalidNumber:
+    "Gebruik positieve getallen; alleen de prijs mag decimalen hebben.",
   noTripsFilters: "Geen reizen voldoen aan deze filters",
   noTripsFiltersHelp: "Verruim of wis de filters.",
   previousTrip: "Vorige reis",

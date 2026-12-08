@@ -25,6 +25,7 @@ import {
   type TravelLocation,
   type TripCardPage,
   type TripDetail,
+  type TripFilters,
   type TripJoinReview,
   type TripNotificationPreferences,
   type TripConversationSummary,
@@ -79,13 +80,15 @@ export function createApiClient({
         cursor?: string;
         limit?: number;
         includeTotal?: boolean;
-      } = {},
+      } & TripFilters = {},
     ): Promise<TripCardPage> {
       const search = new URLSearchParams();
       Object.entries(options).forEach(([key, value]) => {
         if (value !== undefined && value !== "") search.set(key, String(value));
       });
       const response = await fetcher(`${baseUrl}/trips?${search}`);
+      // Un 400 explica qué filtro está mal.
+      if (response.status === 400) throw await apiError(response);
       if (!response.ok) {
         throw new Error(
           `No se pudieron cargar los viajes (${response.status})`,
