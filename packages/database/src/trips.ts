@@ -744,7 +744,8 @@ export async function getTripDetail(
     viewerMembershipStatus === "approved" ||
     viewerMembershipStatus === "expired";
 
-  const approvedParticipants = await database
+  // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
+  const members = await database
     .select({
       userId: users.id,
       name: users.name,
@@ -756,7 +757,10 @@ export async function getTripDetail(
     .where(
       and(
         eq(tripParticipants.tripId, trip.id),
-        eq(tripParticipants.status, "approved"),
+        inArray(
+          tripParticipants.status,
+          trip.status === "archived" ? ["approved", "expired"] : ["approved"],
+        ),
       ),
     )
     .orderBy(asc(tripParticipants.requestedAt));
@@ -831,10 +835,10 @@ export async function getTripDetail(
     availablePlaces:
       trip.maxParticipants === null
         ? null
-        : Math.max(trip.maxParticipants - 1 - approvedParticipants.length, 0),
+        : Math.max(trip.maxParticipants - 1 - members.length, 0),
     isFull:
       trip.maxParticipants !== null &&
-      1 + approvedParticipants.length >= trip.maxParticipants,
+      1 + members.length >= trip.maxParticipants,
     participants: canViewPrivateContent
       ? [
           ...(creator
@@ -848,7 +852,7 @@ export async function getTripDetail(
                 },
               ]
             : []),
-          ...approvedParticipants.map((participant) => ({
+          ...members.map((participant) => ({
             ...participant,
             role: "participant" as const,
           })),
