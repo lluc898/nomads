@@ -1,8 +1,10 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 
+import { useAuth } from "@/lib/auth-context";
 import {
   emptyFocusList,
+  focusListFor,
   loadFailed,
   loadSucceeded,
   startLoad,
@@ -11,20 +13,23 @@ import {
 
 /** `fetchItems` must be stable (useCallback): a new one triggers a reload. */
 export function useFocusList<T>(fetchItems: () => Promise<T[]>) {
-  const [state, setState] = useState<FocusList<T>>(emptyFocusList);
+  const owner = useAuth().profile?.id ?? null;
+  const [state, setState] = useState<FocusList<T>>(() => emptyFocusList(owner));
   const latestRequest = useRef(0);
 
   const reload = useCallback(async () => {
     const request = ++latestRequest.current;
-    setState(startLoad);
+    setState((current) => startLoad(current, owner));
     try {
       const items = await fetchItems();
-      if (request === latestRequest.current) setState(loadSucceeded(items));
+      if (request === latestRequest.current)
+        setState((current) => loadSucceeded(current, owner, items));
     } catch (caught) {
       console.warn("List load failed", caught);
-      if (request === latestRequest.current) setState(loadFailed);
+      if (request === latestRequest.current)
+        setState((current) => loadFailed(current, owner));
     }
-  }, [fetchItems]);
+  }, [fetchItems, owner]);
 
   useFocusEffect(
     useCallback(() => {
@@ -32,10 +37,12 @@ export function useFocusList<T>(fetchItems: () => Promise<T[]>) {
     }, [reload]),
   );
 
+  const { items, failed } = focusListFor(state, owner);
+
   return {
-    items: state.items,
-    failed: state.failed,
-    loading: state.items === null && !state.failed,
+    items,
+    failed,
+    loading: items === null && !failed,
     reload,
   };
 }
