@@ -1,6 +1,5 @@
-import type { TripCard as TripCardData } from "@viajeroshub/shared";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useRouter } from "expo-router";
+import { useCallback } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -13,33 +12,20 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
+import { useFocusList } from "@/lib/use-focus-list";
 
 export default function TripsScreen() {
   const tabBarInset = useTabBarInset();
   const router = useRouter();
   const { listMyTrips } = useAuth();
   const { locale, t } = useI18n();
-  const [trips, setTrips] = useState<TripCardData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setTrips(await listMyTrips(locale));
-    } catch (caught) {
-      console.warn("My trips load failed", caught);
-      setError(t("loadError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [listMyTrips, locale, t]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
+  const {
+    items: trips,
+    failed,
+    loading,
+    reload,
+  } = useFocusList(
+    useCallback(() => listMyTrips(locale), [listMyTrips, locale]),
   );
 
   return (
@@ -59,16 +45,16 @@ export default function TripsScreen() {
             <CardListSkeleton count={2} />
           </View>
         ) : null}
-        {error ? (
+        {failed ? (
           <View className="mt-6">
             <ErrorState
               title={t("loadError")}
               retryLabel={t("retry")}
-              onRetry={() => void load()}
+              onRetry={() => void reload()}
             />
           </View>
         ) : null}
-        {!loading && !error && !trips.length ? (
+        {!failed && trips?.length === 0 ? (
           <View className="mt-8">
             <EmptyState
               title={t("myTrips")}
@@ -87,7 +73,7 @@ export default function TripsScreen() {
           </View>
         ) : null}
         <View className="mt-6">
-          {trips.map((trip) => (
+          {trips?.map((trip) => (
             <TripCard key={trip.id} trip={trip} locale={locale} />
           ))}
         </View>
