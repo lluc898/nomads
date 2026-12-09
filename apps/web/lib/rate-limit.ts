@@ -1,9 +1,21 @@
 export type RateLimit = { limit: number; windowMs: number };
 
 type Entry = { count: number; expiresAt: number };
-const buckets = new Map<string, Entry>();
-let lastSweep = 0;
-let capSweepDone = false;
+type RateLimitState = {
+  buckets: Map<string, Entry>;
+  lastSweep: number;
+  capSweepDone: boolean;
+};
+
+const rateLimitStateSymbol = Symbol.for("nomads.rateLimit");
+const globalState = globalThis as typeof globalThis & {
+  [key: symbol]: unknown;
+};
+const state = (globalState[rateLimitStateSymbol] ??= {
+  buckets: new Map<string, Entry>(),
+  lastSweep: 0,
+  capSweepDone: false,
+}) as RateLimitState;
 
 export const RATE_LIMIT_MAX_KEYS = 50_000;
 export const RATE_LIMIT_SWEEP_INTERVAL_MS = 60_000;
@@ -25,16 +37,18 @@ export function checkRateLimit(
   limit: RateLimit,
   now = Date.now(),
 ) {
+  const { buckets } = state;
   const keyExists = buckets.has(key);
   const approachingCap = !keyExists && buckets.size + 1 >= RATE_LIMIT_MAX_KEYS;
   if (
-    now - lastSweep >= RATE_LIMIT_SWEEP_INTERVAL_MS ||
-    (approachingCap && !capSweepDone)
+    now - state.lastSweep >= RATE_LIMIT_SWEEP_INTERVAL_MS ||
+    (approachingCap && !state.capSweepDone)
   ) {
     sweepExpiredEntries(now);
   }
   const entry = buckets.get(key);
   if (!entry || entry.expiresAt <= now) {
+    if (entry) buckets.delete(key);
     if (buckets.size >= RATE_LIMIT_MAX_KEYS) {
       while (buckets.size >= RATE_LIMIT_MAX_KEYS) {
         const oldestKey = buckets.keys().next().value;
@@ -43,7 +57,7 @@ export function checkRateLimit(
       }
     }
     buckets.set(key, { count: 1, expiresAt: now + limit.windowMs });
-    if (buckets.size >= RATE_LIMIT_MAX_KEYS) capSweepDone = true;
+    if (buckets.size >= RATE_LIMIT_MAX_KEYS) state.capSweepDone = true;
     return { allowed: true, retryAfter: 0 };
   }
   if (entry.count >= limit.limit) {
@@ -57,17 +71,18 @@ export function checkRateLimit(
 }
 
 export function resetRateLimitsForTests() {
-  buckets.clear();
-  lastSweep = 0;
-  capSweepDone = false;
+  state.buckets.clear();
+  state.lastSweep = 0;
+  state.capSweepDone = false;
 }
 
 function sweepExpiredEntries(now: number) {
+  const { buckets } = state;
   for (const [entryKey, entry] of buckets) {
     if (entry.expiresAt <= now) buckets.delete(entryKey);
   }
-  lastSweep = now;
-  if (buckets.size < RATE_LIMIT_MAX_KEYS) capSweepDone = false;
+  state.lastSweep = now;
+  if (buckets.size < RATE_LIMIT_MAX_KEYS) state.capSweepDone = false;
 }
 
 export function trustedClientIp(headers: Headers) {

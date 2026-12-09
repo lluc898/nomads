@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   checkRateLimit,
@@ -40,12 +40,30 @@ describe("rate limiter", () => {
     ).toBe("real");
   });
 
+  it("shares limits across separately loaded module instances", async () => {
+    vi.resetModules();
+    const firstModule = await import("./rate-limit");
+    firstModule.resetRateLimitsForTests();
+    const config = { limit: 2, windowMs: 1_000 };
+    firstModule.checkRateLimit("shared-module-key", config, 50_000);
+    firstModule.checkRateLimit("shared-module-key", config, 50_000);
+
+    vi.resetModules();
+    const secondModule = await import("./rate-limit");
+    expect(
+      secondModule.checkRateLimit("shared-module-key", config, 50_000),
+    ).toMatchObject({ allowed: false });
+    secondModule.resetRateLimitsForTests();
+  });
+
   it("caps stored keys and evicts the oldest insertion when the cap is reached", () => {
     const config = { limit: 1, windowMs: 100_000 };
-    for (let index = 0; index < RATE_LIMIT_MAX_KEYS; index += 1) {
-      expect(checkRateLimit(`key-${index}`, config, 10_000).allowed).toBe(true);
+    checkRateLimit("expired-first", { limit: 1, windowMs: 200 }, 0);
+    for (let index = 0; index < RATE_LIMIT_MAX_KEYS - 1; index += 1) {
+      expect(checkRateLimit(`key-${index}`, config, 100).allowed).toBe(true);
     }
-    expect(checkRateLimit("new-key", config, 10_000).allowed).toBe(true);
-    expect(checkRateLimit("key-0", config, 10_000).allowed).toBe(true);
+    expect(checkRateLimit("expired-first", config, 300).allowed).toBe(true);
+    expect(checkRateLimit("new-key", config, 300).allowed).toBe(true);
+    expect(checkRateLimit("key-0", config, 300).allowed).toBe(true);
   });
 });
