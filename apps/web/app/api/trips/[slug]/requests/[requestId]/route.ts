@@ -13,6 +13,7 @@ import {
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
+import { readJsonBody } from "@/lib/http/read-body";
 import { sendNotificationPushes } from "@/lib/notification-push";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 
@@ -30,9 +31,9 @@ export async function PATCH(
   const reviewerId = await authenticatedUserId(request);
   if (!reviewerId)
     return Response.json({ message: "No autorizado." }, { status: 401 });
-  const parsed = tripJoinReviewSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const parsed = tripJoinReviewSchema.safeParse(body.value);
   if (!parsed.success) {
     return Response.json({ message: "Acción no válida." }, { status: 400 });
   }

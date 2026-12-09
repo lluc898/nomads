@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireMobileAuth } from "@/lib/mobile-auth";
+import { readMultipartFormData } from "@/lib/http/read-body";
 import { saveProfile } from "@/lib/profile/save-profile";
 
 export async function GET(request: Request) {
@@ -18,8 +19,9 @@ export async function PATCH(request: Request) {
     return Response.json({ message: "Formato no válido." }, { status: 415 });
   }
 
-  const formData = await request.formData();
-  const result = await saveProfile(authentication.user.id, formData);
+  const formData = await readMultipartFormData(request);
+  if (!formData.ok) return formData.response;
+  const result = await saveProfile(authentication.user.id, formData.value);
   if (!result.ok) {
     return Response.json(
       { message: result.message, errors: result.errors },

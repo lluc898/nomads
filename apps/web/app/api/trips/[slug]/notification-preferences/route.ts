@@ -5,6 +5,7 @@ import {
 import { tripNotificationPreferencesSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { readJsonBody } from "@/lib/http/read-body";
 import { authenticatedUserId } from "@/lib/request-auth";
 
 type Context = { params: Promise<{ slug: string }> };
@@ -27,9 +28,9 @@ export async function GET(request: Request, { params }: Context) {
 export async function PATCH(request: Request, { params }: Context) {
   const userId = await authenticatedUserId(request);
   if (!userId) return unauthorized();
-  const parsed = tripNotificationPreferencesSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const parsed = tripNotificationPreferencesSchema.safeParse(body.value);
   if (!parsed.success)
     return Response.json(
       { message: "Preferencias no válidas." },

@@ -4,6 +4,7 @@ import {
   mobileSessions,
   pushDevices,
 } from "@viajeroshub/database";
+import * as databaseMock from "@/lib/database";
 import { eq } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,6 +12,7 @@ import { POST as exchange } from "@/app/api/mobile/auth/exchange/route";
 import { POST as logout } from "@/app/api/mobile/auth/logout/route";
 import { POST as logoutAll } from "@/app/api/mobile/auth/logout-all/route";
 import { GET as mobileProfile } from "@/app/api/mobile/profile/route";
+import { PATCH as updateMobileProfile } from "@/app/api/mobile/profile/route";
 import { signOutEverywhereAction } from "@/app/perfil/actions";
 import {
   createOpaqueToken,
@@ -202,5 +204,62 @@ describe("limpieza al canjear un código", () => {
     ).toBe(200);
     const codes = await database.select().from(mobileAuthCodes);
     expect(codes.map((code) => code.codeHash)).toEqual([sha256("vigente")]);
+  });
+
+  it("rechaza Content-Length excesivo antes de acceder a la base de datos", async () => {
+    const getDatabase = vi.spyOn(databaseMock, "getDatabase");
+    const response = await exchange(
+      new Request("http://localhost/api/mobile/auth/exchange", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "content-length": String(16 * 1024 + 1),
+        },
+        body: JSON.stringify({ code: "a", verifier: "b" }),
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(getDatabase).not.toHaveBeenCalled();
+  });
+
+  it("responde 400 a JSON malformado", async () => {
+    const response = await exchange(
+      new Request("http://localhost/api/mobile/auth/exchange", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{malformed",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+});
+
+describe("PATCH /api/mobile/profile", () => {
+  it("rechaza un multipart mayor de 6 MB", async () => {
+    const headers = await bearerFor(world.database(), "member");
+    const response = await updateMobileProfile(
+      new Request("http://localhost/api/mobile/profile", {
+        method: "PATCH",
+        headers: {
+          ...headers,
+          "content-type": "multipart/form-data; boundary=example",
+          "content-length": String(6 * 1024 * 1024 + 1),
+        },
+        body: "--example--\r\n",
+      }),
+    );
+    expect(response.status).toBe(413);
+  });
+
+  it("responde 400 a un multipart malformado", async () => {
+    const headers = await bearerFor(world.database(), "member");
+    const response = await updateMobileProfile(
+      new Request("http://localhost/api/mobile/profile", {
+        method: "PATCH",
+        headers: { ...headers, "content-type": "multipart/form-data" },
+        body: "no boundary",
+      }),
+    );
+    expect(response.status).toBe(400);
   });
 });

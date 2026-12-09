@@ -2,14 +2,15 @@ import { registerPushDevice, removePushDevice } from "@viajeroshub/database";
 import { pushTokenInputSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { readJsonBody } from "@/lib/http/read-body";
 import { authenticatedUserId } from "@/lib/request-auth";
 
 export async function POST(request: Request) {
   const userId = await authenticatedUserId(request);
   if (!userId) return unauthorized();
-  const parsed = pushTokenInputSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const parsed = pushTokenInputSchema.safeParse(body.value);
   if (!parsed.success)
     return Response.json({ message: "Token no válido." }, { status: 400 });
   await registerPushDevice(getDatabase(), { userId, ...parsed.data });
@@ -19,7 +20,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const userId = await authenticatedUserId(request);
   if (!userId) return unauthorized();
-  const payload = (await request.json().catch(() => null)) as {
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const payload = body.value as {
     token?: unknown;
   } | null;
   if (

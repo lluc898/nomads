@@ -2,6 +2,13 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Límite de cuerpos de la API (issue #47)
+
+- `apps/web/lib/http/read-body.ts` procesa JSON y multipart con un límite de bytes: 16 KB para JSON por defecto, 256 KB para crear viajes y 6 MB para actualizar el perfil móvil. Creación admite hasta 20 enlaces de 2.000 caracteres y una descripción de 3.000; 256 KB deja margen para codificación UTF-8 de URLs legítimas largas. Content-Length superior al límite se rechaza con 413 antes de leer el stream; si falta o infravalora el tamaño, se cuentan los chunks y se cancela la lectura al cruzar el límite.
+- JSON o multipart malformado responde 400. La ruta `/api/mobile/profile` permite solicitudes sin Content-Length porque aplica el mismo límite de 6 MB al stream antes de llamar a `formData()`; el cliente Expo existente puede seguir enviando FormData sin depender de una cabecera de longitud.
+- Todas las llamadas `request.json()` y `request.formData()` de Route Handlers bajo `apps/web/app/api` se sustituyen por el helper acotado. Los Route Handlers restantes no leen cuerpos.
+- El proxy frontal también debe tener un límite superior compatible con los 6 MB permitidos por el perfil (por ejemplo, `client_max_body_size 7m` en Nginx); su configuración queda fuera de esta tarea.
+
 ## Validación de parámetros de búsqueda (issue #46)
 
 - `packages/shared/src/trips.ts` exporta un contrato de búsqueda que valida de forma independiente origen, destino, fechas exactas y mes flexible. Las fechas deben ser ISO reales y la vuelta no puede preceder a la ida.

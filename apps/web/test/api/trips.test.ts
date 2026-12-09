@@ -145,6 +145,18 @@ describe("GET /api/trips", () => {
 });
 
 describe("POST /api/trips", () => {
+  it("responde 400 a JSON malformado", async () => {
+    signInAs("owner");
+    const response = await create(
+      new Request("http://localhost/api/trips", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{malformed",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
   it("responde 401 sin sesión y no crea nada", async () => {
     expect((await create(createRequest(newTrip))).status).toBe(401);
     expect(await world.database().select().from(trips)).toHaveLength(2);
