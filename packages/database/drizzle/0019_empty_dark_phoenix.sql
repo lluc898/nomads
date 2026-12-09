@@ -1,0 +1,2 @@
+CREATE INDEX "trips_origin_airport_idx" ON "trips" USING btree ("origin_airport_id");--> statement-breakpoint
+CREATE INDEX "trips_destination_airport_idx" ON "trips" USING btree ("destination_airport_id");

@@ -238,7 +238,9 @@ export const trips = pgTable(
       trip.id,
     ),
     index("trips_origin_country_idx").on(trip.originCountryCode),
+    index("trips_origin_airport_idx").on(trip.originAirportId),
     index("trips_destination_country_idx").on(trip.destinationCountryCode),
+    index("trips_destination_airport_idx").on(trip.destinationAirportId),
   ],
 );
 
