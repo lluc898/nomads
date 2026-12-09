@@ -6,11 +6,12 @@ import { getUserProfileById } from "@viajeroshub/database";
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
+import { getSession } from "@/lib/auth/session";
 
 import { getProfileSetupUrl } from "./redirects";
 
 export async function getCurrentUser() {
-  const session = await auth();
+  const session = await getSession();
   return session?.user ?? null;
 }
 
@@ -36,7 +37,8 @@ export async function requireCompleteProfilePage(callbackUrl: string) {
 }
 
 export async function requireApiAuth() {
-  const user = await getCurrentUser();
+  const session = await auth();
+  const user = session?.user ?? null;
 
   if (!user?.id) {
     return {

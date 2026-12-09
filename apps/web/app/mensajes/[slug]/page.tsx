@@ -3,7 +3,7 @@ import { translate } from "@viajeroshub/shared";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { auth } from "@/auth";
+import { getSession } from "@/lib/auth/session";
 import { ArrowLeftIcon } from "@/components/icons";
 import { SiteHeader } from "@/components/site-header";
 import { getDatabase } from "@/lib/database";
@@ -16,7 +16,7 @@ export default async function GroupChatPage({
   params: Promise<{ slug: string }>;
 }) {
   const [session, locale, { slug }] = await Promise.all([
-    auth(),
+    getSession(),
     getRequestLocale(),
     params,
   ]);

@@ -3,7 +3,7 @@ import { formatSystemMessage, translate } from "@viajeroshub/shared";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/auth";
+import { getSession } from "@/lib/auth/session";
 import { MessagesIcon } from "@/components/icons";
 import { LocalTime } from "@/components/local-time";
 import { PageContainer } from "@/components/page-container";
@@ -13,7 +13,10 @@ import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
 export default async function MessagesPage() {
-  const [session, locale] = await Promise.all([auth(), getRequestLocale()]);
+  const [session, locale] = await Promise.all([
+    getSession(),
+    getRequestLocale(),
+  ]);
   if (!session?.user?.id) redirect("/acceso");
   const conversations = await listUserTripConversations(
     getDatabase(),

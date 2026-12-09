@@ -2,7 +2,8 @@ import { countUnreadNotifications } from "@viajeroshub/database";
 import { translate } from "@viajeroshub/shared";
 import Link from "next/link";
 
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
+import { getSession } from "@/lib/auth/session";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
@@ -20,7 +21,10 @@ async function signOutAction() {
 }
 
 export async function SiteHeader() {
-  const [session, locale] = await Promise.all([auth(), getRequestLocale()]);
+  const [session, locale] = await Promise.all([
+    getSession(),
+    getRequestLocale(),
+  ]);
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const unreadCount = session?.user?.id
     ? await countUnreadNotifications(getDatabase(), session.user.id)
