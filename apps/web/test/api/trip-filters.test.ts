@@ -1,4 +1,5 @@
 import {
+  countries,
   findTripCardPage,
   tripParticipants,
   trips,
@@ -159,6 +160,141 @@ describe("filtros de findTripCardPage", () => {
     expect(
       page.items.find((item) => item.slug === "expirado")?.availablePlaces,
     ).toBe(1);
+  });
+
+  it("aplica filtros de integrantes y plazas al total según el estado del viaje", async () => {
+    const id = randomUUID();
+    await world.database().insert(trips).values({
+      id,
+      slug: "publicado-con-expired",
+      creatorId: people.owner.id,
+      title: "publicado-con-expired",
+      description: "publicado-con-expired",
+      originCountryCode: "ES",
+      destinationCountryCode: "IT",
+      departureDate: "2099-05-01",
+      returnDate: "2099-05-08",
+      status: "published",
+      maxParticipants: 4,
+    });
+    await world
+      .database()
+      .insert(tripParticipants)
+      .values([
+        { tripId: id, userId: people.member.id, status: "expired" },
+        { tripId: id, userId: people.pending.id, status: "expired" },
+      ]);
+
+    expect(await search({ includeExpired: true, minParticipants: 3 })).toEqual([
+      "expirado",
+      "lleno",
+    ]);
+    expect(await search({ includeExpired: true, maxParticipants: 1 })).toEqual([
+      "amplio",
+      "publicado-con-expired",
+    ]);
+    expect(
+      await search({ includeExpired: true, minAvailableSpots: 3 }),
+    ).toEqual([
+      "amplio",
+      "publicado-con-expired",
+      "viaje-privado",
+      "viaje-publico",
+    ]);
+
+    const page = await findTripCardPage(world.database(), {
+      includeExpired: true,
+      minAvailableSpots: 3,
+      limit: 1,
+      includeTotal: true,
+    });
+    expect(page.total).toBe(4);
+    expect(page.items).toHaveLength(1);
+    const cards = await findTripCardPage(world.database(), {
+      includeExpired: true,
+      minAvailableSpots: 3,
+    });
+    expect(
+      cards.items.find((item) => item.slug === "publicado-con-expired")
+        ?.availablePlaces,
+    ).toBe(3);
+
+    const destinationId = randomUUID();
+    await world.database().insert(countries).values({
+      code: "FR",
+      name: "Francia",
+      nameEs: "Francia",
+      continentCode: "EU",
+      searchText: "francia",
+    });
+    await world.database().insert(trips).values({
+      id: destinationId,
+      slug: "destino-selectivo",
+      creatorId: people.owner.id,
+      title: "destino-selectivo",
+      description: "destino-selectivo",
+      originCountryCode: "ES",
+      destinationCountryCode: "FR",
+      departureDate: "2099-05-01",
+      returnDate: "2099-05-08",
+      status: "published",
+      maxParticipants: 5,
+    });
+    await world.database().insert(tripParticipants).values({
+      tripId: destinationId,
+      userId: people.member.id,
+      status: "approved",
+    });
+    const destinationPage = await findTripCardPage(world.database(), {
+      destination: "country:FR",
+      minAvailableSpots: 3,
+      includeTotal: true,
+    });
+    expect(destinationPage.total).toBe(1);
+    expect(destinationPage.items[0]?.slug).toBe("destino-selectivo");
+    expect(destinationPage.items[0]?.availablePlaces).toBe(3);
+  });
+
+  it("mantiene el total correcto al combinar solo origen y plazas mínimas", async () => {
+    await world.database().insert(countries).values({
+      code: "FR",
+      name: "Francia",
+      nameEs: "Francia",
+      continentCode: "EU",
+      searchText: "francia",
+    });
+    const addOriginTrip = async (slug: string, capacity: number) => {
+      const id = randomUUID();
+      await world.database().insert(trips).values({
+        id,
+        slug,
+        creatorId: people.owner.id,
+        title: slug,
+        description: slug,
+        originCountryCode: "FR",
+        destinationCountryCode: "IT",
+        departureDate: "2099-05-01",
+        returnDate: "2099-05-08",
+        status: "published",
+        maxParticipants: capacity,
+      });
+      await world.database().insert(tripParticipants).values({
+        tripId: id,
+        userId: people.member.id,
+        status: "approved",
+      });
+    };
+    await addOriginTrip("origen-con-plazas", 5);
+    await addOriginTrip("origen-sin-plazas", 3);
+
+    const page = await findTripCardPage(world.database(), {
+      origin: "country:FR",
+      minAvailableSpots: 3,
+      includeTotal: true,
+    });
+    expect(page.total).toBe(1);
+    expect(page.items.map((item) => item.slug)).toEqual(["origen-con-plazas"]);
+    expect(page.items[0]?.availablePlaces).toBe(3);
   });
 
   it("no permite deducir el presupuesto de un viaje privado", async () => {
