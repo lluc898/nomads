@@ -57,6 +57,7 @@ export async function getUserByMobileSession(
   const [user] = await database
     .select({
       id: users.id,
+      mobileSessionId: mobileSessions.id,
       name: users.name,
       email: users.email,
       image: users.image,

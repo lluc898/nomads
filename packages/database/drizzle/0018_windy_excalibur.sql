@@ -1,0 +1,3 @@
+ALTER TABLE "push_devices" ADD COLUMN "mobile_session_id" uuid;--> statement-breakpoint
+ALTER TABLE "push_devices" ADD CONSTRAINT "push_devices_mobile_session_id_mobile_sessions_id_fk" FOREIGN KEY ("mobile_session_id") REFERENCES "public"."mobile_sessions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "push_devices_mobile_session_idx" ON "push_devices" USING btree ("mobile_session_id");

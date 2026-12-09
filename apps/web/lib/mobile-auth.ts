@@ -101,7 +101,9 @@ export async function requireMobileAuth(request: Request) {
   const token = getBearerToken(request);
   if (!token) return null;
   const user = await getUserByMobileSession(getDatabase(), sha256(token));
-  return user ? { token, user } : null;
+  if (!user) return null;
+  const { mobileSessionId, ...profile } = user;
+  return { token, user: profile, mobileSessionId };
 }
 
 export async function revokeMobileAuth(request: Request) {
