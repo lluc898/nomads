@@ -2,6 +2,7 @@ import {
   createMobileAuthCode,
   mobileAuthCodes,
   mobileSessions,
+  pushDevices,
 } from "@viajeroshub/database";
 import { eq } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
@@ -66,6 +67,23 @@ describe("POST /api/mobile/auth/logout-all", () => {
     const current = await bearerFor(database, "member");
     const other = await bearerFor(database, "member");
     const ownerSession = await bearerFor(database, "owner");
+    await database.insert(pushDevices).values([
+      {
+        userId: people.member.id,
+        expoPushToken: "ExponentPushToken[a]",
+        platform: "ios",
+      },
+      {
+        userId: people.member.id,
+        expoPushToken: "ExponentPushToken[b]",
+        platform: "android",
+      },
+      {
+        userId: people.owner.id,
+        expoPushToken: "ExponentPushToken[c]",
+        platform: "ios",
+      },
+    ]);
 
     const response = await logoutAll(
       request("/api/mobile/auth/logout-all", current),
@@ -88,6 +106,9 @@ describe("POST /api/mobile/auth/logout-all", () => {
         )
       ).status,
     ).toBe(200);
+    // Sin sesión tampoco deben llegar avisos al móvil; los de otro usuario siguen.
+    const devices = await database.select().from(pushDevices);
+    expect(devices.map((device) => device.userId)).toEqual([people.owner.id]);
   });
 
   it("el cierre de sesión normal sigue afectando solo a su token", async () => {

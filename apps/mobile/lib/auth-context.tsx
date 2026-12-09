@@ -203,11 +203,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOutEverywhere = useCallback(async () => {
     if (!token) throw sessionExpired();
-    const pushToken = await SecureStore.getItemAsync(PUSH_TOKEN_KEY);
-    // Antes de revocar, mientras el token todavía vale.
-    if (pushToken)
-      await api.removePushToken(token, pushToken).catch(() => undefined);
-    // Si falla, la sesión local se mantiene y el error llega a la pantalla.
+    // El servidor también quita los dispositivos de notificaciones. Si falla,
+    // la sesión local se mantiene y el error llega a la pantalla.
     await api.logoutAllMobile(token);
     setToken(null);
     setProfile(null);

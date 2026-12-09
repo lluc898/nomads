@@ -1,7 +1,7 @@
 import { and, eq, gt, lte } from "drizzle-orm";
 
 import type { Database } from "./client";
-import { mobileAuthCodes, mobileSessions, users } from "./schema";
+import { mobileAuthCodes, mobileSessions, pushDevices, users } from "./schema";
 
 export async function createMobileAuthCode(
   database: Database,
@@ -85,16 +85,23 @@ export async function deleteMobileSession(
     .where(eq(mobileSessions.tokenHash, tokenHash));
 }
 
-/** Cierra todas las sesiones de la app de este usuario; devuelve cuántas. */
+/**
+ * Cierra todas las sesiones de la app de este usuario y le quita los
+ * dispositivos de notificaciones (un móvil perdido no debe seguir recibiendo
+ * avisos). Devuelve cuántas sesiones había.
+ */
 export async function deleteMobileSessionsForUser(
   database: Database,
   userId: string,
 ) {
-  const deleted = await database
-    .delete(mobileSessions)
-    .where(eq(mobileSessions.userId, userId))
-    .returning({ id: mobileSessions.id });
-  return deleted.length;
+  return database.transaction(async (transaction) => {
+    const deleted = await transaction
+      .delete(mobileSessions)
+      .where(eq(mobileSessions.userId, userId))
+      .returning({ id: mobileSessions.id });
+    await transaction.delete(pushDevices).where(eq(pushDevices.userId, userId));
+    return deleted.length;
+  });
 }
 
 /** Borra solo lo que ya ha caducado: sesiones y códigos de acceso. */
