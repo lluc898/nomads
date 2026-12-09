@@ -2,6 +2,13 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Viajes con fecha de vuelta pasada (issue #51)
+
+- Un viaje se considera pasado cuando `return_date < (now() at time zone 'Europe/Madrid')::date`; la vuelta sigue siendo válida durante todo el día indicado en Madrid. `packages/database/src/trip-date.ts` centraliza esta expresión SQL para que los listados, las uniones y el chat compartan la misma referencia horaria.
+- Los listados públicos excluyen viajes publicados pasados por defecto. `includeExpired=true` conserva el comportamiento de incluir viajes publicados pasados y viajes archivados; las consultas con `userId` (incluido «Mis viajes») mantienen el historial de sus propietarios e integrantes.
+- Las nuevas uniones y aceptaciones de solicitudes privadas a viajes pasados responden 409. Los mensajes de usuario también se rechazan con 409; los avisos internos de sistema siguen permitidos. El viaje permanece publicado y su detalle accesible: no hay cron, cambio de estado ni migración.
+- Los errores de viaje no disponible se localizan en las interfaces web y móvil mediante la clave compartida `tripUnavailable` en los ocho idiomas.
+
 ## Limitación de solicitudes (issue #49)
 
 - `apps/web/lib/rate-limit.ts` mantiene ventanas fijas en memoria por ruta e identidad, elimina entradas caducadas en cada comprobación y permite inyectar el reloj y vaciar el estado desde tests. Es un límite por proceso y asume el único contenedor web actual; si se ejecutan varias réplicas, se debe mover a un almacenamiento compartido.

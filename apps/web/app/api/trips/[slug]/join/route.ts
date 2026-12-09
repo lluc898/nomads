@@ -6,6 +6,7 @@ import {
   TripJoinCooldownError,
   TripNotFoundError,
   TripOwnerCannotJoinError,
+  TripUnavailableError,
 } from "@viajeroshub/database";
 import { tripJoinResultSchema } from "@viajeroshub/shared";
 
@@ -42,6 +43,11 @@ export async function POST(
     }
     return Response.json(tripJoinResultSchema.parse(result));
   } catch (error) {
+    if (error instanceof TripUnavailableError)
+      return Response.json(
+        { message: error.message, code: "trip_unavailable" },
+        { status: 409 },
+      );
     if (error instanceof TripJoinCooldownError)
       return Response.json({ message: error.message }, { status: 429 });
     if (error instanceof TripNotFoundError)

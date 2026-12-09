@@ -2,8 +2,9 @@ import {
   messages,
   notifications,
   tripParticipants,
+  trips,
 } from "@viajeroshub/database";
-import { eq } from "@viajeroshub/database/testing";
+import { eq, sql } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
 
 import { POST as leave } from "@/app/api/trips/[slug]/leave/route";
@@ -144,6 +145,27 @@ describe("POST /api/trips/[slug]/messages", () => {
       .from(messages)
       .where(eq(messages.content, "Voy"));
     expect(row?.senderId).toBe(people.member.id);
+  });
+
+  it("rechaza mensajes nuevos en viajes pasados y permite los avisos del sistema", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date - 1` })
+      .where(eq(trips.id, tripIds.private.id));
+    signInAs("member");
+
+    const response = await write({ content: "¿Sigue en pie?" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "trip_unavailable" });
+    expect(await storedMessages()).toHaveLength(2);
+
+    const leaveResponse = await leave(
+      apiRequest("/api/trips/x/leave", { method: "POST" }),
+      slug(),
+    );
+    expect(leaveResponse.status).toBe(200);
+    expect(await storedMessages()).toHaveLength(3);
   });
 });
 

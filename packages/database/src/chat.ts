@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 
 import type { Database } from "./client";
+import { tripReturnDateIsPast } from "./trip-date";
 import {
   conversations,
   messages,
@@ -24,6 +25,7 @@ import {
 export class TripChatNotFoundError extends Error {}
 export class TripChatAccessError extends Error {}
 export class TripChatRateLimitError extends Error {}
+export class TripChatUnavailableError extends Error {}
 
 const MAX_MESSAGES_PER_MINUTE = 20;
 const chatSubscribers = new Map<string, Set<() => void>>();
@@ -177,6 +179,9 @@ export async function sendTripMessage(
       input.userId,
       true,
     );
+    if (trip.returnDateIsPast) {
+      throw new TripChatUnavailableError("Este viaje ya ha terminado.");
+    }
     let [conversation] = await transaction
       .select({ id: conversations.id })
       .from(conversations)
@@ -302,7 +307,12 @@ async function requireTripChatAccess(
   write = false,
 ) {
   const [trip] = await database
-    .select({ id: trips.id, creatorId: trips.creatorId, status: trips.status })
+    .select({
+      id: trips.id,
+      creatorId: trips.creatorId,
+      status: trips.status,
+      returnDateIsPast: tripReturnDateIsPast(trips.returnDate),
+    })
     .from(trips)
     .where(
       and(

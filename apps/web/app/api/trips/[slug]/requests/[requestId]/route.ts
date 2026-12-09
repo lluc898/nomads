@@ -5,6 +5,7 @@ import {
   TripJoinRequestNotFoundError,
   TripNotFoundError,
   TripOwnerRequiredError,
+  TripUnavailableError,
 } from "@viajeroshub/database";
 import {
   tripJoinRequestIdSchema,
@@ -53,6 +54,11 @@ export async function PATCH(
     await sendNotificationPushes(database, notificationIds);
     return Response.json(result);
   } catch (error) {
+    if (error instanceof TripUnavailableError)
+      return Response.json(
+        { message: error.message, code: "trip_unavailable" },
+        { status: 409 },
+      );
     if (
       error instanceof TripNotFoundError ||
       error instanceof TripJoinRequestNotFoundError

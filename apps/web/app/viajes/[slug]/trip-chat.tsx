@@ -140,12 +140,14 @@ export function TripChat({
         body: JSON.stringify({ content: nextContent }),
       });
       const payload = (await response.json().catch(() => null)) as
-        ChatMessage | { message?: string } | null;
+        ChatMessage | { message?: string; code?: string } | null;
       if (!response.ok) {
         throw new Error(
-          payload && "message" in payload && payload.message
-            ? payload.message
-            : t("loadError"),
+          payload && "code" in payload && payload.code === "trip_unavailable"
+            ? t("tripUnavailable")
+            : payload && "message" in payload && payload.message
+              ? payload.message
+              : t("loadError"),
         );
       }
       setMessages((current) => [...current, payload as ChatMessage]);

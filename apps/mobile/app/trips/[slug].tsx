@@ -89,7 +89,11 @@ export default function TripDetailScreen() {
       await refreshTrip();
     } catch (caught) {
       setNotice(
-        caught instanceof Error ? caught.message : t("unexpectedError"),
+        isTripUnavailable(caught)
+          ? t("tripUnavailable")
+          : caught instanceof Error
+            ? caught.message
+            : t("unexpectedError"),
       );
     } finally {
       setBusy(false);
@@ -105,7 +109,11 @@ export default function TripDetailScreen() {
       await refreshTrip();
     } catch (caught) {
       setNotice(
-        caught instanceof Error ? caught.message : t("unexpectedError"),
+        isTripUnavailable(caught)
+          ? t("tripUnavailable")
+          : caught instanceof Error
+            ? caught.message
+            : t("unexpectedError"),
       );
     } finally {
       setBusy(false);
@@ -657,5 +665,13 @@ export default function TripDetailScreen() {
         ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+function isTripUnavailable(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "trip_unavailable"
   );
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import type { Database } from "./client";
 import * as schema from "./schema";
 
-export { eq } from "drizzle-orm";
+export { eq, sql } from "drizzle-orm";
 
 /** PostgreSQL en memoria con las migraciones reales aplicadas. */
 export async function createTestDatabase() {

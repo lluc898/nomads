@@ -2,10 +2,12 @@ import {
   messages,
   notifications,
   tripLinks,
+  joinTrip,
+  TripUnavailableError,
   tripParticipants,
   trips,
 } from "@viajeroshub/database";
-import { eq } from "@viajeroshub/database/testing";
+import { eq, sql } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
 
 import { POST as archive } from "@/app/api/trips/[slug]/archive/route";
@@ -147,6 +149,41 @@ describe("GET /api/trips", () => {
       ),
     );
     expect(response.status).toBe(200);
+  });
+});
+
+describe("uniones a viajes con fecha de vuelta pasada", () => {
+  it("rechaza la unión con un error tipado y HTTP 409", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date - 1` })
+      .where(eq(trips.id, tripIds.public.id));
+    signInAs("outsider");
+
+    await expect(
+      joinTrip(world.database(), tripIds.public.slug, people.outsider.id),
+    ).rejects.toBeInstanceOf(TripUnavailableError);
+
+    const response = await join(
+      apiRequest("/api/trips/x", { method: "POST" }),
+      slugOf("public"),
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "trip_unavailable" });
+  });
+
+  it("conserva el resultado duplicado de una solicitud pendiente", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date - 1` })
+      .where(eq(trips.id, tripIds.private.id));
+    signInAs("pending");
+
+    const response = await join(post(), slugOf("private"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "pending" });
   });
 });
 
@@ -573,6 +610,20 @@ describe("PATCH /api/trips/[slug]/requests/[requestId]", () => {
   it("no acepta la solicitud a través de otro viaje", async () => {
     signInAs("owner");
     expect((await patch({ action: "accept" }, "public")).status).toBe(404);
+    expect(await state()).toBe("pending");
+  });
+
+  it("responde 409 al aceptar una solicitud de un viaje pasado", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date - 1` })
+      .where(eq(trips.id, tripIds.private.id));
+    signInAs("owner");
+
+    const response = await patch({ action: "accept" });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "trip_unavailable" });
     expect(await state()).toBe("pending");
   });
 
