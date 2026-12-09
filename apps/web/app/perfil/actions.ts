@@ -3,10 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { deleteMobileSessionsForUser } from "@viajeroshub/database";
 import { translate } from "@viajeroshub/shared";
 
 import { requirePageAuth } from "@/lib/auth/guards";
 import { getSafeCallbackUrl } from "@/lib/auth/redirects";
+import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { saveProfile } from "@/lib/profile/save-profile";
 
@@ -39,5 +41,26 @@ export async function updateProfileAction(
     status: "success",
     imageUrl: result.profile.image ?? undefined,
     message: translate(await getRequestLocale(), "profileSaved"),
+  };
+}
+
+export type SignOutEverywhereState = {
+  status: "idle" | "error" | "success";
+  message?: string;
+};
+
+/** Solo actúa sobre el usuario de la sesión web; no recibe datos del cliente. */
+export async function signOutEverywhereAction(): Promise<SignOutEverywhereState> {
+  const user = await requirePageAuth();
+  const locale = await getRequestLocale();
+  try {
+    await deleteMobileSessionsForUser(getDatabase(), user.id);
+  } catch (error) {
+    console.error("Mobile sessions revocation failed", error);
+    return { status: "error", message: translate(locale, "unexpectedError") };
+  }
+  return {
+    status: "success",
+    message: translate(locale, "signOutEverywhereDone"),
   };
 }

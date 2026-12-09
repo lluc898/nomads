@@ -400,6 +400,14 @@ export function createApiClient({
       return mobileProfileSchema.parse(await response.json());
     },
 
+    async logoutAllMobile(token: string) {
+      const response = await fetcher(`${baseUrl}/mobile/auth/logout-all`, {
+        method: "POST",
+        headers: authorization(token),
+      });
+      if (!response.ok) throw await apiError(response);
+    },
+
     async logoutMobile(token: string) {
       await fetcher(`${baseUrl}/mobile/auth/logout`, {
         method: "POST",

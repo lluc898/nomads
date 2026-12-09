@@ -146,3 +146,9 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - **Qué cambia:** abrir `/movil/finalizar` o `/movil/acceso` con sesión web ya no emite ningún código. `/movil/acceso` muestra «Autorizar la app ViajerosHub en este dispositivo» con la cuenta y el destino, y solo el POST de ese formulario a `/movil/finalizar` crea el código (con comprobación de origen y 303 a la app). Un GET a `/movil/finalizar` solo redirige a la confirmación.
 - **Destinos aceptados (`getSafeMobileReturnUrl`):** por defecto solo `viajeroshub://auth/callback`. Para Expo Go se aceptan, con la ruta exacta `/--/auth/callback`, los orígenes `exp://` o `exps://` de `MOBILE_AUTH_DEV_RETURN_URLS` (lista separada por comas, p. ej. `exp://192.168.1.200:8081`) y el host exacto del túnel que contiene `EXPO_TUNNEL_FILE` (el mismo archivo que usa `/expo`). Ya no se aceptan `*.on.expo.app` ni `*.boltexpo.dev` en general.
 - **Despliegue:** el entorno de pruebas ya define `EXPO_TUNNEL_FILE` en `deploy/compose.yml`, así que Expo Go sigue funcionando sin cambios en `deploy/.env`. Un despliegue real no debe definir ni `MOBILE_AUTH_DEV_RETURN_URLS` ni `EXPO_TUNNEL_FILE`.
+
+## Cerrar sesión en todos los dispositivos (2026-12, issue #44)
+
+- **Qué hace:** revoca todas las sesiones de la app del usuario (`mobile_sessions`), incluida la actual. Desde la web, botón en `/perfil` (acción de servidor que solo usa el usuario de la sesión web); desde la app, en la pantalla de perfil, con confirmación; por API, `POST /api/mobile/auth/logout-all` con Bearer (401 sin token válido, 204 si revoca). El cierre de sesión web normal no toca las sesiones de la app.
+- **Limpieza:** al canjear un código (`/api/mobile/auth/exchange`) se borran las sesiones y los códigos caducados; si falla, el acceso sigue.
+- **App:** si la revocación falla (sin red), la sesión local se mantiene y se muestra el error; si va bien, borra la sesión local y el token de notificaciones.

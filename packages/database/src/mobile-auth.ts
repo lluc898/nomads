@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 
 import type { Database } from "./client";
 import { mobileAuthCodes, mobileSessions, users } from "./schema";
@@ -83,4 +83,27 @@ export async function deleteMobileSession(
   await database
     .delete(mobileSessions)
     .where(eq(mobileSessions.tokenHash, tokenHash));
+}
+
+/** Cierra todas las sesiones de la app de este usuario; devuelve cuántas. */
+export async function deleteMobileSessionsForUser(
+  database: Database,
+  userId: string,
+) {
+  const deleted = await database
+    .delete(mobileSessions)
+    .where(eq(mobileSessions.userId, userId))
+    .returning({ id: mobileSessions.id });
+  return deleted.length;
+}
+
+/** Borra solo lo que ya ha caducado: sesiones y códigos de acceso. */
+export async function deleteExpiredMobileAuthData(database: Database) {
+  const now = new Date();
+  await database
+    .delete(mobileSessions)
+    .where(lte(mobileSessions.expiresAt, now));
+  await database
+    .delete(mobileAuthCodes)
+    .where(lte(mobileAuthCodes.expiresAt, now));
 }
