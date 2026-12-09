@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { readJsonBody } from "@/lib/http/read-body";
 
@@ -34,4 +34,26 @@ describe("readJsonBody", () => {
       expect(chunksRead).toBe(2);
     },
   );
+
+  it("cancela el stream cuando read() falla", async () => {
+    let cancelled = false;
+    const request = new Request("http://localhost", {
+      method: "POST",
+      body: new ReadableStream<Uint8Array>(),
+      duplex: "half",
+    } as RequestInit & { duplex: "half" });
+    vi.spyOn(request.body!, "getReader").mockReturnValue({
+      read: async () => {
+        throw new Error("stream failed");
+      },
+      cancel: async () => {
+        cancelled = true;
+      },
+    } as unknown as ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>);
+
+    const result = await readJsonBody(request);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.response.status).toBe(400);
+    expect(cancelled).toBe(true);
+  });
 });

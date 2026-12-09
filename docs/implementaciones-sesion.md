@@ -166,3 +166,8 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - **Qué hace:** revoca todas las sesiones de la app del usuario (`mobile_sessions`), incluida la actual. Desde la web, botón en `/perfil` (acción de servidor que solo usa el usuario de la sesión web); desde la app, en la pantalla de perfil, con confirmación; por API, `POST /api/mobile/auth/logout-all` con Bearer (401 sin token válido, 204 si revoca). El cierre de sesión web normal no toca las sesiones de la app.
 - **Limpieza:** al canjear un código (`/api/mobile/auth/exchange`) se borran las sesiones y los códigos caducados; si falla, el acceso sigue.
 - **App:** si la revocación falla (sin red), la sesión local se mantiene y se muestra el error; si va bien, borra la sesión local y el token de notificaciones.
+
+## Límites de cuerpos HTTP (2026-12, issue #47)
+
+- Las lecturas de cuerpos en Route Handlers usan `readJsonBody` o los helpers de `readFormData` de `apps/web/lib/http/read-body.ts`, que limitan el tamaño antes de parsearlo. El formulario de confirmación móvil (`POST /movil/finalizar`) acepta `multipart/form-data` y `application/x-www-form-urlencoded` con un máximo de 16 KB; los formularios malformados responden 400 y los cuerpos mayores responden 413.
+- El helper consume el stream en fragmentos, cancela el lector al terminar o fallar y pasa el buffer recogido directamente al parser de `Response`.

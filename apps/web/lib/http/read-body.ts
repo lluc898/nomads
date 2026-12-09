@@ -1,4 +1,5 @@
 const DEFAULT_JSON_BODY_LIMIT = 16 * 1024;
+const DEFAULT_FORM_BODY_LIMIT = 16 * 1024;
 const TRIP_JSON_BODY_LIMIT = 256 * 1024;
 const PROFILE_MULTIPART_BODY_LIMIT = 6 * 1024 * 1024;
 
@@ -24,17 +25,31 @@ export async function readJsonBody(
   }
 }
 
+/** Reads multipart/form-data or application/x-www-form-urlencoded within a byte limit. */
+export async function readFormData(
+  request: Request,
+  maxBytes = DEFAULT_FORM_BODY_LIMIT,
+): Promise<BodyReadResult<FormData>> {
+  return readFormDataWithLimit(request, maxBytes);
+}
+
 export async function readMultipartFormData(
   request: Request,
   maxBytes = PROFILE_MULTIPART_BODY_LIMIT,
+): Promise<BodyReadResult<FormData>> {
+  return readFormDataWithLimit(request, maxBytes);
+}
+
+async function readFormDataWithLimit(
+  request: Request,
+  maxBytes: number,
 ): Promise<BodyReadResult<FormData>> {
   const body = await readRequestBody(request, maxBytes);
   if (!body.ok) return body;
 
   try {
-    const formDataBody = new ArrayBuffer(body.value.byteLength);
-    new Uint8Array(formDataBody).set(body.value);
-    const response = new Response(formDataBody, {
+    // readRequestBody allocates an exact-sized Uint8Array with an ArrayBuffer.
+    const response = new Response(body.value.buffer as ArrayBuffer, {
       headers: { "Content-Type": request.headers.get("content-type") ?? "" },
     });
     return { ok: true, value: await response.formData() };
@@ -67,13 +82,14 @@ async function readRequestBody(
       if (done) break;
       totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
-        await reader.cancel();
         return { ok: false, response: tooLarge() };
       }
       chunks.push(value);
     }
   } catch {
     return { ok: false, response: badRequest() };
+  } finally {
+    await reader.cancel().catch(() => undefined);
   }
 
   const bytes = new Uint8Array(totalBytes);
@@ -98,6 +114,7 @@ function tooLarge() {
 
 export const requestBodyLimits = {
   defaultJson: DEFAULT_JSON_BODY_LIMIT,
+  defaultForm: DEFAULT_FORM_BODY_LIMIT,
   tripJson: TRIP_JSON_BODY_LIMIT,
   profileMultipart: PROFILE_MULTIPART_BODY_LIMIT,
 } as const;

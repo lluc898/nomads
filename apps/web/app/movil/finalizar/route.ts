@@ -2,6 +2,7 @@ import { createMobileAuthCode } from "@viajeroshub/database";
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
+import { readFormData, requestBodyLimits } from "@/lib/http/read-body";
 import {
   createOpaqueToken,
   getSafeMobileReturnUrl,
@@ -35,14 +36,16 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
     return new Response("Solicitud no permitida.", { status: 403 });
   }
-  const form = await request.formData().catch(() => null);
+  const formResult = await readFormData(request, requestBodyLimits.defaultForm);
+  if (!formResult.ok) return formResult.response;
+  const form = formResult.value;
   const returnTo = getSafeMobileReturnUrl(
-    typeof form?.get("returnTo") === "string"
+    typeof form.get("returnTo") === "string"
       ? (form.get("returnTo") as string)
       : null,
   );
   const challenge =
-    typeof form?.get("challenge") === "string"
+    typeof form.get("challenge") === "string"
       ? (form.get("challenge") as string)
       : "";
   if (!returnTo || !isValidPkceChallenge(challenge)) {
