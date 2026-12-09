@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { parseLocationId, travelRouteSchema } from "./locations";
+import {
+  originLocationIdSchema,
+  parseLocationId,
+  selectedLocationIdSchema,
+  travelRouteSchema,
+} from "./locations";
 
 describe("travelRouteSchema", () => {
   it("accepts countries, airports and anywhere as destination", () => {
@@ -39,5 +44,24 @@ describe("parseLocationId", () => {
       airportId: 42,
     });
     expect(parseLocationId("anywhere")).toEqual({ kind: "anywhere" });
+  });
+});
+
+describe("airport location ids", () => {
+  it.each([
+    "airport:0",
+    "airport:01",
+    "airport:99999999999",
+    "airport:2147483648",
+  ])("rejects invalid airport ids in both location schemas: %s", (id) => {
+    expect(originLocationIdSchema.safeParse(id).success).toBe(false);
+    expect(selectedLocationIdSchema.safeParse(id).success).toBe(false);
+  });
+
+  it("accepts the largest signed PostgreSQL integer airport id", () => {
+    expect(originLocationIdSchema.parse("airport:2147483647")).toBe(
+      "airport:2147483647",
+    );
+    expect(selectedLocationIdSchema.parse("airport:1")).toBe("airport:1");
   });
 });

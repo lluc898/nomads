@@ -83,6 +83,18 @@ describe("filtros de findTripCardPage", () => {
     expect(await search({})).toEqual(all);
   });
 
+  it("ignora fechas ISO reales inválidas si se llama sin pasar por la API", async () => {
+    const invalidDate = await findTripCardPage(world.database(), {
+      departureDate: "2099-02-29",
+      returnDate: "2099-03-01",
+    });
+    const invalidMonth = await findTripCardPage(world.database(), {
+      flexibleMonth: "2099-13",
+    });
+    expect(invalidDate.items.map((item) => item.slug).sort()).toEqual(all);
+    expect(invalidMonth.items.map((item) => item.slug).sort()).toEqual(all);
+  });
+
   it("incluye los expirados solo si se pide, nunca borradores ni cerrados", async () => {
     expect(await search({ includeExpired: true })).toEqual(
       [...all, "expirado"].sort(),
@@ -171,6 +183,9 @@ describe("GET /api/trips con filtros", () => {
     "minAvailableSpots=-2",
     "minCapacity=5&maxCapacity=4",
     "includeExpired=1",
+    "departureDate=0000-01-01",
+    "flexibleMonth=0000-01",
+    "origin=airport%3A99999999999",
   ])("responde 400 con %s", async (query) => {
     const response = await get(query);
     expect(response.status).toBe(400);

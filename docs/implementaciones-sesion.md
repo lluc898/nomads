@@ -2,6 +2,13 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Validación de parámetros de búsqueda (issue #46)
+
+- `packages/shared/src/trips.ts` exporta un contrato de búsqueda que valida de forma independiente origen, destino, fechas exactas y mes flexible. Las fechas deben ser ISO reales y la vuelta no puede preceder a la ida.
+- `GET /api/trips` responde 400 con `message` y `errors` cuando los filtros de búsqueda o sus valores repetidos no son válidos. La web descarta parámetros de búsqueda inválidos o repetidos y muestra el aviso existente de filtros inválidos.
+- `findTripCardPage` ignora fechas y meses ISO inválidos aunque se invoque directamente. La ruta PATCH de solicitudes responde 404 ante un `requestId` que no sea UUID antes de acceder al repositorio de viajes.
+- Sin cambios en la app móvil: se mantiene compatible el contrato que envía sus búsquedas exactas y flexibles.
+
 ## Viajes expirados: baja por parte del creador
 
 - Se añadió `POST /api/trips/[slug]/archive`, accesible desde sesión web o token móvil. Solo el creador puede dar de baja el viaje.

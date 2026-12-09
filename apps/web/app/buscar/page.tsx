@@ -10,7 +10,7 @@ import { SearchTripGrid } from "@/components/search-trip-grid";
 import { SiteHeader } from "@/components/site-header";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
-import { readFilterParams } from "@/lib/search-filter-params";
+import { readFilterParams, readSearchParams } from "@/lib/search-filter-params";
 
 type SearchPageProps = {
   searchParams: Promise<{
@@ -33,44 +33,39 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
-  const { values: filterValues, urlParams: filterParams } =
-    readFilterParams(params);
+  const {
+    values: filterValues,
+    urlParams: filterParams,
+    invalid: repeatedFilterParams,
+  } = readFilterParams(params);
+  const {
+    values: searchValues,
+    urlParams: searchParamsForUrl,
+    invalid: invalidSearchParams,
+  } = readSearchParams(params);
   const parsedFilters = tripFiltersSchema.safeParse(filterValues);
   // Con filtros incoherentes se avisa y se busca sin ellos.
   const filters = parsedFilters.success ? parsedFilters.data : {};
+  const visibleFilterParams = parsedFilters.success ? filterParams : {};
   const hasFilters = Object.values(filters).some(
     (value) => value !== undefined,
   );
   const hasSearch = Boolean(
-    params.origen ||
-    params.destino ||
-    params.departureDate ||
-    params.flexibleMonth ||
+    searchValues.origin ||
+    searchValues.destination ||
+    searchValues.departureDate ||
+    searchValues.flexibleMonth ||
     hasFilters,
   );
-  const searchValues = {
-    origen: params.origen,
-    origenLabel: params.origenLabel,
-    destino: params.destino,
-    destinoLabel: params.destinoLabel,
-    departureDate: params.departureDate,
-    returnDate: params.returnDate,
-    flexibleMonth: params.flexibleMonth,
-  };
-  const searchOnly = Object.fromEntries(
-    Object.entries(searchValues).filter((entry): entry is [string, string] =>
-      Boolean(entry[1]),
-    ),
-  );
+  const searchOnly = searchParamsForUrl;
+  const cursor = Array.isArray(params.cursor) ? undefined : params.cursor;
+  const invalidParams =
+    invalidSearchParams || repeatedFilterParams || !parsedFilters.success;
   const page = await findTripCardPage(getDatabase(), {
     ...filters,
-    origin: params.origen,
-    destination: params.destino,
-    departureDate: params.departureDate,
-    returnDate: params.returnDate,
-    flexibleMonth: params.flexibleMonth,
+    ...searchValues,
     locale,
-    cursor: params.cursor,
+    cursor,
     limit: 12,
     includeTotal: hasSearch,
   });
@@ -94,24 +89,24 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           />
           <div className="mt-6">
             <SearchForm
-              keepParams={filterParams}
+              keepParams={visibleFilterParams}
               values={{
-                origin: params.origen,
-                originLabel: params.origenLabel,
-                destination: params.destino,
-                destinationLabel: params.destinoLabel,
-                departureDate: params.departureDate,
-                returnDate: params.returnDate,
-                flexibleMonth: params.flexibleMonth,
+                origin: searchValues.origin,
+                originLabel: searchOnly.origenLabel,
+                destination: searchValues.destination,
+                destinationLabel: searchOnly.destinoLabel,
+                departureDate: searchValues.departureDate,
+                returnDate: searchValues.returnDate,
+                flexibleMonth: searchValues.flexibleMonth,
               }}
             />
           </div>
           <SearchFilters
-            key={new URLSearchParams(filterParams).toString()}
+            key={new URLSearchParams(visibleFilterParams).toString()}
             locale={locale}
-            values={filterParams}
+            values={visibleFilterParams}
             searchParams={searchOnly}
-            invalid={!parsedFilters.success}
+            invalid={invalidParams}
           />
         </div>
       </section>
@@ -133,11 +128,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               initialPage={page}
               locale={locale}
               query={{
-                origin: params.origen,
-                destination: params.destino,
-                departureDate: params.departureDate,
-                returnDate: params.returnDate,
-                flexibleMonth: params.flexibleMonth,
+                ...searchValues,
                 ...(parsedFilters.success ? filterValues : {}),
               }}
             />

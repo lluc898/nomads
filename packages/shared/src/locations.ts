@@ -19,15 +19,20 @@ export const locationSearchQuerySchema = z.object({
     .transform((value) => value === "true"),
 });
 
+const airportLocationIdSchema = z
+  .string()
+  .regex(/^airport:[1-9]\d{0,9}$/)
+  .refine((value) => Number(value.slice("airport:".length)) <= 2_147_483_647);
+
 export const selectedLocationIdSchema = z.union([
   z.literal("anywhere"),
   z.string().regex(/^country:[A-Z]{2}$/),
-  z.string().regex(/^airport:\d+$/),
+  airportLocationIdSchema,
 ]);
 
 export const originLocationIdSchema = z.union([
   z.string().regex(/^country:[A-Z]{2}$/),
-  z.string().regex(/^airport:\d+$/),
+  airportLocationIdSchema,
 ]);
 
 export const travelRouteSchema = z.object({
