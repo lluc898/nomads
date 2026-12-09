@@ -166,5 +166,6 @@ describe("trip contracts", () => {
       type: "flight",
       href: "/go/860d88cc-b251-47f5-bc25-93694a854b4d",
     });
+    expect(detail.returnDateIsPast).toBe(false);
   });
 });

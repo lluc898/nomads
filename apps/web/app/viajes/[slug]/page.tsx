@@ -245,6 +245,7 @@ export default async function TripDetailPage({
               tripStatus={trip.status}
               status={trip.viewerMembershipStatus}
               isFull={trip.isFull}
+              returnDateIsPast={trip.returnDateIsPast}
               pendingRequests={trip.pendingRequests}
               locale={locale}
               chatLink={

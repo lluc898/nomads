@@ -31,6 +31,7 @@ import { Avatar } from "@/components/avatar";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { startSseReconnect } from "@/lib/sse-reconnect";
+import { isTripUnavailable } from "@/lib/trip-availability";
 
 /** Beyond this distance from the end the user is reading history: don't jump. */
 const READING_HISTORY_THRESHOLD = 120;
@@ -70,7 +71,8 @@ export function TripChat({
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const readOnly = Boolean(
     trip &&
-    (trip.status === "archived" ||
+    (trip.returnDateIsPast ||
+      trip.status === "archived" ||
       trip.viewerMembershipStatus === "left" ||
       trip.viewerMembershipStatus === "expired"),
   );
@@ -375,7 +377,13 @@ export function TripChat({
     </ScrollView>
   );
 
-  const composer = readOnly ? (
+  const composer = trip?.returnDateIsPast ? (
+    <Text
+      className={`rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ${standalone ? "" : "mt-4"}`}
+    >
+      {t("tripEndedNotice")}
+    </Text>
+  ) : readOnly ? (
     <Text
       className={`rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900 ${standalone ? "" : "mt-4"}`}
     >
@@ -500,13 +508,5 @@ export function TripChat({
         </View>
       </KeyboardAvoidingView>
     </View>
-  );
-}
-
-function isTripUnavailable(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "trip_unavailable"
   );
 }

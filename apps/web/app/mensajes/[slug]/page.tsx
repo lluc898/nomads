@@ -38,6 +38,7 @@ export default async function GroupChatPage({
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const readOnly =
     trip.status === "archived" ||
+    trip.returnDateIsPast ||
     trip.viewerMembershipStatus === "left" ||
     trip.viewerMembershipStatus === "expired";
   return (
@@ -69,7 +70,12 @@ export default async function GroupChatPage({
           </div>
         </div>
       </header>
-      <TripChat slug={trip.slug} locale={locale} readOnly={readOnly} />
+      <TripChat
+        slug={trip.slug}
+        locale={locale}
+        readOnly={readOnly}
+        tripReturnDateIsPast={trip.returnDateIsPast}
+      />
     </main>
   );
 }

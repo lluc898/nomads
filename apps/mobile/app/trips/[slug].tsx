@@ -26,6 +26,10 @@ import { DetailSkeleton, ErrorState } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
 import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
+import {
+  canShowTripJoinAction,
+  isTripUnavailable,
+} from "@/lib/trip-availability";
 
 export default function TripDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -321,7 +325,12 @@ export default function TripDetailScreen() {
 
             <View className="gap-5 px-5 pt-5">
               <View className="rounded-3xl border border-slate-200 bg-white p-5">
-                {trip.status === "archived" ? (
+                {trip.returnDateIsPast ? (
+                  <Text className="mb-4 rounded-xl bg-amber-50 p-4 font-semibold text-amber-900">
+                    {t("tripEndedNotice")}
+                  </Text>
+                ) : null}
+                {trip.status === "archived" && !trip.returnDateIsPast ? (
                   <View className="rounded-xl bg-slate-100 p-4">
                     <Text className="font-extrabold text-slate-900">
                       {t("tripClosed")}
@@ -347,7 +356,9 @@ export default function TripDetailScreen() {
                   <Text className="font-bold text-amber-700">
                     {t("requestPending")}
                   </Text>
-                ) : trip.isFull ? (
+                ) : !canShowTripJoinAction(
+                    trip.returnDateIsPast,
+                  ) ? null : trip.isFull ? (
                   <Text className="font-bold text-red-700">
                     {t("tripFull")}
                   </Text>
@@ -441,19 +452,21 @@ export default function TripDetailScreen() {
                           />
                         </Pressable>
                         <View className="mt-3 flex-row gap-2">
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{
-                              disabled: busy || trip.isFull,
-                            }}
-                            disabled={busy || trip.isFull}
-                            onPress={() => handleReview(request.id, "accept")}
-                            className="min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-500 disabled:opacity-50"
-                          >
-                            <Text className="font-bold text-white">
-                              {t("accept")}
-                            </Text>
-                          </Pressable>
+                          {!trip.returnDateIsPast ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityState={{
+                                disabled: busy || trip.isFull,
+                              }}
+                              disabled={busy || trip.isFull}
+                              onPress={() => handleReview(request.id, "accept")}
+                              className="min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-500 disabled:opacity-50"
+                            >
+                              <Text className="font-bold text-white">
+                                {t("accept")}
+                              </Text>
+                            </Pressable>
+                          ) : null}
                           <Pressable
                             accessibilityRole="button"
                             accessibilityState={{ disabled: busy }}
@@ -665,13 +678,5 @@ export default function TripDetailScreen() {
         ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function isTripUnavailable(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "code" in error &&
-    error.code === "trip_unavailable"
   );
 }

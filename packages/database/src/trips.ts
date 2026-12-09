@@ -850,6 +850,11 @@ export async function getTripDetail(
     .where(eq(trips.slug, slug))
     .limit(1);
   if (!trip || !["published", "archived"].includes(trip.status)) return null;
+  const [tripAvailability] = await database
+    .select({ returnDateIsPast: tripReturnDateIsPast(trips.returnDate) })
+    .from(trips)
+    .where(eq(trips.id, trip.id))
+    .limit(1);
   const [destinationCountryImage] = trip.destinationCountryCode
     ? await database
         .select({
@@ -957,6 +962,7 @@ export async function getTripDetail(
       : (displayNames.of(location.countryCode) ?? location.name);
   return {
     ...trip,
+    returnDateIsPast: tripAvailability?.returnDateIsPast ?? false,
     description: canViewPrivateContent ? trip.description : "",
     budget:
       canViewPrivateContent && trip.budget !== null
