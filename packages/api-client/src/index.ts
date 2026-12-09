@@ -89,6 +89,7 @@ export function createApiClient({
       const response = await fetcher(`${baseUrl}/trips?${search}`);
       // Un 400 explica qué filtro está mal.
       if (response.status === 400) throw await apiError(response);
+      if (response.status === 429) throw await apiError(response);
       if (!response.ok) {
         throw new Error(
           `No se pudieron cargar los viajes (${response.status})`,

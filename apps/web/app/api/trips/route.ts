@@ -3,6 +3,7 @@ import {
   findTripCardPage,
   getUserProfileById,
   InvalidTripLocationError,
+  TripCreationRateLimitError,
 } from "@viajeroshub/database";
 import {
   createTripInputSchema,
@@ -16,8 +17,22 @@ import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { readJsonBody, requestBodyLimits } from "@/lib/http/read-body";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitKey,
+  rateLimitResponse,
+  trustedClientIp,
+} from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const rate = checkRateLimit(
+    rateLimitKey("GET /api/trips", trustedClientIp(request.headers)),
+    RATE_LIMITS.tripSearch,
+  );
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfter);
   const url = new URL(request.url);
   const searchParams = searchTripParamsSchema.safeParse({
     origin: readQueryValue(url, "origin"),
@@ -89,7 +104,6 @@ export async function POST(request: Request) {
   const userId = await authenticatedUserId(request);
   if (!userId)
     return Response.json({ message: "No autorizado." }, { status: 401 });
-
   const body = await readJsonBody(request, requestBodyLimits.tripJson);
   if (!body.ok) return body.response;
 
@@ -120,9 +134,20 @@ export async function POST(request: Request) {
   }
 
   try {
-    const trip = await createPublishedTrip(getDatabase(), userId, parsed.data);
+    const trip = await createPublishedTrip(getDatabase(), userId, parsed.data, {
+      maxPerDay: RATE_LIMITS.tripCreation.limit,
+    });
     return Response.json(trip, { status: 201 });
   } catch (error) {
+    if (error instanceof TripCreationRateLimitError) {
+      return Response.json(
+        { message: "Has alcanzado el límite diario de creación de viajes." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(error.retryAfter) },
+        },
+      );
+    }
     if (error instanceof InvalidTripLocationError) {
       return Response.json({ message: error.message }, { status: 400 });
     }

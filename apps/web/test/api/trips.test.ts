@@ -203,6 +203,20 @@ describe("POST /api/trips", () => {
       .where(eq(trips.id, id));
     expect(trip?.creatorId).toBe(people.outsider.id);
   });
+
+  it("limita a 10 viajes por usuario en 24 horas, antes de insertar, con Retry-After", async () => {
+    signInAs("outsider");
+    for (let index = 0; index < 10; index += 1) {
+      expect((await create(createRequest(newTrip))).status).toBe(201);
+    }
+    const before = await world.database().select().from(trips);
+    const response = await create(createRequest(newTrip));
+    expect(response.status).toBe(429);
+    expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(await world.database().select().from(trips)).toHaveLength(
+      before.length,
+    );
+  });
 });
 
 describe("GET /api/trips/[slug]", () => {
