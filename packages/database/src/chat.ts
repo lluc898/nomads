@@ -41,6 +41,8 @@ export async function listUserTripConversations(
     lastMessage: string | null;
     lastMessageAt: Date | string | null;
     lastSenderName: string | null;
+    lastMessageKind: "message" | "system" | null;
+    lastSystemAction: string | null;
     unreadCount: number | string;
   }>(sql`
     select
@@ -49,6 +51,8 @@ export async function listUserTripConversations(
       latest.content as "lastMessage",
       latest.created_at as "lastMessageAt",
       sender.display_name as "lastSenderName",
+      latest.kind as "lastMessageKind",
+      latest.system_action as "lastSystemAction",
       (
         select count(*)
         from notifications n
@@ -60,7 +64,7 @@ export async function listUserTripConversations(
     from trips t
     left join conversations c on c.trip_id = t.id
     left join lateral (
-      select m.content, m.created_at, m.sender_id
+      select m.content, m.created_at, m.sender_id, m.kind, m.system_action
       from messages m
       where m.conversation_id = c.id
         -- Quien abandonó el viaje no ve nada posterior a su salida.
@@ -97,6 +101,8 @@ export async function listUserTripConversations(
       ? new Date(row.lastMessageAt).toISOString()
       : null,
     lastSenderName: row.lastSenderName,
+    lastMessageKind: row.lastMessageKind,
+    lastSystemAction: row.lastSystemAction,
     unreadCount: Number(row.unreadCount),
   }));
 }
@@ -141,6 +147,7 @@ export async function listTripMessages(
       id: messages.id,
       content: messages.content,
       kind: messages.kind,
+      systemAction: messages.systemAction,
       createdAt: messages.createdAt,
       senderId: users.id,
       senderName: users.name,
@@ -230,6 +237,7 @@ export async function sendTripMessage(
         id: messages.id,
         content: messages.content,
         kind: messages.kind,
+        systemAction: messages.systemAction,
         createdAt: messages.createdAt,
       });
     const [author] = await transaction
@@ -325,7 +333,7 @@ async function requireTripChatAccess(
   if (trip.creatorId === userId) {
     if (write && trip.status !== "published") {
       throw new TripChatAccessError(
-        "Este chat estÃ¡ disponible solo para consulta.",
+        "Este chat está disponible solo para consulta.",
       );
     }
     return { ...trip, leftParticipantId: null };
@@ -351,7 +359,7 @@ async function requireTripChatAccess(
     (trip.status !== "published" || participant.status !== "approved")
   ) {
     throw new TripChatAccessError(
-      "Este chat estÃ¡ disponible solo para consulta.",
+      "Este chat está disponible solo para consulta.",
     );
   }
   return {
@@ -365,6 +373,7 @@ function toChatMessage(
     id: string;
     content: string;
     kind: "message" | "system";
+    systemAction: string | null;
     createdAt: Date;
     senderId: string;
     senderName: string | null;
@@ -377,6 +386,7 @@ function toChatMessage(
     id: row.id,
     content: row.content,
     kind: row.kind,
+    systemAction: row.systemAction,
     createdAt: row.createdAt.toISOString(),
     isOwn: row.senderId === viewerUserId,
     author: {

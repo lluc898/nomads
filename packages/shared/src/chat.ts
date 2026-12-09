@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { translate, type SupportedLocale, type TranslationKey } from "./i18n";
+
 export const CHAT_MESSAGE_MAX_LENGTH = 1_000;
 
 export const sendChatMessageSchema = z.object({
@@ -12,6 +14,7 @@ export const chatMessageSchema = z.object({
   createdAt: z.iso.datetime(),
   isOwn: z.boolean(),
   kind: z.enum(["message", "system"]),
+  systemAction: z.string().nullable(),
   author: z.object({
     userId: z.uuid(),
     name: z.string().nullable(),
@@ -30,6 +33,8 @@ export const tripConversationSummarySchema = z.object({
   lastMessage: z.string().nullable(),
   lastMessageAt: z.iso.datetime().nullable(),
   lastSenderName: z.string().nullable(),
+  lastMessageKind: z.enum(["message", "system"]).nullable(),
+  lastSystemAction: z.string().nullable(),
   unreadCount: z.number().int().nonnegative(),
 });
 
@@ -43,3 +48,29 @@ export type SendChatMessage = z.infer<typeof sendChatMessageSchema>;
 export type TripConversationSummary = z.infer<
   typeof tripConversationSummarySchema
 >;
+
+export function formatSystemMessage(
+  t: (key: TranslationKey, values?: Record<string, string | number>) => string,
+  action: string | null,
+  actorName: string | null | undefined,
+  fallbackContent?: string,
+) {
+  if (action !== "joined" && action !== "left") return fallbackContent ?? "";
+  return t(action === "joined" ? "chatMemberJoined" : "chatMemberLeft", {
+    name: actorName?.trim() || t("aTraveler"),
+  });
+}
+
+export function formatSystemMessageForLocale(
+  locale: SupportedLocale,
+  action: string | null,
+  actorName: string | null | undefined,
+  fallbackContent?: string,
+) {
+  return formatSystemMessage(
+    (key, values) => translate(locale, key, values),
+    action,
+    actorName,
+    fallbackContent,
+  );
+}

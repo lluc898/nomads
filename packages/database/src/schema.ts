@@ -305,6 +305,7 @@ export const messages = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     content: text("content").notNull(),
     kind: messageKind("kind").default("message").notNull(),
+    systemAction: text("system_action"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import {
   buildChatTimeline,
+  formatSystemMessage,
   CHAT_MESSAGE_MAX_LENGTH,
   formatChatDay,
   formatParticipants,
@@ -300,7 +301,12 @@ export function TripChat({
                 className="mt-3 self-center rounded-full bg-slate-200/70 px-4 py-2"
               >
                 <Text className="text-center text-sm font-medium text-slate-600">
-                  {message.content}
+                  {formatSystemMessage(
+                    t,
+                    message.systemAction,
+                    message.content,
+                    message.content,
+                  )}
                 </Text>
                 {showTime ? (
                   <Text className="mt-1 text-center text-[11px] text-slate-500">
