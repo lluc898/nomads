@@ -430,6 +430,7 @@ async function apiError(response: Response) {
   const payload = (await response.json().catch(() => null)) as {
     message?: unknown;
     errors?: unknown;
+    code?: unknown;
   } | null;
   const error = new Error(
     typeof payload?.message === "string"
@@ -439,5 +440,6 @@ async function apiError(response: Response) {
   return Object.assign(error, {
     status: response.status,
     errors: payload?.errors,
+    code: payload?.code,
   });
 }

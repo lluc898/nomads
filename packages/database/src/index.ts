@@ -6,3 +6,4 @@ export * from "./notifications";
 export * from "./profiles";
 export * from "./schema";
 export * from "./trips";
+export * from "./trip-date";

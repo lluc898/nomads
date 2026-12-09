@@ -3,7 +3,7 @@ import {
   tripParticipants,
   trips,
 } from "@viajeroshub/database";
-import { eq } from "@viajeroshub/database/testing";
+import { eq, sql } from "@viajeroshub/database/testing";
 import type { TripFilters } from "@viajeroshub/shared";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -99,6 +99,37 @@ describe("filtros de findTripCardPage", () => {
     expect(await search({ includeExpired: true })).toEqual(
       [...all, "expirado"].sort(),
     );
+  });
+
+  it("oculta viajes de vuelta pasada por defecto, pero los incluye al pedir expirados", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date - 1` })
+      .where(eq(trips.id, tripIds.public.id));
+
+    expect(await search({})).not.toContain("viaje-publico");
+    expect(await search({ includeExpired: true })).toContain("viaje-publico");
+  });
+
+  it("mantiene visibles los viajes cuya vuelta es hoy en Madrid", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date` })
+      .where(eq(trips.id, tripIds.public.id));
+
+    expect(await search({})).toContain("viaje-publico");
+  });
+
+  it("conserva los viajes pasados en consultas de mis viajes", async () => {
+    await world
+      .database()
+      .update(trips)
+      .set({ returnDate: sql`(now() at time zone 'Europe/Madrid')::date - 1` })
+      .where(eq(trips.id, tripIds.public.id));
+
+    expect(await search({}, people.member.id)).toContain("viaje-publico");
   });
 
   it.each<[TripFilters, string[]]>([

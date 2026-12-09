@@ -20,6 +20,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  not,
   or,
   sql,
   type SQL,
@@ -27,6 +28,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./client";
+import { tripReturnDateIsPast } from "./trip-date";
 import {
   affiliateClicks,
   airports,
@@ -47,6 +49,7 @@ export class TripCreationRateLimitError extends Error {
 }
 export class TripNotFoundError extends Error {}
 export class TripOwnerCannotJoinError extends Error {}
+export class TripUnavailableError extends Error {}
 export class TripFullError extends Error {}
 export class TripJoinCooldownError extends Error {}
 export class TripJoinRequestNotFoundError extends Error {}
@@ -184,6 +187,7 @@ export async function joinTrip(
         creatorId: trips.creatorId,
         visibility: trips.visibility,
         maxParticipants: trips.maxParticipants,
+        returnDateIsPast: tripReturnDateIsPast(trips.returnDate),
       })
       .from(trips)
       .where(and(eq(trips.slug, slug), eq(trips.status, "published")))
@@ -217,6 +221,10 @@ export async function joinTrip(
       .limit(1);
     if (existing?.status === "approved" || existing?.status === "pending") {
       return { status: existing.status, created: false };
+    }
+
+    if (trip.returnDateIsPast) {
+      throw new TripUnavailableError("Este viaje ya ha terminado.");
     }
 
     if (existing?.status === "left" && existing.respondedAt) {
@@ -325,6 +333,7 @@ export async function reviewTripJoinRequest(
         id: trips.id,
         creatorId: trips.creatorId,
         maxParticipants: trips.maxParticipants,
+        returnDateIsPast: tripReturnDateIsPast(trips.returnDate),
       })
       .from(trips)
       .where(and(eq(trips.slug, input.slug), eq(trips.status, "published")))
@@ -335,6 +344,9 @@ export async function reviewTripJoinRequest(
       throw new TripOwnerRequiredError(
         "Solo el creador puede gestionar solicitudes.",
       );
+    }
+    if (input.action === "accept" && trip.returnDateIsPast) {
+      throw new TripUnavailableError("Este viaje ya ha terminado.");
     }
     const [request] = await transaction
       .select({ id: tripParticipants.id, userId: tripParticipants.userId })
@@ -589,6 +601,14 @@ export async function findTripCardPage(
       ? inArray(trips.status, ["published", "archived"])
       : eq(trips.status, "published"),
   ];
+  if (!input.userId && !input.includeInactive && !input.includeExpired) {
+    conditions.push(
+      or(
+        isNull(trips.returnDate),
+        not(tripReturnDateIsPast(trips.returnDate)),
+      )!,
+    );
+  }
   // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
   const memberCount = sql<number>`(
     select count(*)::int from ${tripParticipants}

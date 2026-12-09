@@ -203,7 +203,13 @@ export function TripChat({
       setMessages((current) => [...current, message]);
       setContent("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : t("unexpectedError"));
+      setError(
+        isTripUnavailable(caught)
+          ? t("tripUnavailable")
+          : caught instanceof Error
+            ? caught.message
+            : t("unexpectedError"),
+      );
     } finally {
       setSending(false);
     }
@@ -488,5 +494,13 @@ export function TripChat({
         </View>
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+function isTripUnavailable(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    error.code === "trip_unavailable"
   );
 }

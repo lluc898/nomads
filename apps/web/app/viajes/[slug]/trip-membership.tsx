@@ -48,9 +48,16 @@ export function TripMembership({
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
+        code?: string;
         status?: "pending" | "approved";
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
+      if (!response.ok) {
+        throw new Error(
+          payload?.code === "trip_unavailable"
+            ? t("tripUnavailable")
+            : (payload?.message ?? t("loadError")),
+        );
+      }
       setMessage(
         payload?.status === "pending" ? t("requestSent") : t("joinedSuccess"),
       );
@@ -73,8 +80,15 @@ export function TripMembership({
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
+        code?: string;
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
+      if (!response.ok) {
+        throw new Error(
+          payload?.code === "trip_unavailable"
+            ? t("tripUnavailable")
+            : (payload?.message ?? t("loadError")),
+        );
+      }
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t("loadError"));

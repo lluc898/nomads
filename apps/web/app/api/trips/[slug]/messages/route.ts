@@ -6,6 +6,7 @@ import {
   TripChatAccessError,
   TripChatNotFoundError,
   TripChatRateLimitError,
+  TripChatUnavailableError,
 } from "@viajeroshub/database";
 import {
   chatMessageSchema,
@@ -86,6 +87,12 @@ function noStore() {
 }
 
 function chatErrorResponse(error: unknown) {
+  if (error instanceof TripChatUnavailableError) {
+    return Response.json(
+      { message: error.message, code: "trip_unavailable" },
+      { status: 409 },
+    );
+  }
   if (error instanceof TripChatNotFoundError) {
     return Response.json({ message: error.message }, { status: 404 });
   }
