@@ -17,6 +17,15 @@ import { Platform } from "react-native";
 
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
+import {
+  emptyNotifications,
+  loadFailed,
+  loadSucceeded,
+  markedAllRead,
+  markedRead,
+  notificationsFor,
+  refreshStarted,
+} from "@/lib/notifications-state";
 import { PUSH_TOKEN_KEY } from "@/lib/push-constants";
 
 Notifications.setNotificationHandler({
@@ -47,47 +56,45 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { locale } = useI18n();
   const {
     status,
+    profile,
     listNotifications,
     markNotificationRead,
     subscribeNotifications,
     registerPushToken,
   } = useAuth();
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const owner = profile?.id ?? null;
+  const [state, setState] = useState(() => emptyNotifications(owner));
+  // Reset while rendering, so another account's data is never painted.
+  if (state.owner !== owner) setState(notificationsFor(state, owner));
+  const { notifications, unreadCount, loading, error } = notificationsFor(
+    state,
+    owner,
+  );
 
   const refresh = useCallback(async () => {
     if (status !== "signedIn") return;
-    setError(false);
+    setState((current) => refreshStarted(current, owner));
     try {
       const center = await listNotifications();
-      setNotifications(center.notifications);
-      setUnreadCount(center.unreadCount);
+      setState((current) => loadSucceeded(current, owner, center));
     } catch (caught) {
       console.warn("Notifications load failed", caught);
-      setError(true);
+      setState((current) => loadFailed(current, owner));
       throw caught;
-    } finally {
-      setLoading(false);
     }
-  }, [listNotifications, status]);
+  }, [listNotifications, owner, status]);
 
   useEffect(() => {
     if (status !== "signedIn") return;
     let active = true;
     listNotifications()
       .then((center) => {
-        if (!active) return;
-        setNotifications(center.notifications);
-        setUnreadCount(center.unreadCount);
+        if (active)
+          setState((current) => loadSucceeded(current, owner, center));
       })
       .catch((caught) => {
         console.warn("Initial notifications load failed", caught);
-        if (active) setError(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+        if (active) setState((current) => loadFailed(current, owner));
       });
     const controller = new AbortController();
     let reconnect: ReturnType<typeof setTimeout> | undefined;
@@ -105,7 +112,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       controller.abort();
       if (reconnect) clearTimeout(reconnect);
     };
-  }, [listNotifications, refresh, status, subscribeNotifications]);
+  }, [listNotifications, owner, refresh, status, subscribeNotifications]);
 
   useEffect(() => {
     if (status !== "signedIn" || !Device.isDevice) return;
@@ -146,30 +153,16 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   const markRead = useCallback(
     async (notificationId: string) => {
-      const wasUnread = notifications.some(
-        (notification) =>
-          notification.id === notificationId && !notification.isRead,
-      );
-      setNotifications((current) =>
-        current.map((notification) =>
-          notification.id === notificationId
-            ? { ...notification, isRead: true }
-            : notification,
-        ),
-      );
-      if (wasUnread) setUnreadCount((current) => Math.max(0, current - 1));
+      setState((current) => markedRead(current, owner, notificationId));
       await markNotificationRead({ notificationId });
     },
-    [markNotificationRead, notifications],
+    [markNotificationRead, owner],
   );
 
   const markAllRead = useCallback(async () => {
-    setNotifications((current) =>
-      current.map((notification) => ({ ...notification, isRead: true })),
-    );
-    setUnreadCount(0);
+    setState((current) => markedAllRead(current, owner));
     await markNotificationRead({ all: true });
-  }, [markNotificationRead]);
+  }, [markNotificationRead, owner]);
 
   const value = useMemo(
     () => ({
