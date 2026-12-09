@@ -8,6 +8,10 @@ node_modules
 dist
 coverage
 *.log
+deploy/
 .env
-.env.local
-.env.*.local
+.env.*
+**/.env
+**/.env.*
+!/.env.example
+!**/.env.example

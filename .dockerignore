@@ -8,7 +8,11 @@ node_modules
 dist
 coverage
 *.log
-.env
-.env.local
-.env.*.local
 apps/mobile
+deploy/
+.env
+.env.*
+**/.env
+**/.env.*
+!/.env.example
+!**/.env.example

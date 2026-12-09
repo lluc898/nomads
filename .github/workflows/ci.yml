@@ -16,6 +16,17 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  docker-no-env:
+    name: docker-no-env
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - run: bash scripts/check-docker-no-env.sh
+
   ci:
     name: ci
     runs-on: ubuntu-latest
