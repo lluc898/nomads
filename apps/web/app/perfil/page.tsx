@@ -12,6 +12,7 @@ import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
 import { ProfileForm } from "./profile-form";
+import { SignOutEverywhere } from "./sign-out-everywhere";
 
 export const metadata = {
   title: "Mi perfil | ViajerosHub",
@@ -63,6 +64,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             callbackUrl={profile.username ? undefined : callbackUrl}
           />
         </div>
+
+        {profile.username ? (
+          <div className="mt-6 rounded-3xl border border-slate-200 bg-white p-6 sm:p-9">
+            <SignOutEverywhere />
+          </div>
+        ) : null}
       </PageContainer>
     </main>
   );

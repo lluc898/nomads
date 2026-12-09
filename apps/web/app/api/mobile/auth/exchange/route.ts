@@ -1,4 +1,7 @@
-import { exchangeMobileAuthCode } from "@viajeroshub/database";
+import {
+  deleteExpiredMobileAuthData,
+  exchangeMobileAuthCode,
+} from "@viajeroshub/database";
 import { mobileAuthExchangeSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
@@ -32,6 +35,11 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  // Limpieza de lo caducado: si falla, el acceso sigue adelante.
+  await deleteExpiredMobileAuthData(getDatabase()).catch((error: unknown) =>
+    console.warn("Mobile auth cleanup failed", error),
+  );
 
   return Response.json({ token, expiresInDays: MOBILE_SESSION_DAYS });
 }

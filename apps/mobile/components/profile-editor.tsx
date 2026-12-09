@@ -32,7 +32,7 @@ type Availability = "idle" | "checking" | "available" | "taken" | "invalid";
 export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   const tabBarInset = useTabBarInset();
   const { t } = useI18n();
-  const { profile, saveProfile, signOut } = useAuth();
+  const { profile, saveProfile, signOut, signOutEverywhere } = useAuth();
   const [username, setUsername] = useState(profile?.username ?? "");
   const [instagram, setInstagram] = useState(
     instagramHandleFromUrl(profile?.instagramUrl ?? null),
@@ -41,6 +41,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   const [availability, setAvailability] = useState<Availability>("idle");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [everywhereError, setEverywhereError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const usernameIsFixed = Boolean(profile?.username);
   const avatarUrl = photo?.uri ?? absoluteMediaUrl(profile?.image ?? null);
@@ -81,6 +82,21 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       .join("")
       .toUpperCase();
   }, [profile?.name, username]);
+
+  function confirmSignOutEverywhere() {
+    Alert.alert(t("signOutEverywhere"), t("signOutEverywhereConfirm"), [
+      { text: t("cancel"), style: "cancel" },
+      {
+        text: t("signOutEverywhere"),
+        style: "destructive",
+        onPress: () => {
+          setEverywhereError(false);
+          // Si va bien, la sesión se cierra y esta pantalla desaparece.
+          signOutEverywhere().catch(() => setEverywhereError(true));
+        },
+      },
+    ]);
+  }
 
   async function pickPhoto() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -316,6 +332,30 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
             >
               <Text className="font-bold text-red-600">{t("navSignOut")}</Text>
             </Pressable>
+          ) : null}
+          {!mandatory ? (
+            <>
+              <Pressable
+                accessibilityRole="button"
+                onPress={confirmSignOutEverywhere}
+                className="h-12 items-center justify-center rounded-xl"
+              >
+                <Text className="font-bold text-red-600">
+                  {t("signOutEverywhere")}
+                </Text>
+              </Pressable>
+              <Text className="px-2 text-center text-xs leading-5 text-slate-500">
+                {t("signOutEverywhereHelp")}
+              </Text>
+              {everywhereError ? (
+                <Text
+                  accessibilityRole="alert"
+                  className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700"
+                >
+                  {t("unexpectedError")}
+                </Text>
+              ) : null}
+            </>
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>

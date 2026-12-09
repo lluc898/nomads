@@ -33,6 +33,7 @@ type AuthContextValue = {
   signIn: () => Promise<void>;
   completeSignIn: (url: string) => Promise<void>;
   signOut: () => Promise<void>;
+  signOutEverywhere: () => Promise<void>;
   saveProfile: (formData: FormData) => Promise<MobileProfile>;
   refreshProfile: () => Promise<void>;
   createTrip: (input: CreateTripInput) => Promise<void>;
@@ -200,6 +201,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logoutMobile(currentToken).catch(() => undefined);
   }, [token]);
 
+  const signOutEverywhere = useCallback(async () => {
+    if (!token) throw sessionExpired();
+    // El servidor también quita los dispositivos de notificaciones. Si falla,
+    // la sesión local se mantiene y el error llega a la pantalla.
+    await api.logoutAllMobile(token);
+    setToken(null);
+    setProfile(null);
+    setStatus("signedOut");
+    await SecureStore.deleteItemAsync(SESSION_KEY);
+    await SecureStore.deleteItemAsync(PUSH_TOKEN_KEY);
+  }, [sessionExpired, token]);
+
   const saveProfile = useCallback(
     async (formData: FormData) => {
       if (!token) throw sessionExpired();
@@ -359,6 +372,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn,
       completeSignIn,
       signOut,
+      signOutEverywhere,
       saveProfile,
       refreshProfile,
       createTrip,
@@ -386,6 +400,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       saveProfile,
       signIn,
       signOut,
+      signOutEverywhere,
       status,
       createTrip,
       listMyTrips,

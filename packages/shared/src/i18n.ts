@@ -54,6 +54,14 @@ const es = {
   goToTrip: "Ver viaje",
   navProfile: "Mi perfil",
   navSignOut: "Cerrar sesión",
+  signOutEverywhere: "Cerrar sesión en todos los dispositivos",
+  signOutEverywhereHelp:
+    "Cierra la sesión de la app en todos los móviles donde la hayas iniciado. La sesión de la web no cambia.",
+  signOutEverywhereConfirm:
+    "¿Cerrar la sesión de la app en todos tus dispositivos? Tendrás que volver a iniciar sesión en cada uno.",
+  signOutEverywhereDone:
+    "Se ha cerrado la sesión de la app en todos tus dispositivos.",
+  cancel: "Cancelar",
   navSignIn: "Iniciar sesión",
   navCreate: "Crear viaje",
   navAccount: "Mi cuenta",
@@ -380,6 +388,14 @@ const en: Messages = {
   goToTrip: "View trip",
   navProfile: "My profile",
   navSignOut: "Sign out",
+  signOutEverywhere: "Sign out of all devices",
+  signOutEverywhereHelp:
+    "Signs the app out on every phone where you are signed in. Your web session is not affected.",
+  signOutEverywhereConfirm:
+    "Sign out of the app on all your devices? You will have to sign in again on each one.",
+  signOutEverywhereDone:
+    "You have been signed out of the app on all your devices.",
+  cancel: "Cancel",
   navSignIn: "Sign in",
   navCreate: "Create trip",
   navAccount: "My account",
@@ -698,6 +714,14 @@ const ca: Messages = {
   goToTrip: "Veure viatge",
   navProfile: "El meu perfil",
   navSignOut: "Tanca la sessió",
+  signOutEverywhere: "Tanca la sessió a tots els dispositius",
+  signOutEverywhereHelp:
+    "Tanca la sessió de l'app a tots els mòbils on l'hagis iniciada. La sessió del web no canvia.",
+  signOutEverywhereConfirm:
+    "Vols tancar la sessió de l'app a tots els teus dispositius? Hauràs de tornar a iniciar-la a cadascun.",
+  signOutEverywhereDone:
+    "S'ha tancat la sessió de l'app a tots els teus dispositius.",
+  cancel: "Cancel·la",
   navSignIn: "Inicia la sessió",
   navCreate: "Crear viatge",
   navAccount: "El meu compte",
@@ -988,6 +1012,14 @@ const fr: Messages = {
   goToTrip: "Voir le voyage",
   navProfile: "Mon profil",
   navSignOut: "Se déconnecter",
+  signOutEverywhere: "Se déconnecter de tous les appareils",
+  signOutEverywhereHelp:
+    "Déconnecte l'application sur tous les téléphones où vous êtes connecté. La session web ne change pas.",
+  signOutEverywhereConfirm:
+    "Déconnecter l'application sur tous vos appareils ? Vous devrez vous reconnecter sur chacun.",
+  signOutEverywhereDone:
+    "L'application a été déconnectée sur tous vos appareils.",
+  cancel: "Annuler",
   navSignIn: "Se connecter",
   navCreate: "Créer un voyage",
   navAccount: "Mon compte",
@@ -1279,6 +1311,13 @@ const de: Messages = {
   goToTrip: "Reise ansehen",
   navProfile: "Mein Profil",
   navSignOut: "Abmelden",
+  signOutEverywhere: "Auf allen Geräten abmelden",
+  signOutEverywhereHelp:
+    "Meldet die App auf allen Handys ab, auf denen du angemeldet bist. Die Web-Sitzung bleibt unverändert.",
+  signOutEverywhereConfirm:
+    "Die App auf allen deinen Geräten abmelden? Du musst dich auf jedem erneut anmelden.",
+  signOutEverywhereDone: "Die App wurde auf allen deinen Geräten abgemeldet.",
+  cancel: "Abbrechen",
   navSignIn: "Anmelden",
   navCreate: "Reise erstellen",
   navAccount: "Mein Konto",
@@ -1570,6 +1609,14 @@ const it: Messages = {
   goToTrip: "Vedi viaggio",
   navProfile: "Il mio profilo",
   navSignOut: "Esci",
+  signOutEverywhere: "Esci da tutti i dispositivi",
+  signOutEverywhereHelp:
+    "Disconnette l'app su tutti i telefoni in cui hai effettuato l'accesso. La sessione web non cambia.",
+  signOutEverywhereConfirm:
+    "Uscire dall'app su tutti i tuoi dispositivi? Dovrai accedere di nuovo su ciascuno.",
+  signOutEverywhereDone:
+    "Hai effettuato l'uscita dall'app su tutti i tuoi dispositivi.",
+  cancel: "Annulla",
   navSignIn: "Accedi",
   navCreate: "Crea viaggio",
   navAccount: "Il mio account",
@@ -1856,6 +1903,14 @@ const pt: Messages = {
   goToTrip: "Ver viagem",
   navProfile: "O meu perfil",
   navSignOut: "Terminar sessão",
+  signOutEverywhere: "Terminar sessão em todos os dispositivos",
+  signOutEverywhereHelp:
+    "Termina a sessão da app em todos os telemóveis onde a iniciaste. A sessão da web não muda.",
+  signOutEverywhereConfirm:
+    "Terminar a sessão da app em todos os teus dispositivos? Terás de iniciar sessão outra vez em cada um.",
+  signOutEverywhereDone:
+    "A sessão da app foi terminada em todos os teus dispositivos.",
+  cancel: "Cancelar",
   navSignIn: "Iniciar sessão",
   navCreate: "Criar viagem",
   navAccount: "A minha conta",
@@ -2143,6 +2198,13 @@ const nl: Messages = {
   goToTrip: "Reis bekijken",
   navProfile: "Mijn profiel",
   navSignOut: "Uitloggen",
+  signOutEverywhere: "Op alle apparaten uitloggen",
+  signOutEverywhereHelp:
+    "Logt de app uit op alle telefoons waarop je bent ingelogd. Je websessie verandert niet.",
+  signOutEverywhereConfirm:
+    "De app op al je apparaten uitloggen? Je moet op elk apparaat opnieuw inloggen.",
+  signOutEverywhereDone: "Je bent op al je apparaten uitgelogd uit de app.",
+  cancel: "Annuleren",
   navSignIn: "Inloggen",
   navCreate: "Reis maken",
   navAccount: "Mijn account",
