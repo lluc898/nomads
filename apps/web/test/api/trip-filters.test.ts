@@ -255,6 +255,48 @@ describe("filtros de findTripCardPage", () => {
     expect(destinationPage.items[0]?.availablePlaces).toBe(3);
   });
 
+  it("mantiene el total correcto al combinar solo origen y plazas mínimas", async () => {
+    await world.database().insert(countries).values({
+      code: "FR",
+      name: "Francia",
+      nameEs: "Francia",
+      continentCode: "EU",
+      searchText: "francia",
+    });
+    const addOriginTrip = async (slug: string, capacity: number) => {
+      const id = randomUUID();
+      await world.database().insert(trips).values({
+        id,
+        slug,
+        creatorId: people.owner.id,
+        title: slug,
+        description: slug,
+        originCountryCode: "FR",
+        destinationCountryCode: "IT",
+        departureDate: "2099-05-01",
+        returnDate: "2099-05-08",
+        status: "published",
+        maxParticipants: capacity,
+      });
+      await world.database().insert(tripParticipants).values({
+        tripId: id,
+        userId: people.member.id,
+        status: "approved",
+      });
+    };
+    await addOriginTrip("origen-con-plazas", 5);
+    await addOriginTrip("origen-sin-plazas", 3);
+
+    const page = await findTripCardPage(world.database(), {
+      origin: "country:FR",
+      minAvailableSpots: 3,
+      includeTotal: true,
+    });
+    expect(page.total).toBe(1);
+    expect(page.items.map((item) => item.slug)).toEqual(["origen-con-plazas"]);
+    expect(page.items[0]?.availablePlaces).toBe(3);
+  });
+
   it("no permite deducir el presupuesto de un viaje privado", async () => {
     for (const filters of [
       { minBudget: 500 },

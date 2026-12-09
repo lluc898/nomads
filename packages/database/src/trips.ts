@@ -653,8 +653,20 @@ export async function findTripCardPage(
     );
   }
 
+  const hasSelectiveBaseFilters =
+    input.origin !== undefined ||
+    hasSpecificDestination ||
+    validDateRange ||
+    validMonth ||
+    input.userId !== undefined ||
+    input.minBudget !== undefined ||
+    input.maxBudget !== undefined ||
+    input.unlimitedCapacity === true ||
+    input.minCapacity !== undefined ||
+    input.maxCapacity !== undefined;
+
   const memberCounts =
-    hasMemberFilters && !hasSpecificDestination
+    hasMemberFilters && !hasSelectiveBaseFilters
       ? database
           .select({
             tripId: tripParticipants.tripId,
@@ -769,35 +781,6 @@ export async function findTripCardPage(
   const lastRow = visibleRows.at(-1);
   const nextCursor =
     hasMore && lastRow ? formatTripCursor(lastRow.createdAt, lastRow.id) : null;
-  const pageMemberCounts =
-    hasMemberFilters && visibleRows.length > 0
-      ? await database
-          .select({
-            tripId: tripParticipants.tripId,
-            approvedCount:
-              sql<number>`count(*) filter (where ${tripParticipants.status} = 'approved')::int`.as(
-                "approved_count",
-              ),
-            expiredCount:
-              sql<number>`count(*) filter (where ${tripParticipants.status} = 'expired')::int`.as(
-                "expired_count",
-              ),
-          })
-          .from(tripParticipants)
-          .where(
-            and(
-              inArray(tripParticipants.status, ["approved", "expired"]),
-              inArray(
-                tripParticipants.tripId,
-                visibleRows.map((row) => row.id),
-              ),
-            ),
-          )
-          .groupBy(tripParticipants.tripId)
-      : null;
-  const pageMemberCountById = new Map(
-    pageMemberCounts?.map((row) => [row.tripId, row]),
-  );
   const totalQuery = database.select({ value: count() }).from(trips).$dynamic();
   if (memberCounts)
     totalQuery.leftJoin(memberCounts, eq(memberCounts.tripId, trips.id));
@@ -820,16 +803,13 @@ export async function findTripCardPage(
         ? null
         : Number(row.budget),
     currency: row.currency,
-    availablePlaces: (() => {
-      const pageMemberCount = pageMemberCountById.get(row.id);
-      const memberCount = pageMemberCount
-        ? pageMemberCount.approvedCount +
-          (row.status === "archived" ? pageMemberCount.expiredCount : 0)
-        : Number(row.approvedParticipantCount);
-      return row.maxParticipants === null
+    availablePlaces:
+      row.maxParticipants === null
         ? null
-        : Math.max(row.maxParticipants - 1 - memberCount, 0);
-    })(),
+        : Math.max(
+            row.maxParticipants - 1 - Number(row.approvedParticipantCount),
+            0,
+          ),
     visibility: row.visibility,
     tags: [],
     creator: creatorLabel(row.creatorName, row.creatorUsername),
