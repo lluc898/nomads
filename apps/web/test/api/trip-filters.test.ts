@@ -1,4 +1,5 @@
 import {
+  countries,
   findTripCardPage,
   tripParticipants,
   trips,
@@ -217,6 +218,41 @@ describe("filtros de findTripCardPage", () => {
       cards.items.find((item) => item.slug === "publicado-con-expired")
         ?.availablePlaces,
     ).toBe(3);
+
+    const destinationId = randomUUID();
+    await world.database().insert(countries).values({
+      code: "FR",
+      name: "Francia",
+      nameEs: "Francia",
+      continentCode: "EU",
+      searchText: "francia",
+    });
+    await world.database().insert(trips).values({
+      id: destinationId,
+      slug: "destino-selectivo",
+      creatorId: people.owner.id,
+      title: "destino-selectivo",
+      description: "destino-selectivo",
+      originCountryCode: "ES",
+      destinationCountryCode: "FR",
+      departureDate: "2099-05-01",
+      returnDate: "2099-05-08",
+      status: "published",
+      maxParticipants: 5,
+    });
+    await world.database().insert(tripParticipants).values({
+      tripId: destinationId,
+      userId: people.member.id,
+      status: "approved",
+    });
+    const destinationPage = await findTripCardPage(world.database(), {
+      destination: "country:FR",
+      minAvailableSpots: 3,
+      includeTotal: true,
+    });
+    expect(destinationPage.total).toBe(1);
+    expect(destinationPage.items[0]?.slug).toBe("destino-selectivo");
+    expect(destinationPage.items[0]?.availablePlaces).toBe(3);
   });
 
   it("no permite deducir el presupuesto de un viaje privado", async () => {

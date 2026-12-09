@@ -591,13 +591,13 @@ export async function findTripCardPage(
   const destinationCountry = alias(countries, "destination_country");
   const originAirport = alias(airports, "origin_airport");
   const destinationAirport = alias(airports, "destination_airport");
-  const conditions: SQL[] = [
+  const baseConditions: SQL[] = [
     input.includeInactive || input.includeExpired
       ? inArray(trips.status, ["published", "archived"])
       : eq(trips.status, "published"),
   ];
   if (!input.userId && !input.includeInactive && !input.includeExpired) {
-    conditions.push(
+    baseConditions.push(
       or(
         isNull(trips.returnDate),
         not(tripReturnDateIsPast(trips.returnDate)),
@@ -605,44 +605,17 @@ export async function findTripCardPage(
     );
   }
   // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
-  // Solo agregamos todas las membresías cuando un filtro las necesita; el
-  // recuento de las tarjetas sigue siendo una subconsulta sobre las filas ya
-  // paginadas.
+  // El agregado se limita a viajes candidatos y a estados que cuentan.
   const hasMemberFilters =
     input.minParticipants !== undefined ||
     input.maxParticipants !== undefined ||
     (input.minAvailableSpots ?? 0) > 0;
-  const memberCounts = hasMemberFilters
-    ? database
-        .select({
-          tripId: tripParticipants.tripId,
-          approvedCount:
-            sql<number>`count(*) filter (where ${tripParticipants.status} = 'approved')::int`.as(
-              "approved_count",
-            ),
-          expiredCount:
-            sql<number>`count(*) filter (where ${tripParticipants.status} = 'expired')::int`.as(
-              "expired_count",
-            ),
-        })
-        .from(tripParticipants)
-        .groupBy(tripParticipants.tripId)
-        .as("member_counts")
-    : null;
-  const memberCount = memberCounts
-    ? sql<number>`(coalesce(${memberCounts.approvedCount}, 0) + case when ${trips.status} = 'archived' then coalesce(${memberCounts.expiredCount}, 0) else 0 end)`
-    : sql<number>`(
-        select count(*)::int from ${tripParticipants}
-        where ${tripParticipants.tripId} = ${trips.id}
-          and (
-            ${tripParticipants.status} = 'approved'
-            or (${trips.status} = 'archived' and ${tripParticipants.status} = 'expired')
-          )
-      )`;
-  addFilterConditions(conditions, input, memberCount);
-  addLocationCondition(conditions, input.origin, "origin");
+  const hasSpecificDestination =
+    input.destination !== undefined && input.destination !== "anywhere";
+  addNonMemberFilterConditions(baseConditions, input);
+  addLocationCondition(baseConditions, input.origin, "origin");
   if (input.destination && input.destination !== "anywhere")
-    addLocationCondition(conditions, input.destination, "destination");
+    addLocationCondition(baseConditions, input.destination, "destination");
   const departureDate = input.departureDate;
   const returnDate = input.returnDate;
   const validDateRange =
@@ -653,17 +626,17 @@ export async function findTripCardPage(
     returnDate >= departureDate;
   const validMonth = isoMonthSchema.safeParse(input.flexibleMonth).success;
   if (validDateRange) {
-    conditions.push(lte(trips.departureDate, returnDate));
-    conditions.push(gte(trips.returnDate, departureDate));
+    baseConditions.push(lte(trips.departureDate, returnDate));
+    baseConditions.push(gte(trips.returnDate, departureDate));
   } else if (validMonth && input.flexibleMonth) {
     const start = `${input.flexibleMonth}-01`;
     const [year = 0, month = 0] = input.flexibleMonth.split("-").map(Number);
     const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
-    conditions.push(lte(trips.departureDate, end));
-    conditions.push(gte(trips.returnDate, start));
+    baseConditions.push(lte(trips.departureDate, end));
+    baseConditions.push(gte(trips.returnDate, start));
   }
   if (input.userId) {
-    conditions.push(
+    baseConditions.push(
       or(
         eq(trips.creatorId, input.userId),
         sql`exists (
@@ -680,7 +653,52 @@ export async function findTripCardPage(
     );
   }
 
-  const totalConditions = [...conditions];
+  const memberCounts =
+    hasMemberFilters && !hasSpecificDestination
+      ? database
+          .select({
+            tripId: tripParticipants.tripId,
+            approvedCount:
+              sql<number>`count(*) filter (where ${tripParticipants.status} = 'approved')::int`.as(
+                "approved_count",
+              ),
+            expiredCount:
+              sql<number>`count(*) filter (where ${tripParticipants.status} = 'expired')::int`.as(
+                "expired_count",
+              ),
+          })
+          .from(tripParticipants)
+          .where(
+            and(
+              inArray(tripParticipants.status, ["approved", "expired"]),
+              inArray(
+                tripParticipants.tripId,
+                database
+                  .select({ id: trips.id })
+                  .from(trips)
+                  .where(and(...baseConditions)),
+              ),
+            ),
+          )
+          .groupBy(tripParticipants.tripId)
+          .as("member_counts")
+      : null;
+  const memberCount = sql<number>`(
+    select count(*)::int from ${tripParticipants}
+    where ${tripParticipants.tripId} = ${trips.id}
+      and (
+        ${tripParticipants.status} = 'approved'
+        or (${trips.status} = 'archived' and ${tripParticipants.status} = 'expired')
+      )
+  )`;
+  const totalMemberCount = memberCounts
+    ? sql<number>`(coalesce(${memberCounts.approvedCount}, 0) + case when ${trips.status} = 'archived' then coalesce(${memberCounts.expiredCount}, 0) else 0 end)`
+    : memberCount;
+  const pageConditions = [...baseConditions];
+  addMemberFilterConditions(pageConditions, input, memberCount);
+  const totalConditions = [...baseConditions];
+  addMemberFilterConditions(totalConditions, input, totalMemberCount);
+  const conditions = pageConditions;
   const cursor = parseTripCursor(input.cursor);
   if (cursor) {
     conditions.push(
@@ -741,35 +759,50 @@ export async function findTripCardPage(
         destinationAirport,
         eq(destinationAirport.id, trips.destinationAirportId),
       );
-  const rows = memberCounts
-    ? await rowsBaseQuery()
-        .leftJoin(memberCounts, eq(memberCounts.tripId, trips.id))
-        .where(and(...conditions))
-        .orderBy(desc(trips.createdAt), desc(trips.id))
-        .limit(limit + 1)
-    : await rowsBaseQuery()
-        .where(and(...conditions))
-        .orderBy(desc(trips.createdAt), desc(trips.id))
-        .limit(limit + 1);
+  const rows = await rowsBaseQuery()
+    .where(and(...conditions))
+    .orderBy(desc(trips.createdAt), desc(trips.id))
+    .limit(limit + 1);
 
   const hasMore = rows.length > limit;
   const visibleRows = hasMore ? rows.slice(0, limit) : rows;
   const lastRow = visibleRows.at(-1);
   const nextCursor =
     hasMore && lastRow ? formatTripCursor(lastRow.createdAt, lastRow.id) : null;
+  const pageMemberCounts =
+    hasMemberFilters && visibleRows.length > 0
+      ? await database
+          .select({
+            tripId: tripParticipants.tripId,
+            approvedCount:
+              sql<number>`count(*) filter (where ${tripParticipants.status} = 'approved')::int`.as(
+                "approved_count",
+              ),
+            expiredCount:
+              sql<number>`count(*) filter (where ${tripParticipants.status} = 'expired')::int`.as(
+                "expired_count",
+              ),
+          })
+          .from(tripParticipants)
+          .where(
+            and(
+              inArray(tripParticipants.status, ["approved", "expired"]),
+              inArray(
+                tripParticipants.tripId,
+                visibleRows.map((row) => row.id),
+              ),
+            ),
+          )
+          .groupBy(tripParticipants.tripId)
+      : null;
+  const pageMemberCountById = new Map(
+    pageMemberCounts?.map((row) => [row.tripId, row]),
+  );
+  const totalQuery = database.select({ value: count() }).from(trips).$dynamic();
+  if (memberCounts)
+    totalQuery.leftJoin(memberCounts, eq(memberCounts.tripId, trips.id));
   const total = input.includeTotal
-    ? Number(
-        (memberCounts
-          ? await database
-              .select({ value: count() })
-              .from(trips)
-              .leftJoin(memberCounts, eq(memberCounts.tripId, trips.id))
-              .where(and(...totalConditions))
-          : await database
-              .select({ value: count() })
-              .from(trips)
-              .where(and(...totalConditions)))[0]?.value ?? 0,
-      )
+    ? Number((await totalQuery.where(and(...totalConditions)))[0]?.value ?? 0)
     : null;
 
   const locale = input.locale ?? "es";
@@ -787,13 +820,16 @@ export async function findTripCardPage(
         ? null
         : Number(row.budget),
     currency: row.currency,
-    availablePlaces:
-      row.maxParticipants === null
+    availablePlaces: (() => {
+      const pageMemberCount = pageMemberCountById.get(row.id);
+      const memberCount = pageMemberCount
+        ? pageMemberCount.approvedCount +
+          (row.status === "archived" ? pageMemberCount.expiredCount : 0)
+        : Number(row.approvedParticipantCount);
+      return row.maxParticipants === null
         ? null
-        : Math.max(
-            row.maxParticipants - 1 - Number(row.approvedParticipantCount),
-            0,
-          ),
+        : Math.max(row.maxParticipants - 1 - memberCount, 0);
+    })(),
     visibility: row.visibility,
     tags: [],
     creator: creatorLabel(row.creatorName, row.creatorUsername),
@@ -819,10 +855,9 @@ export async function findTripCardPage(
   return { items, nextCursor, total };
 }
 
-function addFilterConditions(
+function addNonMemberFilterConditions(
   conditions: SQL[],
   filters: TripFilters & { userId?: string },
-  memberCount: SQL<number>,
 ) {
   // El importe se compara tal cual, sin convertir divisas.
   if (filters.minBudget !== undefined || filters.maxBudget !== undefined) {
@@ -836,17 +871,24 @@ function addFilterConditions(
     if (filters.maxBudget !== undefined)
       conditions.push(sql`${trips.budget} <= ${filters.maxBudget}`);
   }
-  // Quien creó el viaje también es integrante y ocupa plaza.
-  if (filters.minParticipants !== undefined)
-    conditions.push(sql`1 + ${memberCount} >= ${filters.minParticipants}`);
-  if (filters.maxParticipants !== undefined)
-    conditions.push(sql`1 + ${memberCount} <= ${filters.maxParticipants}`);
   // Un viaje sin límite (NULL) no entra en un rango de máximo.
   if (filters.unlimitedCapacity) conditions.push(isNull(trips.maxParticipants));
   if (filters.minCapacity !== undefined)
     conditions.push(gte(trips.maxParticipants, filters.minCapacity));
   if (filters.maxCapacity !== undefined)
     conditions.push(lte(trips.maxParticipants, filters.maxCapacity));
+}
+
+function addMemberFilterConditions(
+  conditions: SQL[],
+  filters: TripFilters,
+  memberCount: SQL<number>,
+) {
+  // Quien creó el viaje también es integrante y ocupa plaza.
+  if (filters.minParticipants !== undefined)
+    conditions.push(sql`1 + ${memberCount} >= ${filters.minParticipants}`);
+  if (filters.maxParticipants !== undefined)
+    conditions.push(sql`1 + ${memberCount} <= ${filters.maxParticipants}`);
   // Mismo cálculo que las plazas de la tarjeta; sin límite siempre cumple.
   if (filters.minAvailableSpots)
     conditions.push(
