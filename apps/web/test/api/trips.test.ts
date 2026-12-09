@@ -1,4 +1,10 @@
-import { tripLinks, tripParticipants, trips } from "@viajeroshub/database";
+import {
+  messages,
+  notifications,
+  tripLinks,
+  tripParticipants,
+  trips,
+} from "@viajeroshub/database";
 import { eq } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
 
@@ -285,6 +291,164 @@ describe("POST /api/trips/[slug]/join", () => {
       expect(await membership(kind, people.outsider.id)).toBe(state);
     },
   );
+
+  it("mantiene la solicitud pendiente duplicada sin crear otra notificación", async () => {
+    signInAs("pending");
+    const before = await world.database().select().from(notifications);
+    const response = await join(post(), slugOf("private"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "pending" });
+    expect(await world.database().select().from(notifications)).toHaveLength(
+      before.length,
+    );
+  });
+
+  it("rechaza con 429 el reingreso durante una hora sin crear mensajes ni notificaciones", async () => {
+    signInAs("outsider");
+    await world.database().insert(tripParticipants).values({
+      tripId: tripIds.public.id,
+      userId: people.outsider.id,
+      status: "left",
+      respondedAt: new Date(),
+      respondedBy: people.outsider.id,
+    });
+    const beforeMessages = await world.database().select().from(messages);
+    const beforeNotifications = await world
+      .database()
+      .select()
+      .from(notifications);
+
+    const response = await join(post(), slugOf("public"));
+
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({
+      message:
+        "Has abandonado este viaje hace poco. Podrás volver a unirte dentro de una hora.",
+    });
+    expect(await world.database().select().from(messages)).toHaveLength(
+      beforeMessages.length,
+    );
+    expect(await world.database().select().from(notifications)).toHaveLength(
+      beforeNotifications.length,
+    );
+    expect(await membership("public", people.outsider.id)).toBe("left");
+  });
+
+  it("permite volver a unirse después de una hora", async () => {
+    signInAs("outsider");
+    await world
+      .database()
+      .insert(tripParticipants)
+      .values({
+        tripId: tripIds.public.id,
+        userId: people.outsider.id,
+        status: "left",
+        requestedAt: new Date(Date.now() - 3_600_001),
+        respondedAt: new Date(Date.now() - 3_600_001),
+        respondedBy: people.outsider.id,
+      });
+
+    expect((await join(post(), slugOf("public"))).status).toBe(200);
+    expect(await membership("public", people.outsider.id)).toBe("approved");
+  });
+
+  it("rechaza con 429 una solicitud privada durante siete días sin notificar", async () => {
+    signInAs("outsider");
+    await world.database().insert(tripParticipants).values({
+      tripId: tripIds.private.id,
+      userId: people.outsider.id,
+      status: "rejected",
+      respondedAt: new Date(),
+      respondedBy: people.owner.id,
+    });
+    const beforeMessages = await world.database().select().from(messages);
+    const beforeNotifications = await world
+      .database()
+      .select()
+      .from(notifications);
+
+    const response = await join(post(), slugOf("private"));
+
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({
+      message:
+        "Tu solicitud para unirte se rechazó hace poco. Podrás volver a solicitarlo dentro de 7 días.",
+    });
+    expect(await world.database().select().from(messages)).toHaveLength(
+      beforeMessages.length,
+    );
+    expect(await world.database().select().from(notifications)).toHaveLength(
+      beforeNotifications.length,
+    );
+    expect(await membership("private", people.outsider.id)).toBe("rejected");
+  });
+
+  it("permite volver a solicitar después de siete días", async () => {
+    signInAs("outsider");
+    await world
+      .database()
+      .insert(tripParticipants)
+      .values({
+        tripId: tripIds.private.id,
+        userId: people.outsider.id,
+        status: "rejected",
+        requestedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1_000 - 1),
+        respondedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1_000 - 1),
+        respondedBy: people.owner.id,
+      });
+
+    expect((await join(post(), slugOf("private"))).status).toBe(200);
+    expect(await membership("private", people.outsider.id)).toBe("pending");
+  });
+
+  it("aplica el límite horario entre viajes", async () => {
+    signInAs("outsider");
+    for (let index = 0; index < 10; index += 1) {
+      const [trip] = await world
+        .database()
+        .insert(trips)
+        .values({
+          creatorId: people.owner.id,
+          title: `Viaje de cuota ${index}`,
+          slug: `viaje-cuota-${index}`,
+          visibility: "public",
+          status: "published",
+          description: "Viaje de prueba",
+        })
+        .returning({ id: trips.id });
+      await world
+        .database()
+        .insert(tripParticipants)
+        .values({
+          tripId: trip!.id,
+          userId: people.outsider.id,
+          status: "left",
+          respondedAt: new Date(Date.now() - 3_600_001),
+        });
+    }
+
+    const response = await join(post(), slugOf("public"));
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({
+      message:
+        "Has alcanzado el límite de 10 solicitudes para unirte por hora. Inténtalo de nuevo más tarde.",
+    });
+    expect(await membership("public", people.outsider.id)).toBeUndefined();
+  });
+
+  it("no se une a un viaje completo ni a uno inexistente", async () => {
+    signInAs("outsider");
+    await world
+      .database()
+      .update(trips)
+      .set({ maxParticipants: 2 })
+      .where(eq(trips.id, tripIds.public.id));
+    expect((await join(post(), slugOf("public"))).status).toBe(409);
+    expect(
+      (await join(post(), routeParams({ slug: "viaje-inexistente" }))).status,
+    ).toBe(404);
+    expect(await membership("public", people.outsider.id)).toBeUndefined();
+  });
 
   it("responde 409 al creador", async () => {
     signInAs("owner");

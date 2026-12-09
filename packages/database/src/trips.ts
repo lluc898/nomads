@@ -43,11 +43,17 @@ export class InvalidTripLocationError extends Error {}
 export class TripNotFoundError extends Error {}
 export class TripOwnerCannotJoinError extends Error {}
 export class TripFullError extends Error {}
+export class TripJoinCooldownError extends Error {}
 export class TripJoinRequestNotFoundError extends Error {}
 export class TripOwnerRequiredError extends Error {}
 export class TripAlreadyArchivedError extends Error {}
 export class TripParticipantRequiredError extends Error {}
 export class TripOwnerCannotLeaveError extends Error {}
+
+// Rejoin and rejected-request cooldowns, plus the per-user hourly join/request quota.
+const TRIP_JOIN_LEAVE_COOLDOWN_HOURS = 1;
+const TRIP_JOIN_REJECTION_COOLDOWN_DAYS = 7;
+const MAX_TRIP_JOINS_PER_USER_PER_HOUR = 10;
 
 export async function archiveTrip(
   database: Database,
@@ -183,8 +189,18 @@ export async function joinTrip(
       throw new TripOwnerCannotJoinError("Ya eres el creador de este viaje.");
     }
 
+    // Serialize this user's joins across trips so concurrent requests cannot
+    // both observe spare capacity in the global hourly quota.
+    await transaction.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${userId}, 0))`,
+    );
+
     const [existing] = await transaction
-      .select({ status: tripParticipants.status })
+      .select({
+        id: tripParticipants.id,
+        status: tripParticipants.status,
+        respondedAt: tripParticipants.respondedAt,
+      })
       .from(tripParticipants)
       .where(
         and(
@@ -192,9 +208,69 @@ export async function joinTrip(
           eq(tripParticipants.userId, userId),
         ),
       )
+      .for("update")
       .limit(1);
     if (existing?.status === "approved" || existing?.status === "pending") {
       return { status: existing.status, created: false };
+    }
+
+    if (existing?.status === "left" && existing.respondedAt) {
+      const [recentlyLeft] = await transaction
+        .select({ id: tripParticipants.id })
+        .from(tripParticipants)
+        .where(
+          and(
+            eq(tripParticipants.id, existing.id),
+            gte(
+              tripParticipants.respondedAt,
+              sql`now() - (${TRIP_JOIN_LEAVE_COOLDOWN_HOURS} * interval '1 hour')`,
+            ),
+          ),
+        )
+        .limit(1);
+      if (recentlyLeft) {
+        throw new TripJoinCooldownError(
+          "Has abandonado este viaje hace poco. Podrás volver a unirte dentro de una hora.",
+        );
+      }
+    }
+    if (existing?.status === "rejected" && existing.respondedAt) {
+      const [recentlyRejected] = await transaction
+        .select({ id: tripParticipants.id })
+        .from(tripParticipants)
+        .where(
+          and(
+            eq(tripParticipants.id, existing.id),
+            gte(
+              tripParticipants.respondedAt,
+              sql`now() - (${TRIP_JOIN_REJECTION_COOLDOWN_DAYS} * interval '1 day')`,
+            ),
+          ),
+        )
+        .limit(1);
+      if (recentlyRejected) {
+        throw new TripJoinCooldownError(
+          "Tu solicitud para unirte se rechazó hace poco. Podrás volver a solicitarlo dentro de 7 días.",
+        );
+      }
+    }
+
+    const [recentJoins] = await transaction
+      .select({ total: count() })
+      .from(tripParticipants)
+      .where(
+        and(
+          eq(tripParticipants.userId, userId),
+          gte(
+            tripParticipants.requestedAt,
+            sql`now() - (${TRIP_JOIN_LEAVE_COOLDOWN_HOURS} * interval '1 hour')`,
+          ),
+        ),
+      );
+    if ((recentJoins?.total ?? 0) >= MAX_TRIP_JOINS_PER_USER_PER_HOUR) {
+      throw new TripJoinCooldownError(
+        "Has alcanzado el límite de 10 solicitudes para unirte por hora. Inténtalo de nuevo más tarde.",
+      );
     }
 
     await assertTripHasCapacity(transaction, trip.id, trip.maxParticipants);
@@ -205,15 +281,15 @@ export async function joinTrip(
         tripId: trip.id,
         userId,
         status,
-        respondedAt: status === "approved" ? new Date() : null,
+        respondedAt: status === "approved" ? sql`now()` : null,
         respondedBy: status === "approved" ? trip.creatorId : null,
       })
       .onConflictDoUpdate({
         target: [tripParticipants.tripId, tripParticipants.userId],
         set: {
           status,
-          requestedAt: new Date(),
-          respondedAt: status === "approved" ? new Date() : null,
+          requestedAt: sql`now()`,
+          respondedAt: status === "approved" ? sql`now()` : null,
           respondedBy: status === "approved" ? trip.creatorId : null,
         },
       });

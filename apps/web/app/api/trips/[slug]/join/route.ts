@@ -3,6 +3,7 @@ import {
   getUserProfileById,
   joinTrip,
   TripFullError,
+  TripJoinCooldownError,
   TripNotFoundError,
   TripOwnerCannotJoinError,
 } from "@viajeroshub/database";
@@ -41,6 +42,8 @@ export async function POST(
     }
     return Response.json(tripJoinResultSchema.parse(result));
   } catch (error) {
+    if (error instanceof TripJoinCooldownError)
+      return Response.json({ message: error.message }, { status: 429 });
     if (error instanceof TripNotFoundError)
       return Response.json({ message: error.message }, { status: 404 });
     if (error instanceof TripOwnerCannotJoinError)

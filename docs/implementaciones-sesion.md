@@ -171,3 +171,10 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 
 - Las lecturas de cuerpos en Route Handlers usan `readJsonBody` o los helpers de `readFormData` de `apps/web/lib/http/read-body.ts`, que limitan el tamaño antes de parsearlo. El formulario de confirmación móvil (`POST /movil/finalizar`) acepta `multipart/form-data` y `application/x-www-form-urlencoded` con un máximo de 16 KB; los formularios malformados responden 400 y los cuerpos mayores responden 413.
 - El helper consume el stream en fragmentos, cancela el lector al terminar o fallar y pasa el buffer recogido directamente al parser de `Response`.
+
+## Enfriamiento al unirse a viajes (issue #48)
+
+- `joinTrip` bloquea la fila de membresía existente y comprueba su `respondedAt`: quien abandonó espera una hora para volver a unirse y quien recibió un rechazo espera siete días para volver a solicitarlo. Las solicitudes que siguen pendientes mantienen el resultado duplicado existente y no generan otra notificación.
+- Se permiten como máximo 10 registros de participación por usuario cuya `requestedAt` esté dentro de la última hora. Un advisory lock transaccional por usuario serializa las incorporaciones entre viajes distintos para que solicitudes simultáneas no superen el límite.
+- Las comprobaciones y marcas temporales usan el reloj de PostgreSQL. Los rechazos de enfriamiento responden HTTP 429 con un mensaje en español; al fallar la transacción no se crean mensajes de sistema, notificaciones ni pushes.
+- Expo ya muestra el mensaje de error del cliente API en el detalle del viaje, también para respuestas 429; no hacen falta textos móviles nuevos.
