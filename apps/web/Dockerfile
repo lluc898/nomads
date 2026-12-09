@@ -24,7 +24,8 @@ RUN pnpm --filter @viajeroshub/web build
 
 FROM dependencies AS migrator
 
-COPY . .
+COPY packages/database ./packages/database
+COPY packages/shared ./packages/shared
 CMD ["pnpm", "--filter", "@viajeroshub/database", "db:deploy"]
 
 FROM node:22-alpine AS runner
