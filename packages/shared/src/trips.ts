@@ -37,8 +37,16 @@ export const tripLinkInputSchema = z.object({
     }, "El enlace debe usar HTTPS y no incluir credenciales."),
 });
 
-export const isoDateSchema = z.iso.date();
-export const isoMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+const supportedYear = (value: string) => {
+  const year = Number(value.slice(0, 4));
+  return year >= 1900 && year <= 2100;
+};
+
+export const isoDateSchema = z.iso.date().refine(supportedYear);
+export const isoMonthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+  .refine(supportedYear);
 
 const optionalSearchParam = <T extends z.ZodType>(schema: T) =>
   z.preprocess(

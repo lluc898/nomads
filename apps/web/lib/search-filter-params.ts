@@ -74,6 +74,7 @@ export function readSearchParams(
         .filter((field): field is string => typeof field === "string"),
     );
     if (fields.size === 0) break;
+    // Drop invalid fields and retry so independent valid filters can still apply.
     for (const field of fields) delete input[field];
     parsed = searchTripParamsSchema.safeParse(input);
   }

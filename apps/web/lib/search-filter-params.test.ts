@@ -47,4 +47,16 @@ describe("lectura de parámetros de búsqueda web", () => {
       invalid: true,
     });
   });
+
+  it.each([
+    { departureDate: "0000-01-01" },
+    { flexibleMonth: "0000-01" },
+    { origen: "airport:99999999999" },
+  ])("descarta filtros no admitidos y marca el aviso: %o", (params) => {
+    expect(readSearchParams(params)).toEqual({
+      values: {},
+      urlParams: {},
+      invalid: true,
+    });
+  });
 });

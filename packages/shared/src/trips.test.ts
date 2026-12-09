@@ -57,9 +57,43 @@ describe("trip contracts", () => {
     { destination: "airport:1.5" },
     { departureDate: "2027-02-29" },
     { flexibleMonth: "2027-13" },
+    { departureDate: "0000-01-01" },
+    { flexibleMonth: "0000-01" },
     { departureDate: "2027-06-11", returnDate: "2027-06-10" },
   ])("rejects malformed search fields: %o", (input) => {
     expect(searchTripsSchema.safeParse(input).success).toBe(false);
+  });
+
+  it.each(["1899-12-31", "2101-01-01"])(
+    "rejects exact dates outside supported years: %s",
+    (departureDate) => {
+      expect(
+        createTripInputSchema.safeParse({
+          origin: "airport:1",
+          destination: "country:FR",
+          departureDate,
+          returnDate: departureDate,
+        }).success,
+      ).toBe(false);
+    },
+  );
+
+  it.each(["1899-12", "2101-01"])(
+    "rejects flexible months outside supported years: %s",
+    (flexibleMonth) => {
+      expect(searchTripsSchema.safeParse({ flexibleMonth }).success).toBe(
+        false,
+      );
+    },
+  );
+
+  it("accepts dates and months at both supported year boundaries", () => {
+    expect(
+      searchTripsSchema.safeParse({ departureDate: "1900-01-01" }).success,
+    ).toBe(true);
+    expect(
+      searchTripsSchema.safeParse({ flexibleMonth: "2100-12" }).success,
+    ).toBe(true);
   });
 
   it("accepts exact routes with typed booking links", () => {

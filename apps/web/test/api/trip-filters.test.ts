@@ -183,6 +183,9 @@ describe("GET /api/trips con filtros", () => {
     "minAvailableSpots=-2",
     "minCapacity=5&maxCapacity=4",
     "includeExpired=1",
+    "departureDate=0000-01-01",
+    "flexibleMonth=0000-01",
+    "origin=airport%3A99999999999",
   ])("responde 400 con %s", async (query) => {
     const response = await get(query);
     expect(response.status).toBe(400);
