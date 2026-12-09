@@ -2,6 +2,13 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Cabeceras de seguridad web (issue #53)
+
+- `apps/web/next.config.ts` aplica las cabeceras mediante la regla global `/:path*`, también para `/movil/acceso` y `/go/:id`. La CSP aplicada en modo de bloqueo se limita a `frame-ancestors 'none'`; la política amplia permanece en `Content-Security-Policy-Report-Only` para observar compatibilidad sin bloquear recursos.
+- La política de solo informe contempla `thumb.wikimedia.org` y `upload.wikimedia.org` para imágenes, y `api.country.is` y `exp.host` en conexiones externas identificadas en el código web. Los estilos e scripts inline quedan permitidos en el informe por compatibilidad con Next.js. No se encontraron usos web de cámara, micrófono o geolocalización.
+- Se aplican `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Content-Type-Options: nosniff` y `Permissions-Policy: camera=(), microphone=(), geolocation=()`. `/media/avatars` ya devuelve `nosniff`; su valor coincide con la cabecera global.
+- HSTS lo sirve el proxy frontal, no Next.js: `curl -sk --resolve viajes.llucbosch.com:443:127.0.0.1 -I https://viajes.llucbosch.com/` devolvió `Strict-Transport-Security: max-age=63072000; preload`. No se añade otra cabecera HSTS en la aplicación.
+
 ## Mensajes de sistema del chat (issue #52)
 
 - Las entradas y salidas guardan `messages.system_action` (`joined` o `left`) y el nombre del actor en `content`. La interfaz traduce el evento según el idioma activo; las filas con una acción nula o desconocida conservan el contenido original.
