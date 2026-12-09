@@ -173,6 +173,7 @@ export const tripDetailSchema = z.object({
   destinationImage: destinationImageSchema.nullable(),
   departureDate: isoDateSchema,
   returnDate: isoDateSchema,
+  returnDateIsPast: z.boolean().default(false),
   description: z.string(),
   visibility: tripVisibilitySchema,
   budget: z.number().nonnegative().nullable(),

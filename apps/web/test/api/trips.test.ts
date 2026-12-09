@@ -152,6 +152,31 @@ describe("GET /api/trips", () => {
   });
 });
 
+describe("GET /api/trips/[slug] disponibilidad por fecha", () => {
+  it.each([
+    ["fecha futura", "2099-06-05", false],
+    ["fecha pasada", sql`(now() at time zone 'Europe/Madrid')::date - 1`, true],
+  ])(
+    "incluye returnDateIsPast para una %s",
+    async (_label, returnDate, expected) => {
+      await world
+        .database()
+        .update(trips)
+        .set({ returnDate })
+        .where(eq(trips.id, tripIds.public.id));
+
+      const response = await detail(
+        apiRequest("/api/trips/x"),
+        slugOf("public"),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        returnDateIsPast: expected,
+      });
+    },
+  );
+});
+
 describe("uniones a viajes con fecha de vuelta pasada", () => {
   it("rechaza la unión con un error tipado y HTTP 409", async () => {
     await world

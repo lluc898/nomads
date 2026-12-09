@@ -220,3 +220,8 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - `POST /api/notifications/push-token` requiere una sesión Bearer móvil activa. Una cookie web no acredita un dispositivo móvil, por lo que responde 401 (`Se requiere una sesión móvil activa.`) aunque haya sesión web; `DELETE` conserva la autenticación de usuario existente para permitir retirar tokens.
 - El upsert reasigna el token Expo a la sesión Bearer más reciente, incluso si antes pertenecía a otro usuario o sesión. La app móvil ya obtiene y registra el token en cada arranque autenticado desde `NotificationsProvider`; la migración no requiere cambios en la app.
 - Orden de despliegue: aplicar primero la migración aditiva 0018 y después desplegar la web que requiere la columna y filtra entregas. La migración conserva filas existentes como legacy y no ejecuta borrados masivos. El cliente móvil no necesita actualización para el cambio de API.
+
+## Acciones desactivadas tras la vuelta (issue #67)
+
+- `getTripDetail` expone `returnDateIsPast` usando el reloj PostgreSQL en `Europe/Madrid`, y `GET /api/trips/[slug]` lo devuelve. El contrato Zod aplica `false` cuando una versión anterior de la API no envía el campo, para mantener compatibilidad con clientes móviles ya instalados.
+- En web y móvil se conserva la ficha y el historial del chat, pero se ocultan las acciones para unirse o aceptar solicitudes y se desactiva el envío de mensajes. La interfaz muestra «Este viaje ya ha terminado» en los ocho idiomas; las escrituras del servidor siguen respondiendo 409 (`trip_unavailable`) como respaldo. No requiere migración.

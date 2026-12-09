@@ -219,6 +219,7 @@ const es = {
   reject: "Rechazar",
   joinedSuccess: "Te has unido al viaje.",
   requestSent: "Solicitud enviada.",
+  tripEndedNotice: "Este viaje ya ha terminado",
   tripClosed: "Viaje finalizado",
   tripUnavailable:
     "Este viaje ya ha terminado y no admite nuevos mensajes ni integrantes.",
@@ -564,6 +565,7 @@ const en: Messages = {
   reject: "Reject",
   joinedSuccess: "You have joined the trip.",
   requestSent: "Request sent.",
+  tripEndedNotice: "This trip has ended",
   tripClosed: "Trip ended",
   tripUnavailable:
     "This trip has ended and no longer accepts new messages or members.",
@@ -876,6 +878,7 @@ const ca: Messages = {
   reject: "Rebutjar",
   joinedSuccess: "T'has unit al viatge.",
   requestSent: "Sol·licitud enviada.",
+  tripEndedNotice: "Aquest viatge ja ha acabat",
   tripClosed: "Viatge finalitzat",
   tripUnavailable:
     "Aquest viatge ja ha acabat i no admet nous missatges ni integrants.",
@@ -1188,6 +1191,7 @@ const fr: Messages = {
   reject: "Refuser",
   joinedSuccess: "Vous avez rejoint le voyage.",
   requestSent: "Demande envoyée.",
+  tripEndedNotice: "Ce voyage est terminé",
   tripClosed: "Voyage terminé",
   tripUnavailable:
     "Ce voyage est terminé et n’accepte plus de nouveaux messages ni membres.",
@@ -1499,6 +1503,7 @@ const de: Messages = {
   reject: "Ablehnen",
   joinedSuccess: "Du bist der Reise beigetreten.",
   requestSent: "Anfrage gesendet.",
+  tripEndedNotice: "Diese Reise ist beendet",
   tripClosed: "Reise beendet",
   tripUnavailable:
     "Diese Reise ist beendet und nimmt keine neuen Nachrichten oder Mitglieder mehr an.",
@@ -1813,6 +1818,7 @@ const it: Messages = {
   reject: "Rifiuta",
   joinedSuccess: "Ti sei unito al viaggio.",
   requestSent: "Richiesta inviata.",
+  tripEndedNotice: "Questo viaggio è terminato",
   tripClosed: "Viaggio concluso",
   tripUnavailable:
     "Questo viaggio è terminato e non accetta nuovi messaggi o partecipanti.",
@@ -2120,6 +2126,7 @@ const pt: Messages = {
   reject: "Rejeitar",
   joinedSuccess: "Aderiu à viagem.",
   requestSent: "Pedido enviado.",
+  tripEndedNotice: "Esta viagem já terminou",
   tripClosed: "Viagem terminada",
   tripUnavailable:
     "Esta viagem terminou e já não aceita novas mensagens nem membros.",
@@ -2429,6 +2436,7 @@ const nl: Messages = {
   reject: "Weigeren",
   joinedSuccess: "Je neemt nu deel aan de reis.",
   requestSent: "Aanvraag verzonden.",
+  tripEndedNotice: "Deze reis is afgelopen",
   tripClosed: "Reis beëindigd",
   tripUnavailable:
     "Deze reis is afgelopen en accepteert geen nieuwe berichten of deelnemers meer.",

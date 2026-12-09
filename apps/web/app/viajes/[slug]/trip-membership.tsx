@@ -17,6 +17,7 @@ export function TripMembership({
   tripStatus,
   status,
   isFull,
+  returnDateIsPast,
   pendingRequests,
   locale,
   chatLink,
@@ -27,6 +28,7 @@ export function TripMembership({
   tripStatus: TripDetail["status"];
   status: TripDetail["viewerMembershipStatus"];
   isFull: boolean;
+  returnDateIsPast: boolean;
   pendingRequests: TripDetail["pendingRequests"];
   locale: SupportedLocale;
   /** Enlace al chat del grupo cuando la persona tiene acceso; va primero. */
@@ -149,7 +151,12 @@ export function TripMembership({
     <div>
       <div className="space-y-4">
         {chatLink}
-        {tripStatus === "archived" ? (
+        {returnDateIsPast ? (
+          <p className="rounded-xl bg-amber-50 p-4 font-semibold text-amber-900">
+            {t("tripEndedNotice")}
+          </p>
+        ) : null}
+        {tripStatus === "archived" && !returnDateIsPast ? (
           <div className="rounded-xl bg-slate-100 p-4">
             <p className="font-extrabold text-slate-900">{t("tripClosed")}</p>
             <p className="mt-1 text-sm leading-5 text-slate-600">
@@ -166,7 +173,7 @@ export function TripMembership({
           <p className="font-bold text-green-700">{t("alreadyMember")}</p>
         ) : status === "pending" ? (
           <p className="font-bold text-amber-800">{t("requestPending")}</p>
-        ) : isFull ? (
+        ) : returnDateIsPast ? null : isFull ? (
           <p className="font-bold text-red-700">{t("tripFull")}</p>
         ) : (
           <button
@@ -225,14 +232,16 @@ export function TripMembership({
                       <p className="font-bold text-slate-900">{request.name}</p>
                     )}
                     <div className="mt-3 flex gap-2">
-                      <button
-                        type="button"
-                        disabled={busy !== null || isFull}
-                        onClick={() => review(request.id, "accept")}
-                        className="min-h-11 cursor-pointer rounded-lg bg-[#0B6EFD] px-4 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
-                      >
-                        {t("accept")}
-                      </button>
+                      {!returnDateIsPast ? (
+                        <button
+                          type="button"
+                          disabled={busy !== null || isFull}
+                          onClick={() => review(request.id, "accept")}
+                          className="min-h-11 cursor-pointer rounded-lg bg-[#0B6EFD] px-4 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
+                        >
+                          {t("accept")}
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         disabled={busy !== null}

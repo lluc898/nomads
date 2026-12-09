@@ -38,10 +38,12 @@ export function TripChat({
   slug,
   locale,
   readOnly = false,
+  tripReturnDateIsPast = false,
 }: {
   slug: string;
   locale: SupportedLocale;
   readOnly?: boolean;
+  tripReturnDateIsPast?: boolean;
 }) {
   const t = (
     key: Parameters<typeof translate>[1],
@@ -291,7 +293,11 @@ export function TripChat({
             {sendError}
           </p>
         ) : null}
-        {readOnly ? (
+        {tripReturnDateIsPast ? (
+          <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+            {t("tripEndedNotice")}
+          </p>
+        ) : readOnly ? (
           <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
             {t("chatReadOnly")}
           </p>

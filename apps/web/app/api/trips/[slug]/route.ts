@@ -36,6 +36,7 @@ export async function GET(
       destinationImage: trip.destinationImage,
       departureDate: trip.departureDate,
       returnDate: trip.returnDate,
+      returnDateIsPast: trip.returnDateIsPast,
       description: trip.description ?? "",
       visibility: trip.visibility,
       budget: trip.budget,
