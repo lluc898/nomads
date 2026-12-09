@@ -2,6 +2,12 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Mensajes de sistema del chat (issue #52)
+
+- Las entradas y salidas guardan `messages.system_action` (`joined` o `left`) y el nombre del actor en `content`. La interfaz traduce el evento según el idioma activo; las filas con una acción nula o desconocida conservan el contenido original.
+- La migración aditiva 0017 añade la columna nullable y convierte únicamente mensajes `system` cuyo contenido termina con uno de los dos sufijos históricos conocidos. El servicio `migrate` del despliegue web ejecuta `db:deploy` antes de levantar la web, por lo que la migración se aplica durante el despliegue web; no hace falta una operación manual de datos.
+- El preview de conversaciones identifica eventos de sistema para traducirlos sin anteponer el nombre del remitente. Los mensajes ordinarios siguen usando el contenido original en lista, SSE, notificaciones y push.
+
 ## Viajes con fecha de vuelta pasada (issue #51)
 
 - Un viaje se considera pasado cuando `return_date < (now() at time zone 'Europe/Madrid')::date`; la vuelta sigue siendo válida durante todo el día indicado en Madrid. `packages/database/src/trip-date.ts` centraliza esta expresión SQL para que los listados, las uniones y el chat compartan la misma referencia horaria.

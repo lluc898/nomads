@@ -165,12 +165,7 @@ export async function leaveTrip(
       // Mismo reloj que `messages.createdAt`: marca hasta dónde llega su historial.
       .set({ status: "left", respondedAt: sql`now()`, respondedBy: userId })
       .where(eq(tripParticipants.id, participant.id));
-    await createMembershipSystemMessage(
-      transaction,
-      trip.id,
-      userId,
-      "ha abandonado el grupo",
-    );
+    await createMembershipSystemMessage(transaction, trip.id, userId, "left");
     return { status: "left" as const };
   });
 }
@@ -311,7 +306,7 @@ export async function joinTrip(
         transaction,
         trip.id,
         userId,
-        "se ha unido al grupo",
+        "joined",
       );
     }
     return { status, created: true };
@@ -380,7 +375,7 @@ export async function reviewTripJoinRequest(
         transaction,
         trip.id,
         request.userId,
-        "se ha unido al grupo",
+        "joined",
       );
     }
     return { status };
@@ -1033,15 +1028,14 @@ async function createMembershipSystemMessage(
   database: MembershipMessageDatabase,
   tripId: string,
   userId: string,
-  action: string,
+  action: "joined" | "left",
 ) {
   const [user] = await database
     .select({ name: users.name, username: users.username })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  const displayName =
-    user?.name ?? (user?.username ? `@${user.username}` : "Un viajero");
+  const displayName = user?.name ?? (user?.username ? `@${user.username}` : "");
   let [conversation] = await database
     .insert(conversations)
     .values({ tripId })
@@ -1058,8 +1052,9 @@ async function createMembershipSystemMessage(
   await database.insert(messages).values({
     conversationId: conversation.id,
     senderId: userId,
-    content: `${displayName} ${action}`,
+    content: displayName,
     kind: "system",
+    systemAction: action,
   });
   await database.execute(
     sql`select pg_notify('trip_chat', ${conversation.id})`,

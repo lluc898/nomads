@@ -1,5 +1,5 @@
 import { listUserTripConversations } from "@viajeroshub/database";
-import { translate } from "@viajeroshub/shared";
+import { formatSystemMessage, translate } from "@viajeroshub/shared";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -45,7 +45,14 @@ export default async function MessagesPage() {
                   </span>
                   <span className="mt-1 block truncate text-sm text-slate-500">
                     {conversation.lastMessage
-                      ? `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
+                      ? conversation.lastMessageKind === "system"
+                        ? formatSystemMessage(
+                            t,
+                            conversation.lastSystemAction,
+                            conversation.lastSenderName,
+                            conversation.lastMessage,
+                          )
+                        : `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
                       : t("noMessages")}
                   </span>
                 </span>

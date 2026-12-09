@@ -1,10 +1,12 @@
 import {
   messages,
+  conversations,
   notifications,
   tripParticipants,
   trips,
 } from "@viajeroshub/database";
 import { eq, sql } from "@viajeroshub/database/testing";
+import { readFile } from "node:fs/promises";
 import { describe, expect, it, vi } from "vitest";
 
 import { POST as leave } from "@/app/api/trips/[slug]/leave/route";
@@ -200,9 +202,13 @@ describe("chat tras abandonar el viaje", () => {
     await memberLeaves();
     expect(await contents()).toMatchObject([
       { content: "Hola private" },
-      { content: "Nombre member_user ha abandonado el grupo" },
+      { content: "Nombre member_user", systemAction: "left" },
     ]);
-    expect((await write({ content: "Sigo aquí" })).status).toBe(403);
+    const response = await write({ content: "Sigo aquí" });
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain(
+      "está disponible solo para consulta",
+    );
   });
 
   it("no recibe los mensajes posteriores a su salida", async () => {
@@ -219,7 +225,9 @@ describe("chat tras abandonar el viaje", () => {
     expect(
       body.find((item) => item.tripSlug === tripIds.private.slug),
     ).toMatchObject({
-      lastMessage: "Nombre member_user ha abandonado el grupo",
+      lastMessage: "Nombre member_user",
+      lastMessageKind: "system",
+      lastSystemAction: "left",
       unreadCount: 0,
     });
   });
@@ -229,6 +237,71 @@ describe("chat tras abandonar el viaje", () => {
     await ownerWrites("Después de la salida");
     const rows = await world.database().select().from(notifications);
     expect(rows.filter((row) => row.userId === people.member.id)).toEqual([]);
+  });
+
+  it("convierte solo los sufijos históricos de sistema definidos por la migración", async () => {
+    const database = world.database();
+    const [conversation] = await database
+      .select()
+      .from(conversations)
+      .where(eq(conversations.tripId, tripIds.private.id));
+    await database.insert(messages).values([
+      {
+        conversationId: conversation!.id,
+        senderId: people.member.id,
+        kind: "system",
+        content: "Ana se ha unido al grupo",
+      },
+      {
+        conversationId: conversation!.id,
+        senderId: people.member.id,
+        kind: "system",
+        content: "Pau ha abandonado el grupo",
+      },
+      {
+        conversationId: conversation!.id,
+        senderId: people.member.id,
+        kind: "system",
+        content: "Texto desconocido",
+      },
+      {
+        conversationId: conversation!.id,
+        senderId: people.member.id,
+        kind: "message",
+        content: "Ana se ha unido al grupo",
+      },
+    ]);
+    const migration = await readFile(
+      new URL(
+        "../../../../packages/database/drizzle/0017_bent_spencer_smythe.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    for (const statement of migration
+      .split("--> statement-breakpoint")
+      .slice(1)) {
+      await database.execute(sql.raw(statement));
+    }
+    const converted = await database
+      .select({
+        content: messages.content,
+        kind: messages.kind,
+        systemAction: messages.systemAction,
+      })
+      .from(messages);
+    expect(converted).toEqual(
+      expect.arrayContaining([
+        { content: "Ana", kind: "system", systemAction: "joined" },
+        { content: "Pau", kind: "system", systemAction: "left" },
+        { content: "Texto desconocido", kind: "system", systemAction: null },
+        {
+          content: "Ana se ha unido al grupo",
+          kind: "message",
+          systemAction: null,
+        },
+      ]),
+    );
   });
 
   it.each([

@@ -1,5 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import { formatConversationTime } from "@viajeroshub/shared";
+import {
+  formatConversationTime,
+  formatSystemMessage,
+} from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -84,7 +87,14 @@ export default function MessagesScreen() {
                   accessibilityLabel={[
                     conversation.tripTitle,
                     conversation.lastMessage
-                      ? `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
+                      ? conversation.lastMessageKind === "system"
+                        ? formatSystemMessage(
+                            t,
+                            conversation.lastSystemAction,
+                            conversation.lastSenderName,
+                            conversation.lastMessage,
+                          )
+                        : `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`
                       : t("noMessagesYet"),
                     conversation.lastMessageAt
                       ? formatConversationTime(
@@ -128,7 +138,14 @@ export default function MessagesScreen() {
                         className="mt-1 text-sm text-slate-500"
                         numberOfLines={1}
                       >
-                        {`${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`}
+                        {conversation.lastMessageKind === "system"
+                          ? formatSystemMessage(
+                              t,
+                              conversation.lastSystemAction,
+                              conversation.lastSenderName,
+                              conversation.lastMessage,
+                            )
+                          : `${conversation.lastSenderName ?? t("aTraveler")}: ${conversation.lastMessage}`}
                       </Text>
                     ) : (
                       <Text

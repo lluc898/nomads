@@ -2,6 +2,7 @@
 
 import {
   buildChatTimeline,
+  formatSystemMessage,
   CHAT_MESSAGE_MAX_LENGTH,
   formatChatDay,
   translate,
@@ -215,7 +216,12 @@ export function TripChat({
                       className="mx-auto w-fit max-w-[85%] rounded-full bg-slate-200/80 px-4 py-2 text-center"
                     >
                       <p className="text-sm font-medium text-slate-700">
-                        {message.content}
+                        {formatSystemMessage(
+                          t,
+                          message.systemAction,
+                          message.content,
+                          message.content,
+                        )}
                       </p>
                       {showTime ? (
                         <p className="mt-0.5 text-[11px] text-slate-600">
