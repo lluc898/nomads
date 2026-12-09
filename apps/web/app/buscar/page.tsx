@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { findTripCardPage } from "@viajeroshub/database";
 import { translate, tripFiltersSchema } from "@viajeroshub/shared";
 
@@ -11,6 +12,14 @@ import { SiteHeader } from "@/components/site-header";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { readFilterParams, readSearchParams } from "@/lib/search-filter-params";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitKey,
+  trustedClientIp,
+} from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 type SearchPageProps = {
   searchParams: Promise<{
@@ -29,6 +38,11 @@ type SearchPageProps = {
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const params = await searchParams;
   const locale = await getRequestLocale();
+  const requestHeaders = await headers();
+  const rate = checkRateLimit(
+    rateLimitKey("GET /api/trips", trustedClientIp(requestHeaders)),
+    RATE_LIMITS.tripSearch,
+  );
   const t = (
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
@@ -61,14 +75,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const cursor = Array.isArray(params.cursor) ? undefined : params.cursor;
   const invalidParams =
     invalidSearchParams || repeatedFilterParams || !parsedFilters.success;
-  const page = await findTripCardPage(getDatabase(), {
-    ...filters,
-    ...searchValues,
-    locale,
-    cursor,
-    limit: 12,
-    includeTotal: hasSearch,
-  });
+  const page = rate.allowed
+    ? await findTripCardPage(getDatabase(), {
+        ...filters,
+        ...searchValues,
+        locale,
+        cursor,
+        limit: 12,
+        includeTotal: hasSearch,
+      })
+    : { items: [], nextCursor: null, total: 0 };
   const trips = page.items;
 
   return (
@@ -111,6 +127,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         </div>
       </section>
       <section className="px-5 py-10 md:py-12">
+        {!rate.allowed ? (
+          <p
+            role="status"
+            className="mx-auto mb-6 max-w-7xl rounded-xl bg-amber-50 p-4 text-amber-950"
+          >
+            {t("searchRateLimitNotice")}
+          </p>
+        ) : null}
         {trips.length ? (
           <div className="mx-auto max-w-7xl">
             <div className="mb-6 flex items-center justify-between">

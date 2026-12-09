@@ -2,6 +2,14 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Limitación de solicitudes (issue #49)
+
+- `apps/web/lib/rate-limit.ts` mantiene ventanas fijas en memoria por ruta e identidad, elimina entradas caducadas en cada comprobación y permite inyectar el reloj y vaciar el estado desde tests. Es un límite por proceso y asume el único contenedor web actual; si se ejecutan varias réplicas, se debe mover a un almacenamiento compartido.
+- Las IP se resuelven desde `X-Real-IP`, luego desde el último valor de `X-Forwarded-For` (Nginx Proxy Manager añade la IP real al final), y finalmente `unknown`. Nunca se confía en el primer valor de XFF.
+- Límites de aplicación: crear viajes 10 por usuario cada 24 h; canje OAuth móvil 10/IP/min; ubicaciones 60/IP/min; búsqueda de viajes 120/IP/min (compartido por `GET /api/trips` y `/buscar`); actualizar perfil 20/usuario/h (en PATCH limita toda la actualización, incluido texto e imagen); disponibilidad de username 60/IP/min. Las respuestas API con exceso usan 429 y `Retry-After` en segundos; `/buscar` muestra un aviso localizado y omite la consulta.
+- La creación de viajes también cuenta los viajes del usuario de las últimas 24 horas con `now()` de PostgreSQL antes de insertar, tanto en el endpoint API como en la Server Action de la web. No requiere migración. El PATCH móvil limita la operación completa antes de procesar el multipart; la acción web aplica el mismo límite de usuario.
+- Recomendación operativa: añadir `limit_req` en el proxy frontal para amortiguar tráfico abusivo antes de Next.js. Esta tarea no modifica la configuración del proxy; deben mantenerse límites coherentes con los de aplicación.
+
 ## Límite de cuerpos de la API (issue #47)
 
 - `apps/web/lib/http/read-body.ts` procesa JSON y multipart con un límite de bytes: 16 KB para JSON por defecto, 256 KB para crear viajes y 6 MB para actualizar el perfil móvil. Creación admite hasta 20 enlaces de 2.000 caracteres y una descripción de 3.000; 256 KB deja margen para codificación UTF-8 de URLs legítimas largas. Content-Length superior al límite se rechaza con 413 antes de leer el stream; si falta o infravalora el tamaño, se cuentan los chunks y se cancela la lectura al cruzar el límite.

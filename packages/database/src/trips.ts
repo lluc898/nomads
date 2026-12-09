@@ -50,6 +50,28 @@ export class TripAlreadyArchivedError extends Error {}
 export class TripParticipantRequiredError extends Error {}
 export class TripOwnerCannotLeaveError extends Error {}
 
+export async function countUserTripsCreatedInLastDay(
+  database: Database,
+  userId: string,
+) {
+  const [result] = await database
+    .select({
+      value: count(),
+      retryAfter: sql<number>`greatest(1, ceil(extract(epoch from (min(${trips.createdAt}) + interval '24 hours' - now()))))::int`,
+    })
+    .from(trips)
+    .where(
+      and(
+        eq(trips.creatorId, userId),
+        gte(trips.createdAt, sql`now() - interval '24 hours'`),
+      ),
+    );
+  return {
+    count: result?.value ?? 0,
+    retryAfter: result?.retryAfter ?? 24 * 60 * 60,
+  };
+}
+
 // Rejoin and rejected-request cooldowns, plus the per-user hourly join/request quota.
 const TRIP_JOIN_LEAVE_COOLDOWN_HOURS = 1;
 const TRIP_JOIN_REJECTION_COOLDOWN_DAYS = 7;

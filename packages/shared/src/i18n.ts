@@ -290,6 +290,10 @@ const es = {
   participantsCountOther: "{count} integrantes",
   places: "Plazas",
   today: "Hoy",
+  rateLimitReached:
+    "Has alcanzado el límite de solicitudes. Inténtalo más tarde.",
+  searchRateLimitNotice:
+    "Has realizado demasiadas búsquedas. Espera un momento antes de volver a intentarlo.",
   yesterday: "Ayer",
   manageParticipation: "Gestionar participación",
   destinationPlaceholder: "Elige destino o «Cualquier lugar»",
@@ -620,6 +624,10 @@ const en: Messages = {
   participantsCountOther: "{count} members",
   places: "Places",
   today: "Today",
+  rateLimitReached:
+    "You have reached the request limit. Please try again later.",
+  searchRateLimitNotice:
+    "You have searched too many times. Wait a moment before trying again.",
   yesterday: "Yesterday",
   manageParticipation: "Manage participation",
   destinationPlaceholder: "Choose a destination or “Anywhere”",
@@ -919,6 +927,10 @@ const ca: Messages = {
   participantsCountOther: "{count} integrants",
   places: "Places",
   today: "Avui",
+  rateLimitReached:
+    "Has arribat al límit de sol·licituds. Torna-ho a provar més tard.",
+  searchRateLimitNotice:
+    "Has fet massa cerques. Espera un moment abans de tornar-ho a provar.",
   yesterday: "Ahir",
   manageParticipation: "Gestiona la participació",
   destinationPlaceholder: "Tria destinació o «Qualsevol lloc»",
@@ -1215,6 +1227,10 @@ const fr: Messages = {
   participantsCountOther: "{count} membres",
   places: "Places",
   today: "Aujourd’hui",
+  rateLimitReached:
+    "Vous avez atteint la limite de requêtes. Réessayez plus tard.",
+  searchRateLimitNotice:
+    "Vous avez effectué trop de recherches. Attendez un instant avant de réessayer.",
   yesterday: "Hier",
   manageParticipation: "Gérer la participation",
   destinationPlaceholder: "Choisissez une destination ou « Partout »",
@@ -1512,6 +1528,10 @@ const de: Messages = {
   participantsCountOther: "{count} Mitglieder",
   places: "Plätze",
   today: "Heute",
+  rateLimitReached:
+    "Du hast das Anfrage-Limit erreicht. Bitte versuche es später erneut.",
+  searchRateLimitNotice:
+    "Du hast zu oft gesucht. Warte kurz und versuche es erneut.",
   yesterday: "Gestern",
   manageParticipation: "Teilnahme verwalten",
   destinationPlaceholder: "Ziel wählen oder „Überall“",
@@ -1811,6 +1831,9 @@ const it: Messages = {
   participantsCountOther: "{count} partecipanti",
   places: "Posti",
   today: "Oggi",
+  rateLimitReached: "Hai raggiunto il limite di richieste. Riprova più tardi.",
+  searchRateLimitNotice:
+    "Hai effettuato troppe ricerche. Attendi un momento e riprova.",
   yesterday: "Ieri",
   manageParticipation: "Gestisci la partecipazione",
   destinationPlaceholder: "Scegli una destinazione o «Ovunque»",
@@ -2105,6 +2128,10 @@ const pt: Messages = {
   participantsCountOther: "{count} participantes",
   places: "Lugares",
   today: "Hoje",
+  rateLimitReached:
+    "Atingiste o limite de pedidos. Tenta novamente mais tarde.",
+  searchRateLimitNotice:
+    "Fizeste demasiadas pesquisas. Aguarda um momento e tenta novamente.",
   yesterday: "Ontem",
   manageParticipation: "Gerir participação",
   destinationPlaceholder: "Escolha o destino ou «Qualquer lugar»",
@@ -2400,6 +2427,10 @@ const nl: Messages = {
   participantsCountOther: "{count} deelnemers",
   places: "Plaatsen",
   today: "Vandaag",
+  rateLimitReached:
+    "Je hebt de aanvraaglimiet bereikt. Probeer het later opnieuw.",
+  searchRateLimitNotice:
+    "Je hebt te vaak gezocht. Wacht even en probeer het opnieuw.",
   yesterday: "Gisteren",
   manageParticipation: "Deelname beheren",
   destinationPlaceholder: "Kies een bestemming of ‘Overal’",

@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 
 import { createOpaqueToken, sha256 } from "@/lib/mobile-auth";
+import { resetRateLimitsForTests } from "@/lib/rate-limit";
 
 import { auth } from "./mocks/auth";
 import { setDatabase } from "./mocks/database";
@@ -146,6 +147,7 @@ export function setupTestWorld() {
   });
   beforeEach(async () => {
     vi.clearAllMocks();
+    resetRateLimitsForTests();
     auth.mockResolvedValue(null);
     await seed(handle.database);
   });

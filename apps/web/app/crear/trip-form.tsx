@@ -16,6 +16,8 @@ import { PlusIcon, TrashIcon } from "@/components/icons";
 import { LocationCombobox } from "@/components/location-combobox";
 import { TravelDatePicker } from "@/components/travel-date-picker";
 
+import { createTripAction } from "./actions";
+
 type EditableLink = TripLinkInput & { key: string };
 
 const TOTAL_STEPS = 5;
@@ -128,33 +130,19 @@ export function CreateTripForm() {
     const budget = String(data.get("budget") ?? "").replace(",", ".");
     const maxParticipants = String(data.get("maxParticipants") ?? "");
     try {
-      const response = await fetch("/api/trips", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          origin: data.get("origin"),
-          destination: data.get("destination"),
-          departureDate: data.get("departureDate"),
-          returnDate: data.get("returnDate"),
-          description: data.get("description"),
-          visibility: data.get("visibility"),
-          budget: budget ? Number(budget) : null,
-          maxParticipants: maxParticipants ? Number(maxParticipants) : null,
-          links: links.map(({ name, type, url }) => ({ name, type, url })),
-        }),
+      const result = await createTripAction({
+        origin: data.get("origin"),
+        destination: data.get("destination"),
+        departureDate: data.get("departureDate"),
+        returnDate: data.get("returnDate"),
+        description: data.get("description"),
+        visibility: data.get("visibility"),
+        budget: budget ? Number(budget) : null,
+        maxParticipants: maxParticipants ? Number(maxParticipants) : null,
+        links: links.map(({ name, type, url }) => ({ name, type, url })),
       });
-      const result = (await response.json().catch(() => null)) as {
-        message?: unknown;
-        errors?: unknown;
-      } | null;
-      if (!response.ok) {
-        // Solo se muestran los mensajes de validación del propio servidor
-        // (400); cualquier otro fallo (502 con HTML, 500…) usa un texto claro.
-        const serverMessage =
-          response.status === 400 && typeof result?.message === "string"
-            ? result.message
-            : null;
-        setError(serverMessage ?? t("publishError"));
+      if (!result.ok) {
+        setError(result.message ?? t("publishError"));
         setErrorStep(createTripFieldErrorStep(result?.errors));
         setPending(false);
         return;

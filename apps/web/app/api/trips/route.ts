@@ -1,4 +1,5 @@
 import {
+  countUserTripsCreatedInLastDay,
   createPublishedTrip,
   findTripCardPage,
   getUserProfileById,
@@ -16,8 +17,22 @@ import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { readJsonBody, requestBodyLimits } from "@/lib/http/read-body";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitKey,
+  rateLimitResponse,
+  trustedClientIp,
+} from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const rate = checkRateLimit(
+    rateLimitKey("GET /api/trips", trustedClientIp(request.headers)),
+    RATE_LIMITS.tripSearch,
+  );
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfter);
   const url = new URL(request.url);
   const searchParams = searchTripParamsSchema.safeParse({
     origin: readQueryValue(url, "origin"),
@@ -89,7 +104,6 @@ export async function POST(request: Request) {
   const userId = await authenticatedUserId(request);
   if (!userId)
     return Response.json({ message: "No autorizado." }, { status: 401 });
-
   const body = await readJsonBody(request, requestBodyLimits.tripJson);
   if (!body.ok) return body.response;
 
@@ -99,6 +113,14 @@ export async function POST(request: Request) {
       { message: "Completa tu perfil antes de crear un viaje." },
       { status: 403 },
     );
+  }
+
+  const creationQuota = await countUserTripsCreatedInLastDay(
+    getDatabase(),
+    userId,
+  );
+  if (creationQuota.count >= RATE_LIMITS.tripCreation.limit) {
+    return rateLimitResponse(creationQuota.retryAfter);
   }
 
   const parsed = createTripInputSchema.safeParse(body.value);

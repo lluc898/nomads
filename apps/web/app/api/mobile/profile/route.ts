@@ -3,6 +3,14 @@ import { revalidatePath } from "next/cache";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import { readMultipartFormData } from "@/lib/http/read-body";
 import { saveProfile } from "@/lib/profile/save-profile";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitKey,
+  rateLimitResponse,
+} from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const authentication = await requireMobileAuth(request);
@@ -13,6 +21,11 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const authentication = await requireMobileAuth(request);
   if (!authentication) return unauthorized();
+  const rate = checkRateLimit(
+    rateLimitKey("PATCH /api/mobile/profile", authentication.user.id),
+    RATE_LIMITS.profileUpdate,
+  );
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfter);
 
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.startsWith("multipart/form-data")) {

@@ -6,8 +6,22 @@ import {
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import {
+  checkRateLimit,
+  RATE_LIMITS,
+  rateLimitKey,
+  rateLimitResponse,
+  trustedClientIp,
+} from "@/lib/rate-limit";
+
+export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  const rate = checkRateLimit(
+    rateLimitKey("GET /api/locations", trustedClientIp(request.headers)),
+    RATE_LIMITS.locations,
+  );
+  if (!rate.allowed) return rateLimitResponse(rate.retryAfter);
   const url = new URL(request.url);
   const parsed = locationSearchQuerySchema.safeParse({
     q: url.searchParams.get("q") ?? "",

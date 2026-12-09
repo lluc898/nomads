@@ -8,6 +8,8 @@ import { getRequestLocale } from "@/lib/i18n/request-locale";
 
 import { CreateTripForm } from "./trip-form";
 
+export const runtime = "nodejs";
+
 export default async function CreateTripPage() {
   await requireCompleteProfilePage("/crear");
   const locale = await getRequestLocale();
