@@ -182,6 +182,7 @@ export function createApiClient({
       slug: string,
       onMessages: () => void,
       signal: AbortSignal,
+      onConnected?: () => void,
     ) {
       const response = await fetcher(
         `${baseUrl}/trips/${encodeURIComponent(slug)}/messages/stream`,
@@ -190,6 +191,7 @@ export function createApiClient({
       if (!response.ok) throw await apiError(response);
       if (!response.body)
         throw new Error("El chat en tiempo real no está disponible.");
+      onConnected?.();
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -280,6 +282,7 @@ export function createApiClient({
       token: string,
       onNotifications: () => void,
       signal: AbortSignal,
+      onConnected?: () => void,
     ) {
       const response = await fetcher(`${baseUrl}/notifications/stream`, {
         headers: authorization(token),
@@ -290,6 +293,7 @@ export function createApiClient({
         throw new Error(
           "Las notificaciones en tiempo real no están disponibles.",
         );
+      onConnected?.();
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";

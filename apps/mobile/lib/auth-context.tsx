@@ -7,6 +7,7 @@ import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
+import { Alert } from "react-native";
 import {
   createContext,
   useCallback,
@@ -22,14 +23,19 @@ import { api } from "@/lib/api";
 import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { PUSH_TOKEN_KEY } from "@/lib/push-constants";
+import {
+  createUnauthorizedHandler,
+  SESSION_KEY,
+  withUnauthorized,
+} from "@/lib/auth-session";
 
 WebBrowser.maybeCompleteAuthSession();
 
-const SESSION_KEY = "viajeroshub.mobile-session";
 const PENDING_VERIFIER_KEY = "viajeroshub.pkce-verifier";
 type AuthContextValue = {
   status: "loading" | "signedOut" | "signedIn";
   profile: MobileProfile | null;
+  handleUnauthorized: () => Promise<void>;
   signIn: () => Promise<void>;
   completeSignIn: (url: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -52,6 +58,7 @@ type AuthContextValue = {
     slug: string,
     onMessages: () => void,
     signal: AbortSignal,
+    onConnected?: () => void,
   ) => ReturnType<typeof api.subscribeTripChat>;
   joinTrip: (slug: string) => ReturnType<typeof api.joinTrip>;
   archiveTrip: (slug: string) => ReturnType<typeof api.archiveTrip>;
@@ -68,6 +75,7 @@ type AuthContextValue = {
   subscribeNotifications: (
     onNotifications: () => void,
     signal: AbortSignal,
+    onConnected?: () => void,
   ) => ReturnType<typeof api.subscribeNotifications>;
   registerPushToken: (
     pushToken: string,
@@ -103,24 +111,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => new Error(tRef.current("sessionExpired")),
     [],
   );
+  const unauthorizedHandler = useMemo(
+    () =>
+      createUnauthorizedHandler({
+        clearLocalSession: async () => {
+          await SecureStore.deleteItemAsync(SESSION_KEY);
+          await SecureStore.deleteItemAsync(PUSH_TOKEN_KEY);
+        },
+        setSignedOut: () => {
+          setToken(null);
+          setProfile(null);
+          setStatus("signedOut");
+        },
+        notifySessionExpired: () => Alert.alert(tRef.current("sessionExpired")),
+      }),
+    [],
+  );
+  const runAuthenticated = useCallback(
+    <T,>(request: () => Promise<T>) =>
+      withUnauthorized(request, unauthorizedHandler.handle),
+    [unauthorizedHandler],
+  );
 
-  const loadProfile = useCallback(async (sessionToken: string) => {
-    try {
-      const nextProfile = await api.getMobileProfile(sessionToken);
-      setToken(sessionToken);
-      setProfile(nextProfile);
-      setStatus("signedIn");
-    } catch (error) {
-      if (hasStatus(error, 401)) {
-        await SecureStore.deleteItemAsync(SESSION_KEY);
-        setToken(null);
-        setProfile(null);
-        setStatus("signedOut");
-        return;
+  const loadProfile = useCallback(
+    async (sessionToken: string) => {
+      try {
+        const nextProfile = await api.getMobileProfile(sessionToken);
+        setToken(sessionToken);
+        setProfile(nextProfile);
+        setStatus("signedIn");
+        unauthorizedHandler.reset();
+      } catch (error) {
+        if (hasStatus(error, 401)) {
+          await SecureStore.deleteItemAsync(SESSION_KEY);
+          setToken(null);
+          setProfile(null);
+          setStatus("signedOut");
+          return;
+        }
+        throw error;
       }
-      throw error;
-    }
-  }, []);
+    },
+    [unauthorizedHandler],
+  );
 
   useEffect(() => {
     SecureStore.getItemAsync(SESSION_KEY)
@@ -205,132 +238,153 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) throw sessionExpired();
     // El servidor también quita los dispositivos de notificaciones. Si falla,
     // la sesión local se mantiene y el error llega a la pantalla.
-    await api.logoutAllMobile(token);
+    await runAuthenticated(() => api.logoutAllMobile(token));
     setToken(null);
     setProfile(null);
     setStatus("signedOut");
     await SecureStore.deleteItemAsync(SESSION_KEY);
     await SecureStore.deleteItemAsync(PUSH_TOKEN_KEY);
-  }, [sessionExpired, token]);
+  }, [runAuthenticated, sessionExpired, token]);
 
   const saveProfile = useCallback(
     async (formData: FormData) => {
       if (!token) throw sessionExpired();
-      const nextProfile = await api.updateMobileProfile(token, formData);
+      const nextProfile = await runAuthenticated(() =>
+        api.updateMobileProfile(token, formData),
+      );
       setProfile(nextProfile);
       return nextProfile;
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const refreshProfile = useCallback(async () => {
-    if (token) await loadProfile(token);
-  }, [loadProfile, token]);
+    if (!token) return;
+    const nextProfile = await runAuthenticated(() =>
+      api.getMobileProfile(token),
+    );
+    setProfile(nextProfile);
+  }, [runAuthenticated, token]);
 
   const createTrip = useCallback(
     async (input: CreateTripInput) => {
       if (!token) throw sessionExpired();
-      await api.createTrip(token, input);
+      await runAuthenticated(() => api.createTrip(token, input));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const listMyTrips = useCallback(
     (locale?: SupportedLocale) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.listMyTrips(token, locale);
+      return runAuthenticated(() => api.listMyTrips(token, locale));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const getTrip = useCallback(
     (slug: string, locale?: SupportedLocale) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.getTrip(token, slug, locale);
+      return runAuthenticated(() => api.getTrip(token, slug, locale));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const joinTrip = useCallback(
     (slug: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.joinTrip(token, slug);
+      return runAuthenticated(() => api.joinTrip(token, slug));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const archiveTrip = useCallback(
     (slug: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.archiveTrip(token, slug);
+      return runAuthenticated(() => api.archiveTrip(token, slug));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const leaveTrip = useCallback(
     (slug: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.leaveTrip(token, slug);
+      return runAuthenticated(() => api.leaveTrip(token, slug));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const getTripChat = useCallback(
     (slug: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.getTripChat(token, slug);
+      return runAuthenticated(() => api.getTripChat(token, slug));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const listTripConversations = useCallback(() => {
     if (!token) return Promise.reject(sessionExpired());
-    return api.listTripConversations(token);
-  }, [token]);
+    return runAuthenticated(() => api.listTripConversations(token));
+  }, [runAuthenticated, token]);
 
   const sendTripMessage = useCallback(
     (slug: string, content: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.sendTripMessage(token, slug, content);
+      return runAuthenticated(() => api.sendTripMessage(token, slug, content));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const subscribeTripChat = useCallback(
-    (slug: string, onMessages: () => void, signal: AbortSignal) => {
+    (
+      slug: string,
+      onMessages: () => void,
+      signal: AbortSignal,
+      onConnected?: () => void,
+    ) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.subscribeTripChat(token, slug, onMessages, signal);
+      return runAuthenticated(() =>
+        api.subscribeTripChat(token, slug, onMessages, signal, onConnected),
+      );
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const reviewTripJoinRequest = useCallback(
     (slug: string, requestId: string, action: "accept" | "reject") => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.reviewTripJoinRequest(token, slug, requestId, { action });
+      return runAuthenticated(() =>
+        api.reviewTripJoinRequest(token, slug, requestId, { action }),
+      );
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const listNotifications = useCallback(() => {
     if (!token) return Promise.reject(sessionExpired());
-    return api.listNotifications(token);
-  }, [token]);
+    return runAuthenticated(() => api.listNotifications(token));
+  }, [runAuthenticated, token]);
 
   const markNotificationRead = useCallback(
     (input: { notificationId: string } | { all: true }) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.markNotificationRead(token, input);
+      return runAuthenticated(() => api.markNotificationRead(token, input));
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const subscribeNotifications = useCallback(
-    (onNotifications: () => void, signal: AbortSignal) => {
+    (
+      onNotifications: () => void,
+      signal: AbortSignal,
+      onConnected?: () => void,
+    ) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.subscribeNotifications(token, onNotifications, signal);
+      return runAuthenticated(() =>
+        api.subscribeNotifications(token, onNotifications, signal, onConnected),
+      );
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const registerPushToken = useCallback(
@@ -340,35 +394,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       locale: SupportedLocale,
     ) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.registerPushToken(token, {
-        token: pushToken,
-        platform,
-        locale,
-      });
+      return runAuthenticated(() =>
+        api.registerPushToken(token, {
+          token: pushToken,
+          platform,
+          locale,
+        }),
+      );
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const getTripNotificationPreferences = useCallback(
     (slug: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.getTripNotificationPreferences(token, slug);
+      return runAuthenticated(() =>
+        api.getTripNotificationPreferences(token, slug),
+      );
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const setTripNotificationPreferences = useCallback(
     (slug: string, chatMuted: boolean) => {
       if (!token) return Promise.reject(sessionExpired());
-      return api.setTripNotificationPreferences(token, slug, { chatMuted });
+      return runAuthenticated(() =>
+        api.setTripNotificationPreferences(token, slug, { chatMuted }),
+      );
     },
-    [token],
+    [runAuthenticated, token],
   );
 
   const value = useMemo(
     () => ({
       status,
       profile,
+      handleUnauthorized: unauthorizedHandler.handle,
       signIn,
       completeSignIn,
       signOut,
@@ -396,6 +457,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       completeSignIn,
       profile,
+      unauthorizedHandler,
       refreshProfile,
       saveProfile,
       signIn,

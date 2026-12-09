@@ -29,6 +29,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "@/components/avatar";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
+import { startSseReconnect } from "@/lib/sse-reconnect";
 
 /** Beyond this distance from the end the user is reading history: don't jump. */
 const READING_HISTORY_THRESHOLD = 120;
@@ -45,6 +46,7 @@ export function TripChat({
     getTrip,
     sendTripMessage,
     subscribeTripChat,
+    handleUnauthorized,
     getTripNotificationPreferences,
     setTripNotificationPreferences,
   } = useAuth();
@@ -124,23 +126,23 @@ export function TripChat({
         if (active) setLoading(false);
       });
     const controller = new AbortController();
-    let reconnect: ReturnType<typeof setTimeout> | undefined;
-    const connect = () => {
-      void subscribeTripChat(
-        slug,
-        () => void loadMessages(true),
-        controller.signal,
-      ).catch(() => {
-        if (!controller.signal.aborted) reconnect = setTimeout(connect, 3_000);
-      });
-    };
-    connect();
+    const stopReconnect = startSseReconnect({
+      connect: (onConnected) =>
+        subscribeTripChat(
+          slug,
+          () => void loadMessages(true),
+          controller.signal,
+          onConnected,
+        ),
+      signal: controller.signal,
+      onUnauthorized: handleUnauthorized,
+    });
     return () => {
       active = false;
       controller.abort();
-      if (reconnect) clearTimeout(reconnect);
+      stopReconnect();
     };
-  }, [getTripChat, loadMessages, slug, subscribeTripChat]);
+  }, [getTripChat, handleUnauthorized, loadMessages, slug, subscribeTripChat]);
 
   useEffect(() => {
     let active = true;

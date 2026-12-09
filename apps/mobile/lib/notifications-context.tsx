@@ -27,6 +27,7 @@ import {
   refreshStarted,
 } from "@/lib/notifications-state";
 import { PUSH_TOKEN_KEY } from "@/lib/push-constants";
+import { startSseReconnect } from "@/lib/sse-reconnect";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -60,6 +61,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     listNotifications,
     markNotificationRead,
     subscribeNotifications,
+    handleUnauthorized,
     registerPushToken,
   } = useAuth();
   const owner = profile?.id ?? null;
@@ -97,22 +99,29 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (active) setState((current) => loadFailed(current, owner));
       });
     const controller = new AbortController();
-    let reconnect: ReturnType<typeof setTimeout> | undefined;
-    const connect = () => {
-      void subscribeNotifications(
-        () => void refresh(),
-        controller.signal,
-      ).catch(() => {
-        if (!controller.signal.aborted) reconnect = setTimeout(connect, 3_000);
-      });
-    };
-    connect();
+    const stopReconnect = startSseReconnect({
+      connect: (onConnected) =>
+        subscribeNotifications(
+          () => void refresh(),
+          controller.signal,
+          onConnected,
+        ),
+      signal: controller.signal,
+      onUnauthorized: handleUnauthorized,
+    });
     return () => {
       active = false;
       controller.abort();
-      if (reconnect) clearTimeout(reconnect);
+      stopReconnect();
     };
-  }, [listNotifications, owner, refresh, status, subscribeNotifications]);
+  }, [
+    handleUnauthorized,
+    listNotifications,
+    owner,
+    refresh,
+    status,
+    subscribeNotifications,
+  ]);
 
   useEffect(() => {
     if (status !== "signedIn" || !Device.isDevice) return;

@@ -187,3 +187,9 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - Se permiten como máximo 10 registros de participación por usuario cuya `requestedAt` esté dentro de la última hora. Un advisory lock transaccional por usuario serializa las incorporaciones entre viajes distintos para que solicitudes simultáneas no superen el límite.
 - Las comprobaciones y marcas temporales usan el reloj de PostgreSQL. Los rechazos de enfriamiento responden HTTP 429 con un mensaje en español; al fallar la transacción no se crean mensajes de sistema, notificaciones ni pushes.
 - Expo ya muestra el mensaje de error del cliente API en el detalle del viaje, también para respuestas 429; no hacen falta textos móviles nuevos.
+
+## Sesión móvil caducada o revocada (issue #50)
+
+- Las llamadas autenticadas de la app móvil centralizan el tratamiento de HTTP 401: se borra la sesión y el token push local, el estado cambia a `signedOut` y se muestra `sessionExpired` una sola vez aunque coincidan varias respuestas 401. El cierre local no intenta desregistrar el token push con una sesión inválida.
+- Las respuestas HTTP 401 al conectar los streams de notificaciones y chat detienen la reconexión. Los demás errores reconectan con espera exponencial desde 3 segundos hasta 60 segundos; una conexión establecida reinicia la espera y desmontar o abortar limpia el temporizador.
+- El arranque conserva el manejo anterior de una sesión caducada: limpia la clave de sesión y abre el acceso sin mostrar un aviso adicional.
