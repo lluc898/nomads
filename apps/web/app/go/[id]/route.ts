@@ -16,7 +16,8 @@ export async function GET(
   const id = (await params).id;
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response(null, { status: 404 });
   const link = await getTripLinkForRedirect(getDatabase(), id);
-  if (!link || link.status !== "published")
+  // Los enlaces de un viaje finalizado siguen abiertos a quien puede verlos.
+  if (!link || !["published", "archived"].includes(link.status))
     return new Response(null, { status: 404 });
   const session = await auth();
   const secret = process.env.AUTH_SECRET;

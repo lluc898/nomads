@@ -314,30 +314,66 @@ export async function getTripLinkForRedirect(
     : null;
 }
 
+type ViewerMembership =
+  "owner" | "none" | (typeof tripParticipants.$inferSelect)["status"];
+
+/**
+ * Única regla de acceso al contenido de un viaje (enlaces, descripción,
+ * presupuesto, integrantes): lo usan la ficha, la API y /go. Un viaje privado
+ * solo lo ven su creador y quienes participan o participaron: `approved` y
+ * `expired` (al finalizar el viaje los integrantes pasan de uno a otro).
+ */
+export function canViewTripContent(
+  visibility: "public" | "private",
+  membership: ViewerMembership,
+) {
+  return (
+    visibility === "public" ||
+    membership === "owner" ||
+    membership === "approved" ||
+    membership === "expired"
+  );
+}
+
+async function getViewerMembership(
+  database: Database,
+  trip: { id: string; creatorId: string },
+  userId?: string | null,
+): Promise<ViewerMembership> {
+  if (!userId) return "none";
+  if (userId === trip.creatorId) return "owner";
+  const [participant] = await database
+    .select({ status: tripParticipants.status })
+    .from(tripParticipants)
+    .where(
+      and(
+        eq(tripParticipants.tripId, trip.id),
+        eq(tripParticipants.userId, userId),
+      ),
+    )
+    .limit(1);
+  return participant?.status ?? "none";
+}
+
 export async function canUserAccessTrip(
   database: Database,
   tripId: string,
   userId: string,
 ) {
   const [trip] = await database
-    .select({ creatorId: trips.creatorId })
+    .select({
+      id: trips.id,
+      creatorId: trips.creatorId,
+      visibility: trips.visibility,
+    })
     .from(trips)
     .where(eq(trips.id, tripId))
     .limit(1);
   if (!trip) return false;
-  if (trip.creatorId === userId) return true;
-  const [participant] = await database
-    .select({ id: tripParticipants.id })
-    .from(tripParticipants)
-    .where(
-      and(
-        eq(tripParticipants.tripId, tripId),
-        eq(tripParticipants.userId, userId),
-        eq(tripParticipants.status, "approved"),
-      ),
-    )
-    .limit(1);
-  return Boolean(participant);
+  return canViewTripContent(
+    trip.visibility,
+    await getViewerMembership(database, trip, userId),
+  );
 }
 
 export async function recordAffiliateClick(
@@ -722,27 +758,15 @@ export async function getTripDetail(
       ? `airport:${trip.destinationAirportId}`
       : `country:${trip.destinationCountryCode}`,
   );
-  const [viewerMembership] = viewerUserId
-    ? await database
-        .select({ status: tripParticipants.status })
-        .from(tripParticipants)
-        .where(
-          and(
-            eq(tripParticipants.tripId, trip.id),
-            eq(tripParticipants.userId, viewerUserId),
-          ),
-        )
-        .limit(1)
-    : [];
-  const viewerMembershipStatus =
-    viewerUserId === trip.creatorId
-      ? ("owner" as const)
-      : (viewerMembership?.status ?? ("none" as const));
-  const canViewPrivateContent =
-    trip.visibility === "public" ||
-    viewerMembershipStatus === "owner" ||
-    viewerMembershipStatus === "approved" ||
-    viewerMembershipStatus === "expired";
+  const viewerMembershipStatus = await getViewerMembership(
+    database,
+    trip,
+    viewerUserId,
+  );
+  const canViewPrivateContent = canViewTripContent(
+    trip.visibility,
+    viewerMembershipStatus,
+  );
 
   // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
   const members = await database
