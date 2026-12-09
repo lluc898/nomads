@@ -1,5 +1,4 @@
 import { translate } from "@viajeroshub/shared";
-import { redirect } from "next/navigation";
 
 import { auth, signIn } from "@/auth";
 import { Logo } from "@/components/logo";
@@ -35,9 +34,58 @@ export default async function MobileAccessPage({
     );
   }
 
-  const finalizeUrl = `/movil/finalizar?returnTo=${encodeURIComponent(returnTo.toString())}&challenge=${challenge}`;
+  // Tras iniciar sesión se vuelve aquí: el código solo se emite al confirmar.
+  const confirmUrl = `/movil/acceso?returnTo=${encodeURIComponent(returnTo.toString())}&challenge=${challenge}`;
   const session = await auth();
-  if (session?.user?.id) redirect(finalizeUrl);
+  if (session?.user?.id) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 shadow-[0_20px_60px_rgba(15,23,42,.08)]">
+          <Logo />
+          <p className="mt-8 text-sm font-bold text-[#0857C9]">
+            {t("mobileAccessEyebrow")}
+          </p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-950">
+            {t("mobileConsentTitle")}
+          </h1>
+          <p className="mt-3 leading-6 text-slate-600">
+            {t("mobileConsentSubtitle")}
+          </p>
+          <dl className="mt-6 space-y-3 rounded-2xl bg-slate-50 p-4 text-sm">
+            <div>
+              <dt className="font-bold text-slate-500">
+                {t("mobileConsentAccount")}
+              </dt>
+              <dd className="mt-0.5 font-semibold break-all text-slate-900">
+                {session.user.email ?? session.user.name}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-bold text-slate-500">
+                {t("mobileConsentDestination")}
+              </dt>
+              <dd className="mt-0.5 font-semibold break-all text-slate-900">
+                {returnTo.toString()}
+              </dd>
+            </div>
+          </dl>
+          <form className="mt-6" method="post" action="/movil/finalizar">
+            <input type="hidden" name="returnTo" value={returnTo.toString()} />
+            <input type="hidden" name="challenge" value={challenge} />
+            <button
+              type="submit"
+              className="min-h-12 w-full cursor-pointer rounded-xl bg-[#0B6EFD] px-4 font-bold text-white hover:bg-[#0857C9]"
+            >
+              {t("mobileConsentAuthorize")}
+            </button>
+          </form>
+          <p className="mt-6 text-center text-xs leading-5 text-slate-500">
+            {t("mobileAccessCancel")}
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">
@@ -64,7 +112,7 @@ export default async function MobileAccessPage({
           className="mt-8"
           action={async () => {
             "use server";
-            await signIn("google", { redirectTo: finalizeUrl });
+            await signIn("google", { redirectTo: confirmUrl });
           }}
         >
           <button className="min-h-12 w-full cursor-pointer rounded-xl border border-slate-300 bg-white px-4 font-bold text-slate-800 hover:bg-slate-50">

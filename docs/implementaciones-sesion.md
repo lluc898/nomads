@@ -140,3 +140,9 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
   - No se cambió el código: el recorte no queda mal y la falta de nitidez no se arregla en la app sin tocar los datos.
 - **Verificación:** `corepack pnpm typecheck`, `lint`, `test` (shared 55, mobile 4, web 12) y `build` en verde; `expo export --platform ios` OK. `scripts/deploy.sh all`: web y `mobile-dev` healthy; vía proxy local, web 200, `/expo` → 302 a `exp://viajeroshub-b3427f4329.boltexpo.dev/` (manifiesto 200).
 - **No verificado:** la app en dispositivo (iPhone o Android), VoiceOver y TalkBack. La web del asistente de Crear solo se comprobó con typecheck, lint y build (sin prueba con sesión).
+
+## Acceso móvil con confirmación (2026-12, issue #43)
+
+- **Qué cambia:** abrir `/movil/finalizar` o `/movil/acceso` con sesión web ya no emite ningún código. `/movil/acceso` muestra «Autorizar la app ViajerosHub en este dispositivo» con la cuenta y el destino, y solo el POST de ese formulario a `/movil/finalizar` crea el código (con comprobación de origen y 303 a la app). Un GET a `/movil/finalizar` solo redirige a la confirmación.
+- **Destinos aceptados (`getSafeMobileReturnUrl`):** por defecto solo `viajeroshub://auth/callback`. Para Expo Go se aceptan, con la ruta exacta `/--/auth/callback`, los orígenes `exp://` o `exps://` de `MOBILE_AUTH_DEV_RETURN_URLS` (lista separada por comas, p. ej. `exp://192.168.1.200:8081`) y el host exacto del túnel que contiene `EXPO_TUNNEL_FILE` (el mismo archivo que usa `/expo`). Ya no se aceptan `*.on.expo.app` ni `*.boltexpo.dev` en general.
+- **Despliegue:** el entorno de pruebas ya define `EXPO_TUNNEL_FILE` en `deploy/compose.yml`, así que Expo Go sigue funcionando sin cambios en `deploy/.env`. Un despliegue real no debe definir ni `MOBILE_AUTH_DEV_RETURN_URLS` ni `EXPO_TUNNEL_FILE`.
