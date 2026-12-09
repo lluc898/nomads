@@ -605,14 +605,40 @@ export async function findTripCardPage(
     );
   }
   // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
-  const memberCount = sql<number>`(
-    select count(*)::int from ${tripParticipants}
-    where ${tripParticipants.tripId} = ${trips.id}
-      and (
-        ${tripParticipants.status} = 'approved'
-        or (${trips.status} = 'archived' and ${tripParticipants.status} = 'expired')
-      )
-  )`;
+  // Solo agregamos todas las membresías cuando un filtro las necesita; el
+  // recuento de las tarjetas sigue siendo una subconsulta sobre las filas ya
+  // paginadas.
+  const hasMemberFilters =
+    input.minParticipants !== undefined ||
+    input.maxParticipants !== undefined ||
+    (input.minAvailableSpots ?? 0) > 0;
+  const memberCounts = hasMemberFilters
+    ? database
+        .select({
+          tripId: tripParticipants.tripId,
+          approvedCount:
+            sql<number>`count(*) filter (where ${tripParticipants.status} = 'approved')::int`.as(
+              "approved_count",
+            ),
+          expiredCount:
+            sql<number>`count(*) filter (where ${tripParticipants.status} = 'expired')::int`.as(
+              "expired_count",
+            ),
+        })
+        .from(tripParticipants)
+        .groupBy(tripParticipants.tripId)
+        .as("member_counts")
+    : null;
+  const memberCount = memberCounts
+    ? sql<number>`(coalesce(${memberCounts.approvedCount}, 0) + case when ${trips.status} = 'archived' then coalesce(${memberCounts.expiredCount}, 0) else 0 end)`
+    : sql<number>`(
+        select count(*)::int from ${tripParticipants}
+        where ${tripParticipants.tripId} = ${trips.id}
+          and (
+            ${tripParticipants.status} = 'approved'
+            or (${trips.status} = 'archived' and ${tripParticipants.status} = 'expired')
+          )
+      )`;
   addFilterConditions(conditions, input, memberCount);
   addLocationCondition(conditions, input.origin, "origin");
   if (input.destination && input.destination !== "anywhere")
@@ -667,55 +693,64 @@ export async function findTripCardPage(
 
   const limit = Math.min(Math.max(input.limit ?? 12, 1), 30);
 
-  const rows = await database
-    .select({
-      id: trips.id,
-      slug: trips.slug,
-      status: trips.status,
-      departureDate: trips.departureDate,
-      returnDate: trips.returnDate,
-      visibility: trips.visibility,
-      budget: trips.budget,
-      currency: trips.currency,
-      maxParticipants: trips.maxParticipants,
-      approvedParticipantCount: memberCount,
-      createdAt: trips.createdAt,
-      creatorName: users.name,
-      creatorUsername: users.username,
-      originCountryCode: trips.originCountryCode,
-      originCountryName: originCountry.name,
-      originCountryNameEs: originCountry.nameEs,
-      originAirportName: originAirport.name,
-      originMunicipality: originAirport.municipality,
-      originAirportCode: originAirport.iataCode,
-      destinationCountryCode: trips.destinationCountryCode,
-      destinationCountryName: destinationCountry.name,
-      destinationCountryNameEs: destinationCountry.nameEs,
-      destinationImageUrl: destinationCountry.heroImageUrl,
-      destinationImageSourceUrl: destinationCountry.heroImageSourceUrl,
-      destinationImageAuthor: destinationCountry.heroImageAuthor,
-      destinationImageLicense: destinationCountry.heroImageLicense,
-      destinationImageLicenseUrl: destinationCountry.heroImageLicenseUrl,
-      destinationImageAlt: destinationCountry.heroImageAlt,
-      destinationAirportName: destinationAirport.name,
-      destinationMunicipality: destinationAirport.municipality,
-      destinationAirportCode: destinationAirport.iataCode,
-    })
-    .from(trips)
-    .innerJoin(users, eq(users.id, trips.creatorId))
-    .leftJoin(originCountry, eq(originCountry.code, trips.originCountryCode))
-    .leftJoin(
-      destinationCountry,
-      eq(destinationCountry.code, trips.destinationCountryCode),
-    )
-    .leftJoin(originAirport, eq(originAirport.id, trips.originAirportId))
-    .leftJoin(
-      destinationAirport,
-      eq(destinationAirport.id, trips.destinationAirportId),
-    )
-    .where(and(...conditions))
-    .orderBy(desc(trips.createdAt), desc(trips.id))
-    .limit(limit + 1);
+  const rowSelection = {
+    id: trips.id,
+    slug: trips.slug,
+    status: trips.status,
+    departureDate: trips.departureDate,
+    returnDate: trips.returnDate,
+    visibility: trips.visibility,
+    budget: trips.budget,
+    currency: trips.currency,
+    maxParticipants: trips.maxParticipants,
+    approvedParticipantCount: memberCount,
+    createdAt: trips.createdAt,
+    creatorName: users.name,
+    creatorUsername: users.username,
+    originCountryCode: trips.originCountryCode,
+    originCountryName: originCountry.name,
+    originCountryNameEs: originCountry.nameEs,
+    originAirportName: originAirport.name,
+    originMunicipality: originAirport.municipality,
+    originAirportCode: originAirport.iataCode,
+    destinationCountryCode: trips.destinationCountryCode,
+    destinationCountryName: destinationCountry.name,
+    destinationCountryNameEs: destinationCountry.nameEs,
+    destinationImageUrl: destinationCountry.heroImageUrl,
+    destinationImageSourceUrl: destinationCountry.heroImageSourceUrl,
+    destinationImageAuthor: destinationCountry.heroImageAuthor,
+    destinationImageLicense: destinationCountry.heroImageLicense,
+    destinationImageLicenseUrl: destinationCountry.heroImageLicenseUrl,
+    destinationImageAlt: destinationCountry.heroImageAlt,
+    destinationAirportName: destinationAirport.name,
+    destinationMunicipality: destinationAirport.municipality,
+    destinationAirportCode: destinationAirport.iataCode,
+  };
+  const rowsBaseQuery = () =>
+    database
+      .select(rowSelection)
+      .from(trips)
+      .innerJoin(users, eq(users.id, trips.creatorId))
+      .leftJoin(originCountry, eq(originCountry.code, trips.originCountryCode))
+      .leftJoin(
+        destinationCountry,
+        eq(destinationCountry.code, trips.destinationCountryCode),
+      )
+      .leftJoin(originAirport, eq(originAirport.id, trips.originAirportId))
+      .leftJoin(
+        destinationAirport,
+        eq(destinationAirport.id, trips.destinationAirportId),
+      );
+  const rows = memberCounts
+    ? await rowsBaseQuery()
+        .leftJoin(memberCounts, eq(memberCounts.tripId, trips.id))
+        .where(and(...conditions))
+        .orderBy(desc(trips.createdAt), desc(trips.id))
+        .limit(limit + 1)
+    : await rowsBaseQuery()
+        .where(and(...conditions))
+        .orderBy(desc(trips.createdAt), desc(trips.id))
+        .limit(limit + 1);
 
   const hasMore = rows.length > limit;
   const visibleRows = hasMore ? rows.slice(0, limit) : rows;
@@ -724,12 +759,16 @@ export async function findTripCardPage(
     hasMore && lastRow ? formatTripCursor(lastRow.createdAt, lastRow.id) : null;
   const total = input.includeTotal
     ? Number(
-        (
-          await database
-            .select({ value: count() })
-            .from(trips)
-            .where(and(...totalConditions))
-        )[0]?.value ?? 0,
+        (memberCounts
+          ? await database
+              .select({ value: count() })
+              .from(trips)
+              .leftJoin(memberCounts, eq(memberCounts.tripId, trips.id))
+              .where(and(...totalConditions))
+          : await database
+              .select({ value: count() })
+              .from(trips)
+              .where(and(...totalConditions)))[0]?.value ?? 0,
       )
     : null;
 

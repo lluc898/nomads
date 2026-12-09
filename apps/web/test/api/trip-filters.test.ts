@@ -161,6 +161,64 @@ describe("filtros de findTripCardPage", () => {
     ).toBe(1);
   });
 
+  it("aplica filtros de integrantes y plazas al total según el estado del viaje", async () => {
+    const id = randomUUID();
+    await world.database().insert(trips).values({
+      id,
+      slug: "publicado-con-expired",
+      creatorId: people.owner.id,
+      title: "publicado-con-expired",
+      description: "publicado-con-expired",
+      originCountryCode: "ES",
+      destinationCountryCode: "IT",
+      departureDate: "2099-05-01",
+      returnDate: "2099-05-08",
+      status: "published",
+      maxParticipants: 4,
+    });
+    await world
+      .database()
+      .insert(tripParticipants)
+      .values([
+        { tripId: id, userId: people.member.id, status: "expired" },
+        { tripId: id, userId: people.pending.id, status: "expired" },
+      ]);
+
+    expect(await search({ includeExpired: true, minParticipants: 3 })).toEqual([
+      "expirado",
+      "lleno",
+    ]);
+    expect(await search({ includeExpired: true, maxParticipants: 1 })).toEqual([
+      "amplio",
+      "publicado-con-expired",
+    ]);
+    expect(
+      await search({ includeExpired: true, minAvailableSpots: 3 }),
+    ).toEqual([
+      "amplio",
+      "publicado-con-expired",
+      "viaje-privado",
+      "viaje-publico",
+    ]);
+
+    const page = await findTripCardPage(world.database(), {
+      includeExpired: true,
+      minAvailableSpots: 3,
+      limit: 1,
+      includeTotal: true,
+    });
+    expect(page.total).toBe(4);
+    expect(page.items).toHaveLength(1);
+    const cards = await findTripCardPage(world.database(), {
+      includeExpired: true,
+      minAvailableSpots: 3,
+    });
+    expect(
+      cards.items.find((item) => item.slug === "publicado-con-expired")
+        ?.availablePlaces,
+    ).toBe(3);
+  });
+
   it("no permite deducir el presupuesto de un viaje privado", async () => {
     for (const filters of [
       { minBudget: 500 },
