@@ -14,6 +14,7 @@ import {
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
+import { readJsonBody, requestBodyLimits } from "@/lib/http/read-body";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 
 export async function GET(request: Request) {
@@ -89,6 +90,9 @@ export async function POST(request: Request) {
   if (!userId)
     return Response.json({ message: "No autorizado." }, { status: 401 });
 
+  const body = await readJsonBody(request, requestBodyLimits.tripJson);
+  if (!body.ok) return body.response;
+
   const profile = await getUserProfileById(getDatabase(), userId);
   if (!profile?.username || !profile.image) {
     return Response.json(
@@ -97,8 +101,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const payload = await request.json().catch(() => null);
-  const parsed = createTripInputSchema.safeParse(payload);
+  const parsed = createTripInputSchema.safeParse(body.value);
   if (!parsed.success) {
     return Response.json(
       {

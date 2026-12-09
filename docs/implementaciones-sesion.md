@@ -2,6 +2,13 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Límite de cuerpos de la API (issue #47)
+
+- `apps/web/lib/http/read-body.ts` procesa JSON y multipart con un límite de bytes: 16 KB para JSON por defecto, 256 KB para crear viajes y 6 MB para actualizar el perfil móvil. Creación admite hasta 20 enlaces de 2.000 caracteres y una descripción de 3.000; 256 KB deja margen para codificación UTF-8 de URLs legítimas largas. Content-Length superior al límite se rechaza con 413 antes de leer el stream; si falta o infravalora el tamaño, se cuentan los chunks y se cancela la lectura al cruzar el límite.
+- JSON o multipart malformado responde 400. La ruta `/api/mobile/profile` permite solicitudes sin Content-Length porque aplica el mismo límite de 6 MB al stream antes de llamar a `formData()`; el cliente Expo existente puede seguir enviando FormData sin depender de una cabecera de longitud.
+- Todas las llamadas `request.json()` y `request.formData()` de Route Handlers bajo `apps/web/app/api` se sustituyen por el helper acotado. Los Route Handlers restantes no leen cuerpos.
+- El proxy frontal también debe tener un límite superior compatible con los 6 MB permitidos por el perfil (por ejemplo, `client_max_body_size 7m` en Nginx); su configuración queda fuera de esta tarea.
+
 ## Validación de parámetros de búsqueda (issue #46)
 
 - `packages/shared/src/trips.ts` exporta un contrato de búsqueda que valida de forma independiente origen, destino, fechas exactas y mes flexible. Las fechas deben ser ISO reales y la vuelta no puede preceder a la ida.
@@ -159,3 +166,8 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - **Qué hace:** revoca todas las sesiones de la app del usuario (`mobile_sessions`), incluida la actual. Desde la web, botón en `/perfil` (acción de servidor que solo usa el usuario de la sesión web); desde la app, en la pantalla de perfil, con confirmación; por API, `POST /api/mobile/auth/logout-all` con Bearer (401 sin token válido, 204 si revoca). El cierre de sesión web normal no toca las sesiones de la app.
 - **Limpieza:** al canjear un código (`/api/mobile/auth/exchange`) se borran las sesiones y los códigos caducados; si falla, el acceso sigue.
 - **App:** si la revocación falla (sin red), la sesión local se mantiene y se muestra el error; si va bien, borra la sesión local y el token de notificaciones.
+
+## Límites de cuerpos HTTP (2026-12, issue #47)
+
+- Las lecturas de cuerpos en Route Handlers usan `readJsonBody` o los helpers de `readFormData` de `apps/web/lib/http/read-body.ts`, que limitan el tamaño antes de parsearlo. El formulario de confirmación móvil (`POST /movil/finalizar`) acepta `multipart/form-data` y `application/x-www-form-urlencoded` con un máximo de 16 KB; los formularios malformados responden 400 y los cuerpos mayores responden 413.
+- El helper consume el stream en fragmentos, cancela el lector al terminar o fallar y pasa el buffer recogido directamente al parser de `Response`.

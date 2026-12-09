@@ -15,6 +15,7 @@ import {
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
+import { readJsonBody } from "@/lib/http/read-body";
 import { sendNotificationPushes } from "@/lib/notification-push";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 
@@ -37,9 +38,9 @@ export async function GET(request: Request, { params }: RouteContext) {
 export async function POST(request: Request, { params }: RouteContext) {
   const userId = await authenticatedUserId(request);
   if (!userId) return unauthorized();
-  const parsed = sendChatMessageSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const parsed = sendChatMessageSchema.safeParse(body.value);
   if (!parsed.success) {
     return Response.json(
       { message: "El mensaje no es válido.", errors: parsed.error.flatten() },

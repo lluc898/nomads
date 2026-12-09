@@ -5,6 +5,7 @@ import {
 import { mobileAuthExchangeSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { readJsonBody } from "@/lib/http/read-body";
 import {
   createOpaqueToken,
   MOBILE_SESSION_DAYS,
@@ -12,9 +13,9 @@ import {
 } from "@/lib/mobile-auth";
 
 export async function POST(request: Request) {
-  const parsed = mobileAuthExchangeSchema.safeParse(
-    await request.json().catch(() => null),
-  );
+  const body = await readJsonBody(request);
+  if (!body.ok) return body.response;
+  const parsed = mobileAuthExchangeSchema.safeParse(body.value);
   if (!parsed.success) {
     return Response.json({ message: "Solicitud no válida." }, { status: 400 });
   }

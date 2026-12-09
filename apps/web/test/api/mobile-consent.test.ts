@@ -72,6 +72,54 @@ describe("POST /movil/finalizar", () => {
     expect(await codes()).toHaveLength(0);
   });
 
+  it("rechaza formularios mayores de 16 KB", async () => {
+    const response = await POST(
+      new Request("http://localhost/movil/finalizar", {
+        method: "POST",
+        headers: {
+          origin: "http://localhost",
+          host: "localhost",
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: `returnTo=${encodeURIComponent(returnTo)}&challenge=${challenge}&padding=${"x".repeat(16 * 1024)}`,
+      }),
+    );
+    expect(response.status).toBe(413);
+    expect(await codes()).toHaveLength(0);
+  });
+
+  it("responde 400 a un formulario malformado", async () => {
+    const response = await POST(
+      apiRequest("/movil/finalizar", {
+        method: "POST",
+        headers: {
+          origin: "http://localhost",
+          host: "localhost",
+          "content-type": "multipart/form-data",
+        },
+        body: "no boundary",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  it("acepta application/x-www-form-urlencoded", async () => {
+    signInAs("member");
+    const body = new URLSearchParams({ returnTo, challenge }).toString();
+    const response = await POST(
+      new Request("http://localhost/movil/finalizar", {
+        method: "POST",
+        headers: {
+          origin: "http://localhost",
+          host: "localhost",
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body,
+      }),
+    );
+    expect(response.status).toBe(303);
+  });
+
   it.each([
     ["otro origen", { origin: "https://evil.example", host: "localhost" }],
     ["sin origen", { host: "localhost" }],
