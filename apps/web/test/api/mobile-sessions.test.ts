@@ -117,8 +117,36 @@ describe("POST /api/mobile/auth/logout-all", () => {
     const database = world.database();
     const current = await bearerFor(database, "member");
     const other = await bearerFor(database, "member");
+    const tokenHash = sha256(current.authorization!.slice("Bearer ".length));
+    const sessions = await database
+      .select()
+      .from(mobileSessions)
+      .where(eq(mobileSessions.userId, people.member.id));
+    const currentSession = sessions.find(
+      (session) => session.tokenHash === tokenHash,
+    )!;
+    const otherSession = sessions.find(
+      (session) => session.id !== currentSession.id,
+    )!;
+    await database.insert(pushDevices).values([
+      {
+        userId: people.member.id,
+        mobileSessionId: currentSession.id,
+        expoPushToken: "ExponentPushToken[current]",
+        platform: "ios",
+      },
+      {
+        userId: people.member.id,
+        mobileSessionId: otherSession.id,
+        expoPushToken: "ExponentPushToken[other]",
+        platform: "ios",
+      },
+    ]);
     await logout(request("/api/mobile/auth/logout", current));
     expect(await sessionsOf("member")).toHaveLength(1);
+    expect(await database.select().from(pushDevices)).toMatchObject([
+      { expoPushToken: "ExponentPushToken[other]" },
+    ]);
     expect(
       (
         await mobileProfile(
@@ -186,6 +214,27 @@ describe("limpieza al canjear un código", () => {
       pkceChallenge: "b".repeat(64),
       expiresAt: new Date(Date.now() + 60_000),
     });
+    const memberSessions = await sessionsOf("member");
+    const expiredSession = memberSessions.find(
+      (session) => session.expiresAt <= new Date(),
+    )!;
+    const validSession = memberSessions.find(
+      (session) => session.expiresAt > new Date(),
+    )!;
+    await database.insert(pushDevices).values([
+      {
+        userId: people.member.id,
+        mobileSessionId: expiredSession.id,
+        expoPushToken: "ExponentPushToken[expired-cleanup]",
+        platform: "ios",
+      },
+      {
+        userId: people.member.id,
+        mobileSessionId: validSession.id,
+        expoPushToken: "ExponentPushToken[valid-cleanup]",
+        platform: "ios",
+      },
+    ]);
 
     expect((await exchangeCode()).status).toBe(200);
 
@@ -204,6 +253,11 @@ describe("limpieza al canjear un código", () => {
     ).toBe(200);
     const codes = await database.select().from(mobileAuthCodes);
     expect(codes.map((code) => code.codeHash)).toEqual([sha256("vigente")]);
+    expect(
+      (await database.select().from(pushDevices)).map(
+        (device) => device.expoPushToken,
+      ),
+    ).toEqual(["ExponentPushToken[valid-cleanup]"]);
   });
 
   it("rechaza Content-Length excesivo antes de acceder a la base de datos", async () => {

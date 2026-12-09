@@ -213,3 +213,10 @@ Implementado el handoff `design-plans/ui-review-web-2026-12-03.md` (UI-001 a UI-
 - Las llamadas autenticadas de la app móvil centralizan el tratamiento de HTTP 401: se borra la sesión y el token push local, el estado cambia a `signedOut` y se muestra `sessionExpired` una sola vez aunque coincidan varias respuestas 401. El cierre local no intenta desregistrar el token push con una sesión inválida.
 - Las respuestas HTTP 401 al conectar los streams de notificaciones y chat detienen la reconexión. Los demás errores reconectan con espera exponencial desde 3 segundos hasta 60 segundos; una conexión establecida reinicia la espera y desmontar o abortar limpia el temporizador.
 - El arranque conserva el manejo anterior de una sesión caducada: limpia la clave de sesión y abre el acceso sin mostrar un aviso adicional.
+
+## Push vinculadas a la sesión móvil (issue #65)
+
+- `push_devices.mobile_session_id` identifica la sesión Bearer que registró el token. La FK `ON DELETE CASCADE` elimina el dispositivo al cerrar esa sesión o al depurar sesiones caducadas; `getPushDeliveries` exige además que la sesión siga vigente (`expires_at > now`). Los registros anteriores quedan con `mobile_session_id = NULL` y dejan de recibir push; no se migran ni se borran en masa.
+- `POST /api/notifications/push-token` requiere una sesión Bearer móvil activa. Una cookie web no acredita un dispositivo móvil, por lo que responde 401 (`Se requiere una sesión móvil activa.`) aunque haya sesión web; `DELETE` conserva la autenticación de usuario existente para permitir retirar tokens.
+- El upsert reasigna el token Expo a la sesión Bearer más reciente, incluso si antes pertenecía a otro usuario o sesión. La app móvil ya obtiene y registra el token en cada arranque autenticado desde `NotificationsProvider`; la migración no requiere cambios en la app.
+- Orden de despliegue: aplicar primero la migración aditiva 0018 y después desplegar la web que requiere la columna y filtra entregas. La migración conserva filas existentes como legacy y no ejecuta borrados masivos. El cliente móvil no necesita actualización para el cambio de API.

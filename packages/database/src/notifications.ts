@@ -3,11 +3,12 @@ import type {
   NotificationType,
   SupportedLocale,
 } from "@viajeroshub/shared";
-import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import type { Database } from "./client";
 import {
+  mobileSessions,
   notifications,
   pushDevices,
   tripNotificationPreferences,
@@ -93,6 +94,7 @@ export async function registerPushDevice(
   database: Database,
   input: {
     userId: string;
+    mobileSessionId: string;
     token: string;
     platform: "ios" | "android";
     locale: SupportedLocale;
@@ -102,6 +104,7 @@ export async function registerPushDevice(
     .insert(pushDevices)
     .values({
       userId: input.userId,
+      mobileSessionId: input.mobileSessionId,
       expoPushToken: input.token,
       platform: input.platform,
       locale: input.locale,
@@ -110,6 +113,7 @@ export async function registerPushDevice(
       target: pushDevices.expoPushToken,
       set: {
         userId: input.userId,
+        mobileSessionId: input.mobileSessionId,
         platform: input.platform,
         locale: input.locale,
         updatedAt: new Date(),
@@ -325,6 +329,13 @@ export async function getPushDeliveries(
     })
     .from(notifications)
     .innerJoin(pushDevices, eq(pushDevices.userId, notifications.userId))
+    .innerJoin(
+      mobileSessions,
+      and(
+        eq(pushDevices.mobileSessionId, mobileSessions.id),
+        gt(mobileSessions.expiresAt, new Date()),
+      ),
+    )
     .innerJoin(trips, eq(trips.id, notifications.tripId))
     .leftJoin(actor, eq(actor.id, notifications.actorId))
     .where(inArray(notifications.id, notificationIds));
