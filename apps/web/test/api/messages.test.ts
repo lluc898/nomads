@@ -1,4 +1,8 @@
-import { messages, notifications } from "@viajeroshub/database";
+import {
+  messages,
+  notifications,
+  tripParticipants,
+} from "@viajeroshub/database";
 import { eq } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
 
@@ -242,6 +246,11 @@ describe("chat tras abandonar el viaje", () => {
     const post = () => apiRequest("/api/trips/x", { method: "POST" });
     signInAs("member");
     await leave(post(), publicTrip);
+    await world
+      .database()
+      .update(tripParticipants)
+      .set({ respondedAt: new Date(Date.now() - 3_600_001) })
+      .where(eq(tripParticipants.tripId, tripIds.public.id));
     signInAs("owner");
     await send(
       apiRequest("/api/x", {
