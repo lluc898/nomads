@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Índices de aeropuertos en viajes (issue #73)
+
+- La tabla `trips` tiene índices B-tree simples en `origin_airport_id` y `destination_airport_id`, junto a los índices de país existentes. La migración 0019 solo crea esos dos índices; no modifica ni elimina datos.
+- Las regresiones verifican las declaraciones del esquema y que el SQL de la migración contenga exactamente ambos `CREATE INDEX`.
+
 ## Cabeceras de seguridad web (issue #53)
 
 - `apps/web/next.config.ts` aplica las cabeceras mediante la regla global `/:path*`, también para `/movil/acceso` y `/go/:id`. La CSP aplicada en modo de bloqueo se limita a `frame-ancestors 'none'`; la política amplia permanece en `Content-Security-Policy-Report-Only` para observar compatibilidad sin bloquear recursos.
