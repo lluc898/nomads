@@ -341,6 +341,12 @@ const es = {
   mobileAccessSubtitle:
     "Usa tu cuenta de Google. Al terminar volverás automáticamente a la app.",
   mobileAccessCancel: "Puedes cerrar esta ventana para cancelar.",
+  mobileConsentTitle: "Autorizar la app ViajerosHub en este dispositivo",
+  mobileConsentSubtitle:
+    "Solo continúa si has abierto este acceso desde la app. Si no, cierra esta ventana.",
+  mobileConsentAccount: "Cuenta",
+  mobileConsentDestination: "Destino",
+  mobileConsentAuthorize: "Autorizar",
   invalidLinkTitle: "Enlace no válido",
   invalidLinkHelp: "Vuelve a la app e inicia el acceso otra vez.",
   profileSaved: "Perfil actualizado.",
@@ -656,6 +662,12 @@ const en: Messages = {
   mobileAccessSubtitle:
     "Use your Google account. When you're done you'll return to the app automatically.",
   mobileAccessCancel: "You can close this window to cancel.",
+  mobileConsentTitle: "Authorize the ViajerosHub app on this device",
+  mobileConsentSubtitle:
+    "Only continue if you started this from the app. If not, close this window.",
+  mobileConsentAccount: "Account",
+  mobileConsentDestination: "Destination",
+  mobileConsentAuthorize: "Authorize",
   invalidLinkTitle: "Invalid link",
   invalidLinkHelp: "Go back to the app and start signing in again.",
   profileSaved: "Profile updated.",
@@ -941,6 +953,12 @@ const ca: Messages = {
   mobileAccessSubtitle:
     "Fes servir el teu compte de Google. En acabar tornaràs automàticament a l'app.",
   mobileAccessCancel: "Pots tancar aquesta finestra per cancel·lar.",
+  mobileConsentTitle: "Autoritza l'app ViajerosHub en aquest dispositiu",
+  mobileConsentSubtitle:
+    "Continua només si has obert aquest accés des de l'app. Si no, tanca aquesta finestra.",
+  mobileConsentAccount: "Compte",
+  mobileConsentDestination: "Destinació",
+  mobileConsentAuthorize: "Autoritza",
   invalidLinkTitle: "Enllaç no vàlid",
   invalidLinkHelp: "Torna a l'app i comença l'accés de nou.",
   profileSaved: "Perfil actualitzat.",
@@ -1226,6 +1244,12 @@ const fr: Messages = {
   mobileAccessSubtitle:
     "Utilisez votre compte Google. Vous reviendrez automatiquement à l'application ensuite.",
   mobileAccessCancel: "Vous pouvez fermer cette fenêtre pour annuler.",
+  mobileConsentTitle: "Autoriser l'application ViajerosHub sur cet appareil",
+  mobileConsentSubtitle:
+    "Continuez uniquement si vous avez lancé cet accès depuis l'application. Sinon, fermez cette fenêtre.",
+  mobileConsentAccount: "Compte",
+  mobileConsentDestination: "Destination",
+  mobileConsentAuthorize: "Autoriser",
   invalidLinkTitle: "Lien non valide",
   invalidLinkHelp: "Revenez à l'application et recommencez la connexion.",
   profileSaved: "Profil mis à jour.",
@@ -1510,6 +1534,12 @@ const de: Messages = {
   mobileAccessSubtitle:
     "Nutze dein Google-Konto. Danach kehrst du automatisch zur App zurück.",
   mobileAccessCancel: "Du kannst dieses Fenster schließen, um abzubrechen.",
+  mobileConsentTitle: "Die ViajerosHub-App auf diesem Gerät autorisieren",
+  mobileConsentSubtitle:
+    "Fahre nur fort, wenn du diesen Zugang in der App gestartet hast. Andernfalls schließe dieses Fenster.",
+  mobileConsentAccount: "Konto",
+  mobileConsentDestination: "Ziel",
+  mobileConsentAuthorize: "Autorisieren",
   invalidLinkTitle: "Ungültiger Link",
   invalidLinkHelp: "Kehre zur App zurück und starte die Anmeldung erneut.",
   profileSaved: "Profil aktualisiert.",
@@ -1791,6 +1821,12 @@ const it: Messages = {
   mobileAccessSubtitle:
     "Usa il tuo account Google. Al termine tornerai automaticamente all'app.",
   mobileAccessCancel: "Puoi chiudere questa finestra per annullare.",
+  mobileConsentTitle: "Autorizza l'app ViajerosHub su questo dispositivo",
+  mobileConsentSubtitle:
+    "Continua solo se hai avviato questo accesso dall'app. Altrimenti chiudi questa finestra.",
+  mobileConsentAccount: "Account",
+  mobileConsentDestination: "Destinazione",
+  mobileConsentAuthorize: "Autorizza",
   invalidLinkTitle: "Link non valido",
   invalidLinkHelp: "Torna all'app e ricomincia l'accesso.",
   profileSaved: "Profilo aggiornato.",
@@ -2072,6 +2108,12 @@ const pt: Messages = {
   mobileAccessSubtitle:
     "Usa a tua conta Google. No fim voltarás automaticamente à app.",
   mobileAccessCancel: "Podes fechar esta janela para cancelar.",
+  mobileConsentTitle: "Autorizar a app ViajerosHub neste dispositivo",
+  mobileConsentSubtitle:
+    "Continua só se iniciaste este acesso na app. Caso contrário, fecha esta janela.",
+  mobileConsentAccount: "Conta",
+  mobileConsentDestination: "Destino",
+  mobileConsentAuthorize: "Autorizar",
   invalidLinkTitle: "Ligação inválida",
   invalidLinkHelp: "Volta à app e inicia o acesso novamente.",
   profileSaved: "Perfil atualizado.",
@@ -2356,6 +2398,12 @@ const nl: Messages = {
   mobileAccessSubtitle:
     "Gebruik je Google-account. Daarna keer je automatisch terug naar de app.",
   mobileAccessCancel: "Je kunt dit venster sluiten om te annuleren.",
+  mobileConsentTitle: "De ViajerosHub-app op dit apparaat autoriseren",
+  mobileConsentSubtitle:
+    "Ga alleen verder als je deze toegang vanuit de app hebt gestart. Sluit anders dit venster.",
+  mobileConsentAccount: "Account",
+  mobileConsentDestination: "Bestemming",
+  mobileConsentAuthorize: "Autoriseren",
   invalidLinkTitle: "Ongeldige link",
   invalidLinkHelp: "Ga terug naar de app en begin opnieuw met inloggen.",
   profileSaved: "Profiel bijgewerkt.",
