@@ -10,13 +10,11 @@ describe("trip contracts", () => {
   it("accepts exact departure and return dates without travelers", () => {
     const result = searchTripsSchema.parse({
       origin: "airport:123",
-      dateMode: "exact",
       departureDate: "2027-04-10",
       returnDate: "2027-04-18",
     });
     expect(result).toEqual({
       origin: "airport:123",
-      dateMode: "exact",
       departureDate: "2027-04-10",
       returnDate: "2027-04-18",
     });
@@ -26,7 +24,6 @@ describe("trip contracts", () => {
     expect(
       searchTripsSchema.parse({
         destination: "anywhere",
-        dateMode: "flexible",
         flexibleMonth: "2027-08",
       }),
     ).toMatchObject({ flexibleMonth: "2027-08" });
@@ -35,11 +32,34 @@ describe("trip contracts", () => {
   it("rejects a return date before departure", () => {
     expect(() =>
       searchTripsSchema.parse({
-        dateMode: "exact",
         departureDate: "2027-04-18",
         returnDate: "2027-04-10",
       }),
     ).toThrow();
+  });
+
+  it("accepts independently optional mobile search fields", () => {
+    expect(searchTripsSchema.parse({ origin: "country:ES" })).toEqual({
+      origin: "country:ES",
+    });
+    expect(
+      searchTripsSchema.parse({
+        origin: "airport:123",
+        destination: "anywhere",
+        departureDate: "2099-06-10",
+        returnDate: "2099-06-17",
+      }),
+    ).toMatchObject({ origin: "airport:123", destination: "anywhere" });
+  });
+
+  it.each([
+    { origin: "country:usa" },
+    { destination: "airport:1.5" },
+    { departureDate: "2027-02-29" },
+    { flexibleMonth: "2027-13" },
+    { departureDate: "2027-06-11", returnDate: "2027-06-10" },
+  ])("rejects malformed search fields: %o", (input) => {
+    expect(searchTripsSchema.safeParse(input).success).toBe(false);
   });
 
   it("accepts exact routes with typed booking links", () => {

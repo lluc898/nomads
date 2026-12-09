@@ -1,5 +1,7 @@
 import {
   formatDateRange,
+  isoDateSchema,
+  isoMonthSchema,
   type CreateTripInput,
   type SupportedLocale,
   type TripCard,
@@ -498,10 +500,19 @@ export async function findTripCardPage(
   addLocationCondition(conditions, input.origin, "origin");
   if (input.destination && input.destination !== "anywhere")
     addLocationCondition(conditions, input.destination, "destination");
-  if (input.departureDate && input.returnDate) {
-    conditions.push(lte(trips.departureDate, input.returnDate));
-    conditions.push(gte(trips.returnDate, input.departureDate));
-  } else if (input.flexibleMonth) {
+  const departureDate = input.departureDate;
+  const returnDate = input.returnDate;
+  const validDateRange =
+    departureDate !== undefined &&
+    returnDate !== undefined &&
+    isoDateSchema.safeParse(departureDate).success &&
+    isoDateSchema.safeParse(returnDate).success &&
+    returnDate >= departureDate;
+  const validMonth = isoMonthSchema.safeParse(input.flexibleMonth).success;
+  if (validDateRange) {
+    conditions.push(lte(trips.departureDate, returnDate));
+    conditions.push(gte(trips.returnDate, departureDate));
+  } else if (validMonth && input.flexibleMonth) {
     const start = `${input.flexibleMonth}-01`;
     const [year = 0, month = 0] = input.flexibleMonth.split("-").map(Number);
     const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);

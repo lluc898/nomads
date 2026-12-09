@@ -69,7 +69,7 @@ export function SearchFilters({
 
   return (
     <details
-      open={active > 0}
+      open={active > 0 || invalid}
       className="mt-4 rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 font-bold text-[#0857C9]">

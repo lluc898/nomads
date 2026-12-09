@@ -6,7 +6,10 @@ import {
   TripNotFoundError,
   TripOwnerRequiredError,
 } from "@viajeroshub/database";
-import { tripJoinReviewSchema } from "@viajeroshub/shared";
+import {
+  tripJoinRequestIdSchema,
+  tripJoinReviewSchema,
+} from "@viajeroshub/shared";
 
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
@@ -17,6 +20,13 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ slug: string; requestId: string }> },
 ) {
+  const { slug, requestId } = await params;
+  if (!tripJoinRequestIdSchema.safeParse(requestId).success) {
+    return Response.json(
+      { message: "Solicitud no encontrada." },
+      { status: 404 },
+    );
+  }
   const reviewerId = await authenticatedUserId(request);
   if (!reviewerId)
     return Response.json({ message: "No autorizado." }, { status: 401 });
@@ -26,7 +36,6 @@ export async function PATCH(
   if (!parsed.success) {
     return Response.json({ message: "Acción no válida." }, { status: 400 });
   }
-  const { slug, requestId } = await params;
   try {
     const database = getDatabase();
     const result = await reviewTripJoinRequest(database, {

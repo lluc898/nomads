@@ -23,6 +23,7 @@ export const tripMembershipStatusSchema = z.enum([
 export const tripJoinReviewSchema = z.object({
   action: z.enum(["accept", "reject"]),
 });
+export const tripJoinRequestIdSchema = z.uuid();
 
 export const tripLinkInputSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -36,8 +37,37 @@ export const tripLinkInputSchema = z.object({
     }, "El enlace debe usar HTTPS y no incluir credenciales."),
 });
 
-const isoDateSchema = z.iso.date();
-const isoMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+export const isoDateSchema = z.iso.date();
+export const isoMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
+const optionalSearchParam = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    schema.optional(),
+  );
+
+/** Validates the independently optional fields accepted by trip search. */
+export const searchTripParamsSchema = z
+  .object({
+    origin: optionalSearchParam(originLocationIdSchema),
+    destination: optionalSearchParam(selectedLocationIdSchema),
+    departureDate: optionalSearchParam(isoDateSchema),
+    returnDate: optionalSearchParam(isoDateSchema),
+    flexibleMonth: optionalSearchParam(isoMonthSchema),
+  })
+  .superRefine(({ departureDate, returnDate }, context) => {
+    if (
+      departureDate !== undefined &&
+      returnDate !== undefined &&
+      returnDate < departureDate
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["returnDate"],
+        message: "La fecha de vuelta no puede ser anterior a la ida.",
+      });
+    }
+  });
 
 export const tripDateSelectionSchema = z.discriminatedUnion("dateMode", [
   z
@@ -56,14 +86,7 @@ export const tripDateSelectionSchema = z.discriminatedUnion("dateMode", [
   }),
 ]);
 
-const searchLocationsSchema = z.object({
-  origin: originLocationIdSchema.optional(),
-  destination: selectedLocationIdSchema.optional(),
-});
-
-export const searchTripsSchema = searchLocationsSchema.and(
-  tripDateSelectionSchema,
-);
+export const searchTripsSchema = searchTripParamsSchema;
 
 export const createTripInputSchema = z
   .object({
@@ -195,6 +218,7 @@ export const tripLifecycleResultSchema = z.object({
 });
 
 export type SearchTripsInput = z.infer<typeof searchTripsSchema>;
+export type SearchTripParams = z.infer<typeof searchTripParamsSchema>;
 export type TripDateSelection = z.infer<typeof tripDateSelectionSchema>;
 export type TripCard = z.infer<typeof tripCardSchema>;
 export type TripCardPage = z.infer<typeof tripCardPageSchema>;

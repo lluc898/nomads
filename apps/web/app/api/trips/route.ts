@@ -7,6 +7,7 @@ import {
 import {
   createTripInputSchema,
   isSupportedLocale,
+  searchTripParamsSchema,
   tripFilterNames,
   tripFiltersSchema,
 } from "@viajeroshub/shared";
@@ -17,31 +18,36 @@ import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const searchParams = searchTripParamsSchema.safeParse({
+    origin: readQueryValue(url, "origin"),
+    destination: readQueryValue(url, "destination"),
+    departureDate: readQueryValue(url, "departureDate"),
+    returnDate: readQueryValue(url, "returnDate"),
+    flexibleMonth: readQueryValue(url, "flexibleMonth"),
+  });
+  const filters = tripFiltersSchema.safeParse(
+    Object.fromEntries(
+      tripFilterNames.map((name) => [name, readQueryValue(url, name)]),
+    ),
+  );
+  if (!searchParams.success || !filters.success) {
+    const errors = {
+      ...(searchParams.success ? {} : searchParams.error.flatten().fieldErrors),
+      ...(filters.success ? {} : filters.error.flatten().fieldErrors),
+    };
+    return Response.json(
+      { message: "Revisa los filtros.", errors },
+      { status: 400 },
+    );
+  }
   const mine = url.searchParams.get("mine") === "true";
   const creatorId = mine ? await authenticatedUserId(request) : undefined;
   if (mine && !creatorId)
     return Response.json({ message: "No autorizado." }, { status: 401 });
   const requestedLocale = url.searchParams.get("locale");
   const locale = isSupportedLocale(requestedLocale) ? requestedLocale : "es";
-  const origin = url.searchParams.get("origin") ?? undefined;
-  const destination = url.searchParams.get("destination") ?? undefined;
-  const departureDate = url.searchParams.get("departureDate") ?? undefined;
-  const returnDate = url.searchParams.get("returnDate") ?? undefined;
-  const flexibleMonth = url.searchParams.get("flexibleMonth") ?? undefined;
-  const filters = tripFiltersSchema.safeParse(
-    Object.fromEntries(
-      tripFilterNames.map((name) => [name, url.searchParams.get(name)]),
-    ),
-  );
-  if (!filters.success) {
-    return Response.json(
-      {
-        message: "Revisa los filtros.",
-        errors: filters.error.flatten().fieldErrors,
-      },
-      { status: 400 },
-    );
-  }
+  const { origin, destination, departureDate, returnDate, flexibleMonth } =
+    searchParams.data;
   const hasSearch = Boolean(
     origin ||
     destination ||
@@ -70,6 +76,12 @@ export async function GET(request: Request) {
         : "public, max-age=30, stale-while-revalidate=60",
     },
   });
+}
+
+function readQueryValue(url: URL, name: string) {
+  const values = url.searchParams.getAll(name);
+  if (values.length === 0) return undefined;
+  return values.length === 1 ? values[0] : values;
 }
 
 export async function POST(request: Request) {

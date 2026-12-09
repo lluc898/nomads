@@ -114,6 +114,34 @@ describe("GET /api/trips", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await slugs(response)).toEqual(["viaje-privado", "viaje-publico"]);
   });
+
+  it.each([
+    "origin=country%3Aus",
+    "destination=airport%3A1.5",
+    "departureDate=2099-02-29",
+    "flexibleMonth=2099-13",
+    "departureDate=2099-06-11&returnDate=2099-06-10",
+    "origin=country%3AES&origin=country%3AIT",
+  ])(
+    "responde 400 con parámetros de búsqueda no válidos (%s)",
+    async (query) => {
+      const response = await list(apiRequest(`/api/trips?${query}`));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        message: "Revisa los filtros.",
+        errors: expect.any(Object),
+      });
+    },
+  );
+
+  it("acepta los parámetros exactos que envía la búsqueda móvil", async () => {
+    const response = await list(
+      apiRequest(
+        "/api/trips?origin=country%3AES&destination=anywhere&departureDate=2099-06-01&returnDate=2099-06-05",
+      ),
+    );
+    expect(response.status).toBe(200);
+  });
 });
 
 describe("POST /api/trips", () => {
@@ -336,6 +364,19 @@ describe("PATCH /api/trips/[slug]/requests/[requestId]", () => {
   it("responde 400 con una acción no válida", async () => {
     signInAs("owner");
     expect((await patch({ action: "borrar" })).status).toBe(400);
+    expect(await state()).toBe("pending");
+  });
+
+  it("responde 404 para requestId no UUID antes de revisar la solicitud", async () => {
+    signInAs("owner");
+    const response = await review(
+      apiRequest("/api/trips/x/requests/not-a-uuid", {
+        method: "PATCH",
+        body: { action: "accept" },
+      }),
+      routeParams({ slug: tripIds.private.slug, requestId: "not-a-uuid" }),
+    );
+    expect(response.status).toBe(404);
     expect(await state()).toBe("pending");
   });
 
