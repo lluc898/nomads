@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { translate } from "@viajeroshub/shared";
 
 import { GET as tripsGet } from "@/app/api/trips/route";
 import { POST as exchange } from "@/app/api/mobile/auth/exchange/route";
@@ -90,7 +91,7 @@ describe("rate limit wiring", () => {
 
   it("limits profile PATCH by authenticated user before parsing upload", async () => {
     const headers = await bearerFor(world.database(), "member");
-    for (let index = 0; index < 20; index += 1) {
+    for (let index = 0; index < 10; index += 1) {
       expect(
         (
           await profilePatch(
@@ -102,16 +103,17 @@ describe("rate limit wiring", () => {
         ).status,
       ).toBe(415);
     }
-    expect(
-      (
-        await profilePatch(
-          apiRequest("/api/mobile/profile", {
-            method: "PATCH",
-            headers,
-          }),
-        )
-      ).status,
-    ).toBe(429);
+    signInAs("member");
+    const formData = new FormData();
+    for (let index = 0; index < 10; index += 1) {
+      expect(
+        (await updateProfileAction({ status: "idle" }, formData)).status,
+      ).toBe("error");
+    }
+    const response = await profilePatch(
+      apiRequest("/api/mobile/profile", { method: "PATCH", headers }),
+    );
+    expect(response.status).toBe(429);
   });
 
   it("limits both web server actions by authenticated user", async () => {
@@ -126,17 +128,38 @@ describe("rate limit wiring", () => {
     for (let index = 0; index < 10; index += 1) {
       expect((await createTripAction(newTrip)).ok).toBe(true);
     }
-    expect((await createTripAction({})).message).toContain("límite");
+    expect((await createTripAction(newTrip)).message).toBe(
+      translate("es", "tripCreationRateLimit"),
+    );
+  });
 
-    signInAs("member");
-    const formData = new FormData();
-    for (let index = 0; index < 20; index += 1) {
-      expect(
-        (await updateProfileAction({ status: "idle" }, formData)).status,
-      ).toBe("error");
-    }
+  it("returns specific localized create-trip action errors", async () => {
+    const newTrip = {
+      origin: "country:ES",
+      destination: "country:IT",
+      departureDate: "2099-06-01",
+      returnDate: "2099-06-05",
+      description: "Nuevo",
+    };
+
+    signInAs("outsider");
     expect(
-      (await updateProfileAction({ status: "idle" }, formData)).message,
-    ).toContain("límite");
+      (
+        await createTripAction({
+          ...newTrip,
+          departureDate: "2000-01-01",
+        })
+      ).message,
+    ).toBe(translate("es", "tripDeparturePast"));
+
+    signInAs("newcomer");
+    expect((await createTripAction(newTrip)).message).toBe(
+      translate("es", "tripProfileIncomplete"),
+    );
+
+    signInAs("outsider");
+    expect(
+      (await createTripAction({ ...newTrip, origin: "country:FR" })).message,
+    ).toBe(translate("es", "tripLocationInvalid"));
   });
 });

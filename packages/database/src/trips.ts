@@ -40,6 +40,11 @@ import {
 } from "./schema";
 
 export class InvalidTripLocationError extends Error {}
+export class TripCreationRateLimitError extends Error {
+  constructor(public readonly retryAfter: number) {
+    super("Se ha alcanzado el límite diario de creación de viajes.");
+  }
+}
 export class TripNotFoundError extends Error {}
 export class TripOwnerCannotJoinError extends Error {}
 export class TripFullError extends Error {}
@@ -49,28 +54,6 @@ export class TripOwnerRequiredError extends Error {}
 export class TripAlreadyArchivedError extends Error {}
 export class TripParticipantRequiredError extends Error {}
 export class TripOwnerCannotLeaveError extends Error {}
-
-export async function countUserTripsCreatedInLastDay(
-  database: Database,
-  userId: string,
-) {
-  const [result] = await database
-    .select({
-      value: count(),
-      retryAfter: sql<number>`greatest(1, ceil(extract(epoch from (min(${trips.createdAt}) + interval '24 hours' - now()))))::int`,
-    })
-    .from(trips)
-    .where(
-      and(
-        eq(trips.creatorId, userId),
-        gte(trips.createdAt, sql`now() - interval '24 hours'`),
-      ),
-    );
-  return {
-    count: result?.value ?? 0,
-    retryAfter: result?.retryAfter ?? 24 * 60 * 60,
-  };
-}
 
 // Rejoin and rejected-request cooldowns, plus the per-user hourly join/request quota.
 const TRIP_JOIN_LEAVE_COOLDOWN_HOURS = 1;
@@ -497,8 +480,29 @@ export async function createPublishedTrip(
   database: Database,
   creatorId: string,
   input: CreateTripInput,
+  options: { maxPerDay?: number } = {},
 ) {
   return database.transaction(async (transaction) => {
+    if (options.maxPerDay !== undefined) {
+      await transaction.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${creatorId}, 1))`,
+      );
+      const [quota] = await transaction
+        .select({
+          count: count(),
+          retryAfter: sql<number>`greatest(1, ceil(extract(epoch from (min(${trips.createdAt}) + interval '24 hours' - now()))))::int`,
+        })
+        .from(trips)
+        .where(
+          and(
+            eq(trips.creatorId, creatorId),
+            gte(trips.createdAt, sql`now() - interval '24 hours'`),
+          ),
+        );
+      if ((quota?.count ?? 0) >= options.maxPerDay) {
+        throw new TripCreationRateLimitError(quota?.retryAfter ?? 1);
+      }
+    }
     const origin = await resolveLocation(transaction, input.origin);
     const destination = await resolveLocation(transaction, input.destination);
     const suffix = crypto.randomUUID().slice(0, 8);

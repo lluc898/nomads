@@ -11,7 +11,12 @@ import { getSafeCallbackUrl } from "@/lib/auth/redirects";
 import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { saveProfile } from "@/lib/profile/save-profile";
-import { checkRateLimit, RATE_LIMITS, rateLimitKey } from "@/lib/rate-limit";
+import {
+  checkRateLimit,
+  RATE_LIMIT_KEYS,
+  RATE_LIMITS,
+  rateLimitKey,
+} from "@/lib/rate-limit";
 
 export type ProfileActionState = {
   status: "idle" | "error" | "success";
@@ -26,7 +31,7 @@ export async function updateProfileAction(
 ): Promise<ProfileActionState> {
   const user = await requirePageAuth();
   const rate = checkRateLimit(
-    rateLimitKey("ACTION updateProfileAction", user.id),
+    rateLimitKey(RATE_LIMIT_KEYS.profileUpdate, user.id),
     RATE_LIMITS.profileUpdate,
   );
   if (!rate.allowed) {

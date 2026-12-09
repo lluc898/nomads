@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 
 import {
   checkRateLimit,
+  RATE_LIMIT_MAX_KEYS,
   resetRateLimitsForTests,
   trustedClientIp,
 } from "./rate-limit";
@@ -37,5 +38,14 @@ describe("rate limiter", () => {
         }),
       ),
     ).toBe("real");
+  });
+
+  it("caps stored keys and evicts the oldest insertion when the cap is reached", () => {
+    const config = { limit: 1, windowMs: 100_000 };
+    for (let index = 0; index < RATE_LIMIT_MAX_KEYS; index += 1) {
+      expect(checkRateLimit(`key-${index}`, config, 10_000).allowed).toBe(true);
+    }
+    expect(checkRateLimit("new-key", config, 10_000).allowed).toBe(true);
+    expect(checkRateLimit("key-0", config, 10_000).allowed).toBe(true);
   });
 });

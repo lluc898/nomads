@@ -5,6 +5,7 @@ import { readMultipartFormData } from "@/lib/http/read-body";
 import { saveProfile } from "@/lib/profile/save-profile";
 import {
   checkRateLimit,
+  RATE_LIMIT_KEYS,
   RATE_LIMITS,
   rateLimitKey,
   rateLimitResponse,
@@ -22,7 +23,7 @@ export async function PATCH(request: Request) {
   const authentication = await requireMobileAuth(request);
   if (!authentication) return unauthorized();
   const rate = checkRateLimit(
-    rateLimitKey("PATCH /api/mobile/profile", authentication.user.id),
+    rateLimitKey(RATE_LIMIT_KEYS.profileUpdate, authentication.user.id),
     RATE_LIMITS.profileUpdate,
   );
   if (!rate.allowed) return rateLimitResponse(rate.retryAfter);

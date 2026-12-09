@@ -157,7 +157,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               }}
             />
           </div>
-        ) : (
+        ) : rate.allowed ? (
           <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-8 text-center">
             <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-blue-50 text-[#0857C9]">
               <SearchIcon className="size-6" />
@@ -183,7 +183,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               {t("createTrip")}
             </Link>
           </div>
-        )}
+        ) : null}
       </section>
     </main>
   );

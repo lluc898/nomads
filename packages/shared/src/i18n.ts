@@ -295,6 +295,12 @@ const es = {
   searchRateLimitNotice:
     "Has realizado demasiadas búsquedas. Espera un momento antes de volver a intentarlo.",
   yesterday: "Ayer",
+  tripCreationRateLimit:
+    "Has creado ya 10 viajes en las últimas 24 horas. Inténtalo más tarde.",
+  tripDeparturePast: "La fecha de ida no puede estar en el pasado.",
+  tripProfileIncomplete: "Completa tu perfil antes de crear un viaje.",
+  tripLocationInvalid:
+    "No se ha podido validar el origen o el destino. Elige otra ubicación.",
   manageParticipation: "Gestionar participación",
   destinationPlaceholder: "Elige destino o «Cualquier lugar»",
   searchMissingOrigin: "Elige desde dónde sales.",
@@ -629,6 +635,12 @@ const en: Messages = {
   searchRateLimitNotice:
     "You have searched too many times. Wait a moment before trying again.",
   yesterday: "Yesterday",
+  tripCreationRateLimit:
+    "You have already created 10 trips in the last 24 hours. Please try again later.",
+  tripDeparturePast: "The departure date cannot be in the past.",
+  tripProfileIncomplete: "Complete your profile before creating a trip.",
+  tripLocationInvalid:
+    "We could not validate the origin or destination. Choose another location.",
   manageParticipation: "Manage participation",
   destinationPlaceholder: "Choose a destination or “Anywhere”",
   searchMissingOrigin: "Choose where you are leaving from.",
@@ -932,6 +944,12 @@ const ca: Messages = {
   searchRateLimitNotice:
     "Has fet massa cerques. Espera un moment abans de tornar-ho a provar.",
   yesterday: "Ahir",
+  tripCreationRateLimit:
+    "Ja has creat 10 viatges en les darreres 24 hores. Torna-ho a provar més tard.",
+  tripDeparturePast: "La data de sortida no pot ser passada.",
+  tripProfileIncomplete: "Completa el perfil abans de crear un viatge.",
+  tripLocationInvalid:
+    "No s’ha pogut validar l’origen o la destinació. Tria una altra ubicació.",
   manageParticipation: "Gestiona la participació",
   destinationPlaceholder: "Tria destinació o «Qualsevol lloc»",
   searchMissingOrigin: "Tria des d’on surts.",
@@ -1232,6 +1250,12 @@ const fr: Messages = {
   searchRateLimitNotice:
     "Vous avez effectué trop de recherches. Attendez un instant avant de réessayer.",
   yesterday: "Hier",
+  tripCreationRateLimit:
+    "Vous avez déjà créé 10 voyages au cours des dernières 24 heures. Réessayez plus tard.",
+  tripDeparturePast: "La date de départ ne peut pas être passée.",
+  tripProfileIncomplete: "Complétez votre profil avant de créer un voyage.",
+  tripLocationInvalid:
+    "Impossible de valider le départ ou la destination. Choisissez un autre lieu.",
   manageParticipation: "Gérer la participation",
   destinationPlaceholder: "Choisissez une destination ou « Partout »",
   searchMissingOrigin: "Choisissez votre lieu de départ.",
@@ -1533,6 +1557,13 @@ const de: Messages = {
   searchRateLimitNotice:
     "Du hast zu oft gesucht. Warte kurz und versuche es erneut.",
   yesterday: "Gestern",
+  tripCreationRateLimit:
+    "Du hast in den letzten 24 Stunden bereits 10 Reisen erstellt. Bitte versuche es später erneut.",
+  tripDeparturePast: "Das Abreisedatum darf nicht in der Vergangenheit liegen.",
+  tripProfileIncomplete:
+    "Vervollständige dein Profil, bevor du eine Reise erstellst.",
+  tripLocationInvalid:
+    "Start oder Ziel konnte nicht überprüft werden. Wähle einen anderen Ort.",
   manageParticipation: "Teilnahme verwalten",
   destinationPlaceholder: "Ziel wählen oder „Überall“",
   searchMissingOrigin: "Wähle deinen Abflugort.",
@@ -1835,6 +1866,12 @@ const it: Messages = {
   searchRateLimitNotice:
     "Hai effettuato troppe ricerche. Attendi un momento e riprova.",
   yesterday: "Ieri",
+  tripCreationRateLimit:
+    "Hai già creato 10 viaggi nelle ultime 24 ore. Riprova più tardi.",
+  tripDeparturePast: "La data di partenza non può essere nel passato.",
+  tripProfileIncomplete: "Completa il profilo prima di creare un viaggio.",
+  tripLocationInvalid:
+    "Non è stato possibile verificare la partenza o la destinazione. Scegli un altro luogo.",
   manageParticipation: "Gestisci la partecipazione",
   destinationPlaceholder: "Scegli una destinazione o «Ovunque»",
   searchMissingOrigin: "Scegli da dove parti.",
@@ -2133,6 +2170,12 @@ const pt: Messages = {
   searchRateLimitNotice:
     "Fizeste demasiadas pesquisas. Aguarda um momento e tenta novamente.",
   yesterday: "Ontem",
+  tripCreationRateLimit:
+    "Já criaste 10 viagens nas últimas 24 horas. Tenta novamente mais tarde.",
+  tripDeparturePast: "A data de partida não pode estar no passado.",
+  tripProfileIncomplete: "Completa o teu perfil antes de criares uma viagem.",
+  tripLocationInvalid:
+    "Não foi possível validar a origem ou o destino. Escolhe outra localização.",
   manageParticipation: "Gerir participação",
   destinationPlaceholder: "Escolha o destino ou «Qualquer lugar»",
   searchMissingOrigin: "Escolha de onde parte.",
@@ -2432,6 +2475,12 @@ const nl: Messages = {
   searchRateLimitNotice:
     "Je hebt te vaak gezocht. Wacht even en probeer het opnieuw.",
   yesterday: "Gisteren",
+  tripCreationRateLimit:
+    "Je hebt de afgelopen 24 uur al 10 reizen gemaakt. Probeer het later opnieuw.",
+  tripDeparturePast: "De vertrekdatum mag niet in het verleden liggen.",
+  tripProfileIncomplete: "Vul je profiel in voordat je een reis maakt.",
+  tripLocationInvalid:
+    "We konden de vertrekplaats of bestemming niet valideren. Kies een andere locatie.",
   manageParticipation: "Deelname beheren",
   destinationPlaceholder: "Kies een bestemming of ‘Overal’",
   searchMissingOrigin: "Kies waar je vertrekt.",

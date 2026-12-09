@@ -1,9 +1,9 @@
 import {
-  countUserTripsCreatedInLastDay,
   createPublishedTrip,
   findTripCardPage,
   getUserProfileById,
   InvalidTripLocationError,
+  TripCreationRateLimitError,
 } from "@viajeroshub/database";
 import {
   createTripInputSchema,
@@ -115,14 +115,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const creationQuota = await countUserTripsCreatedInLastDay(
-    getDatabase(),
-    userId,
-  );
-  if (creationQuota.count >= RATE_LIMITS.tripCreation.limit) {
-    return rateLimitResponse(creationQuota.retryAfter);
-  }
-
   const parsed = createTripInputSchema.safeParse(body.value);
   if (!parsed.success) {
     return Response.json(
@@ -142,9 +134,20 @@ export async function POST(request: Request) {
   }
 
   try {
-    const trip = await createPublishedTrip(getDatabase(), userId, parsed.data);
+    const trip = await createPublishedTrip(getDatabase(), userId, parsed.data, {
+      maxPerDay: RATE_LIMITS.tripCreation.limit,
+    });
     return Response.json(trip, { status: 201 });
   } catch (error) {
+    if (error instanceof TripCreationRateLimitError) {
+      return Response.json(
+        { message: "Has alcanzado el límite diario de creación de viajes." },
+        {
+          status: 429,
+          headers: { "Retry-After": String(error.retryAfter) },
+        },
+      );
+    }
     if (error instanceof InvalidTripLocationError) {
       return Response.json({ message: error.message }, { status: 400 });
     }

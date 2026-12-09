@@ -1,10 +1,10 @@
 "use server";
 
 import {
-  countUserTripsCreatedInLastDay,
   createPublishedTrip,
   getUserProfileById,
   InvalidTripLocationError,
+  TripCreationRateLimitError,
 } from "@viajeroshub/database";
 import { createTripInputSchema, translate } from "@viajeroshub/shared";
 
@@ -25,13 +25,9 @@ export async function createTripAction(
 ): Promise<CreateTripActionResult> {
   const user = await requirePageAuth();
   const locale = await getRequestLocale();
-  const quota = await countUserTripsCreatedInLastDay(getDatabase(), user.id);
-  if (quota.count >= RATE_LIMITS.tripCreation.limit) {
-    return { ok: false, message: translate(locale, "rateLimitReached") };
-  }
   const profile = await getUserProfileById(getDatabase(), user.id);
   if (!profile?.username || !profile.image) {
-    return { ok: false, message: translate(locale, "publishError") };
+    return { ok: false, message: translate(locale, "tripProfileIncomplete") };
   }
   const parsed = createTripInputSchema.safeParse(value);
   if (!parsed.success) {
@@ -42,14 +38,25 @@ export async function createTripAction(
     };
   }
   if (parsed.data.departureDate < new Date().toISOString().slice(0, 10)) {
-    return { ok: false, message: translate(locale, "publishError") };
+    return { ok: false, message: translate(locale, "tripDeparturePast") };
   }
   try {
-    const trip = await createPublishedTrip(getDatabase(), user.id, parsed.data);
+    const trip = await createPublishedTrip(
+      getDatabase(),
+      user.id,
+      parsed.data,
+      { maxPerDay: RATE_LIMITS.tripCreation.limit },
+    );
     return { ok: true, slug: trip.slug };
   } catch (error) {
+    if (error instanceof TripCreationRateLimitError) {
+      return {
+        ok: false,
+        message: translate(locale, "tripCreationRateLimit"),
+      };
+    }
     if (error instanceof InvalidTripLocationError) {
-      return { ok: false, message: translate(locale, "publishError") };
+      return { ok: false, message: translate(locale, "tripLocationInvalid") };
     }
     throw error;
   }
