@@ -156,6 +156,7 @@ El entorno reproduce `LISTEN/NOTIFY`, así que el stream SSE del chat también s
 ### CI
 
 GitHub Actions (`.github/workflows/ci.yml`) ejecuta el job `ci` en cada PR contra `main` y en cada push a `main`. No usa secretos ni variables de entorno y no despliega. El job `ci` es el candidato a check obligatorio en la protección de rama.
+El job restaura y guarda las cachés locales de Turborepo y Next.js; los artefactos de Turbo de más de siete días se podan antes de guardar.
 
 Para reproducirlo en local, con Node 22:
 
