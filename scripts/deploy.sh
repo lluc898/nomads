@@ -43,6 +43,7 @@ deploy_web() {
   "${COMPOSE[@]}" up -d web
   wait_healthy viajeroshub-web
   "${CURL[@]}" -fsS -o /dev/null -w "Web: HTTP %{http_code}\n" "$SITE/"
+  "$ROOT/scripts/e2e-after-deploy.sh"
 }
 
 deploy_mobile() {

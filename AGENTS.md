@@ -127,18 +127,19 @@ Si el móvil no alcanza el ordenador por LAN: `pnpm --filter @viajeroshub/mobile
 Están en `apps/e2e` (`@viajeroshub/e2e`) y usan Playwright contra una web ya desplegada, en Chromium de escritorio (`chromium`) y móvil emulado (`mobile-chrome`, Pixel 7).
 
 ```bash
-pnpm e2e:install                              # una vez: descarga Chromium
-pnpm e2e                                      # contra https://viajes.llucbosch.com
-E2E_BASE_URL=http://127.0.0.1:3010 pnpm e2e   # contra otra URL
+pnpm e2e:install                              # prepara Chromium
+E2E_BASE_URL=http://127.0.0.1:3010 pnpm e2e   # contra la web de TEST
 ```
 
-- Desde el servidor de pruebas la URL pública puede dar timeout: usa `E2E_BASE_URL=http://127.0.0.1:3010`.
-- Prueban lo que haya desplegado en esa URL, no el código del worktree: despliega antes la rama (sección 6).
+- `E2E_BASE_URL` es obligatorio; no hay una URL pública por defecto.
+- Tras cada despliegue `web` o `all`, `scripts/deploy.sh` ejecuta estos E2E contra `http://127.0.0.1:3010`. Se pueden omitir con `E2E_AFTER_DEPLOY=0`.
+- Si fallan, la web queda desplegada pero el script devuelve error para señalar que los E2E fallaron.
+- Prueban lo que haya desplegado en la URL configurada, no el código del worktree: despliega antes la rama (sección 6).
 - Son de solo lectura y sin login. Importa `test` de `tests/fixtures.ts`, que fija el idioma a español y hace fallar el test si el navegador intenta una petición distinta de `GET`, `HEAD` u `OPTIONS`.
 - Selecciona por rol, etiqueta o texto, con los textos de `@viajeroshub/shared` (`t("…")`); nunca por clases CSS.
 - El test de un viaje público se salta si no hay ninguno en la primera página del listado.
 - Resultados en `apps/e2e/playwright-report/` y `apps/e2e/test-results/` (ignorados por git).
-- No forman parte de `pnpm test` ni de la CI, porque dependen del entorno desplegado y de la red.
+- No forman parte de `pnpm test` ni de la CI; solo se ejecutan automáticamente tras un despliegue web a TEST.
 
 ### Tests de rutas de la API
 
