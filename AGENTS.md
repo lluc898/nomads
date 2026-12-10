@@ -132,7 +132,7 @@ E2E_BASE_URL=http://127.0.0.1:3010 pnpm e2e   # contra la web de TEST
 ```
 
 - `E2E_BASE_URL` es obligatorio; no hay una URL pública por defecto.
-- Tras cada despliegue `web` o `all`, `scripts/deploy.sh` ejecuta estos E2E contra `http://127.0.0.1:3010`. Se pueden omitir con `E2E_AFTER_DEPLOY=0`.
+- Tras desplegar `web`, `scripts/deploy.sh` ejecuta estos E2E contra `http://127.0.0.1:3010`; con `all`, los ejecuta después de desplegar también móvil. Se pueden omitir con `E2E_AFTER_DEPLOY=0`.
 - Si fallan, la web queda desplegada pero el script devuelve error para señalar que los E2E fallaron.
 - Prueban lo que haya desplegado en la URL configurada, no el código del worktree: despliega antes la rama (sección 6).
 - Son de solo lectura y sin login. Importa `test` de `tests/fixtures.ts`, que fija el idioma a español y hace fallar el test si el navegador intenta una petición distinta de `GET`, `HEAD` u `OPTIONS`.

@@ -28,15 +28,15 @@ export E2E_BASE_URL="${E2E_BASE_URL:-http://127.0.0.1:3010}"
 
 if ! pnpm --filter @viajeroshub/e2e exec playwright --version >/dev/null 2>&1; then
   echo "Faltan dependencias E2E; instalando solo @viajeroshub/e2e y sus dependencias..."
-  pnpm install --frozen-lockfile --filter @viajeroshub/e2e...
+  timeout --kill-after=30s 10m pnpm install --frozen-lockfile --filter @viajeroshub/e2e...
 fi
 
-if ! pnpm e2e:install; then
+if ! timeout --kill-after=30s 10m pnpm e2e:install; then
   echo "La web se desplegó, pero no se pudo preparar Chromium para los E2E." >&2
   exit 1
 fi
 
-if ! timeout 5m pnpm e2e; then
+if ! timeout --kill-after=30s 5m pnpm e2e; then
   echo "La web se desplegó, pero los E2E fallan." >&2
   exit 1
 fi
