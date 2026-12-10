@@ -45,9 +45,29 @@ jobs:
           node-version: 22.x
           cache: pnpm
 
+      - name: Restore Turbo and Next.js caches
+        uses: actions/cache@v6
+        with:
+          path: |
+            .turbo/cache
+            apps/web/.next/cache
+          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            turbo-${{ runner.os }}-
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+      # The cache action saves in its post-job step, after this cleanup.
+      - name: Prune Turbo and Next.js cache entries older than seven days
+        run: |
+          for cache_dir in .turbo/cache apps/web/.next/cache; do
+            if [ -d "$cache_dir" ]; then
+              find "$cache_dir" -type f -mmin +10080 -delete
+            fi
+          done
