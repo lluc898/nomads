@@ -12,11 +12,10 @@ import {
   tripJoinReviewSchema,
 } from "@viajeroshub/shared";
 
-import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { readJsonBody } from "@/lib/http/read-body";
 import { sendNotificationPushes } from "@/lib/notification-push";
-import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import { authenticatedUserId } from "@/lib/request-auth";
 
 export async function PATCH(
   request: Request,
@@ -71,11 +70,4 @@ export async function PATCH(
       return Response.json({ message: error.message }, { status: 409 });
     throw error;
   }
-}
-
-async function authenticatedUserId(request: Request) {
-  if (getBearerToken(request)) {
-    return (await requireMobileAuth(request))?.user.id ?? null;
-  }
-  return (await auth())?.user?.id ?? null;
 }

@@ -2,6 +2,7 @@ import { registerPushDevice, removePushDevice } from "@viajeroshub/database";
 import { pushTokenInputSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { unauthorized } from "@/lib/http/responses";
 import { readJsonBody } from "@/lib/http/read-body";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 import { authenticatedUserId } from "@/lib/request-auth";
@@ -39,10 +40,6 @@ export async function DELETE(request: Request) {
     return Response.json({ message: "Token no válido." }, { status: 400 });
   await removePushDevice(getDatabase(), userId, payload.token);
   return new Response(null, { status: 204 });
-}
-
-function unauthorized() {
-  return Response.json({ message: "No autorizado." }, { status: 401 });
 }
 
 function mobileSessionRequired() {

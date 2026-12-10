@@ -13,10 +13,9 @@ import {
   tripFiltersSchema,
 } from "@viajeroshub/shared";
 
-import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { readJsonBody, requestBodyLimits } from "@/lib/http/read-body";
-import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import { authenticatedUserId } from "@/lib/request-auth";
 import {
   checkRateLimit,
   RATE_LIMITS,
@@ -153,13 +152,6 @@ export async function POST(request: Request) {
     }
     throw error;
   }
-}
-
-async function authenticatedUserId(request: Request) {
-  if (getBearerToken(request)) {
-    return (await requireMobileAuth(request))?.user.id ?? null;
-  }
-  return (await auth())?.user?.id ?? null;
 }
 
 function parseTripLimit(value: string | null) {

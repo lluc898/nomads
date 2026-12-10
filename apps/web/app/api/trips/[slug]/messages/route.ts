@@ -15,11 +15,11 @@ import {
   tripChatSchema,
 } from "@viajeroshub/shared";
 
-import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { readJsonBody } from "@/lib/http/read-body";
+import { noStore, unauthorized } from "@/lib/http/responses";
 import { sendNotificationPushes } from "@/lib/notification-push";
-import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import { authenticatedUserId } from "@/lib/request-auth";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 const UUID_PATTERN =
@@ -81,21 +81,6 @@ export async function POST(request: Request, { params }: RouteContext) {
   } catch (error) {
     return chatErrorResponse(error);
   }
-}
-
-async function authenticatedUserId(request: Request) {
-  if (getBearerToken(request)) {
-    return (await requireMobileAuth(request))?.user.id ?? null;
-  }
-  return (await auth())?.user?.id ?? null;
-}
-
-function unauthorized() {
-  return Response.json({ message: "No autorizado." }, { status: 401 });
-}
-
-function noStore() {
-  return { headers: { "Cache-Control": "private, no-store" } };
 }
 
 function chatErrorResponse(error: unknown) {

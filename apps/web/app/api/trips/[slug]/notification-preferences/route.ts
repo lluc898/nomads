@@ -6,6 +6,7 @@ import { tripNotificationPreferencesSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
 import { readJsonBody } from "@/lib/http/read-body";
+import { unauthorized } from "@/lib/http/responses";
 import { authenticatedUserId } from "@/lib/request-auth";
 
 type Context = { params: Promise<{ slug: string }> };
@@ -47,8 +48,4 @@ export async function PATCH(request: Request, { params }: Context) {
   } catch {
     return Response.json({ message: "No autorizado." }, { status: 403 });
   }
-}
-
-function unauthorized() {
-  return Response.json({ message: "No autorizado." }, { status: 401 });
 }
