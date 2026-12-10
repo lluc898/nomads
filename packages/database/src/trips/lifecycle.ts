@@ -93,9 +93,6 @@ export async function getTripLinkForRedirect(
     : null;
 }
 
-type ViewerMembership =
-  "owner" | "none" | (typeof tripParticipants.$inferSelect)["status"];
-
 /**
  * Única regla de acceso al contenido de un viaje (enlaces, descripción,
  * presupuesto, integrantes): lo usan la ficha, la API y /go. Un viaje privado

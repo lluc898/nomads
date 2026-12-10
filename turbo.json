@@ -4,7 +4,8 @@
     "tsconfig.base.json",
     "package.json",
     "pnpm-workspace.yaml",
-    "turbo.json"
+    "turbo.json",
+    "eslint.packages.config.mjs"
   ],
   "tasks": {
     "build": {
