@@ -1,6 +1,7 @@
 import { translate } from "@viajeroshub/shared";
 
-import { auth, signIn } from "@/auth";
+import { signIn } from "@/auth";
+import { getSession } from "@/lib/auth/session";
 import { Logo } from "@/components/logo";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 import {
@@ -36,7 +37,7 @@ export default async function MobileAccessPage({
 
   // Tras iniciar sesión se vuelve aquí: el código solo se emite al confirmar.
   const confirmUrl = `/movil/acceso?returnTo=${encodeURIComponent(returnTo.toString())}&challenge=${challenge}`;
-  const session = await auth();
+  const session = await getSession();
   if (session?.user?.id) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-12">

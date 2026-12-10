@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getUserProfileById } from "@viajeroshub/database";
 import { translate, type TranslationKey } from "@viajeroshub/shared";
 
-import { auth, authCapabilities, signIn } from "@/auth";
+import { authCapabilities, signIn } from "@/auth";
+import { getSession } from "@/lib/auth/session";
 import { ArrowLeftIcon } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { LanguageSelector } from "@/components/language-selector";
@@ -24,7 +25,7 @@ const errorMessages: Record<string, TranslationKey> = {
 };
 
 export default async function AccessPage({ searchParams }: AccessPageProps) {
-  const session = await auth();
+  const session = await getSession();
   const locale = await getRequestLocale();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const params = await searchParams;

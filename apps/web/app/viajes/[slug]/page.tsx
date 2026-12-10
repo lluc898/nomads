@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { auth } from "@/auth";
+import { getSession } from "@/lib/auth/session";
 import {
   BedIcon,
   ChevronRightIcon,
@@ -30,7 +30,7 @@ export default async function TripDetailPage({
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
-  const session = await auth();
+  const session = await getSession();
   const trip = await getTripDetail(
     getDatabase(),
     (await params).slug,
