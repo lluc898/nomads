@@ -1,34 +1,18 @@
 import { Feather } from "@expo/vector-icons";
-import type { TripDateSelection } from "@viajeroshub/shared";
+import {
+  buildMonthGrid,
+  formatShortDate,
+  monthKey,
+  nextDateRange,
+  toIsoDate,
+  type TripDateSelection,
+} from "@viajeroshub/shared";
 import { useImperativeHandle, useState, type Ref } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { useI18n } from "@/lib/i18n-context";
 
 type DateMode = "exact" | "flexible";
-
-function toIsoDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function monthKey(year: number, month: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}`;
-}
-
-function shortDate(value: string, locale: string) {
-  const [year, month, day] = value.split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-  }).format(new Date(year, month - 1, day));
-}
 
 export type TravelDatePickerHandle = { open: () => void };
 
@@ -81,12 +65,7 @@ export function TravelDatePicker({
 
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
-  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells = Array.from({ length: 42 }, (_, index) => {
-    const day = index - firstWeekday + 1;
-    return day > 0 && day <= daysInMonth ? day : null;
-  });
+  const cells = buildMonthGrid(year, month, { sixWeeks: true });
   const todayIso = toIsoDate(today);
   const earliestMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const label =
@@ -95,9 +74,9 @@ export function TravelDatePicker({
         ? `${months[Number(flexibleMonth.slice(5)) - 1]} ${flexibleMonth.slice(0, 4)}`
         : t("chooseMonth")
       : departureDate && returnDate
-        ? `${shortDate(departureDate, locale)} – ${shortDate(returnDate, locale)}`
+        ? `${formatShortDate(departureDate, locale)} – ${formatShortDate(returnDate, locale)}`
         : departureDate
-          ? `${shortDate(departureDate, locale)} – ${t("chooseReturn")}`
+          ? `${formatShortDate(departureDate, locale)} – ${t("chooseReturn")}`
           : t("chooseDates");
 
   function changeMode(nextMode: DateMode) {
@@ -112,19 +91,18 @@ export function TravelDatePicker({
   }
 
   function selectExactDate(value: string) {
-    if (!departureDate || returnDate) {
-      setDepartureDate(value);
-      setReturnDate("");
+    const next = nextDateRange({ departureDate, returnDate }, value);
+    setDepartureDate(next.departureDate);
+    setReturnDate(next.returnDate);
+    if (!next.complete) {
       onChange(null);
       return;
     }
-    if (value < departureDate) {
-      setDepartureDate(value);
-      onChange(null);
-      return;
-    }
-    setReturnDate(value);
-    onChange({ dateMode: "exact", departureDate, returnDate: value });
+    onChange({
+      dateMode: "exact",
+      departureDate: next.departureDate,
+      returnDate: next.returnDate,
+    });
     setExpanded(false);
   }
 
@@ -244,8 +222,8 @@ export function TravelDatePicker({
                 ))}
               </View>
               <View className="mt-1 flex-row flex-wrap">
-                {cells.map((day, index) => {
-                  if (!day) {
+                {cells.map(({ day, isoDate }, index) => {
+                  if (day === null) {
                     return (
                       <View
                         key={`empty-${index}`}
@@ -254,7 +232,7 @@ export function TravelDatePicker({
                       />
                     );
                   }
-                  const value = toIsoDate(new Date(year, month, day));
+                  const value = isoDate!;
                   const endpoint =
                     value === departureDate || value === returnDate;
                   const inRange =
