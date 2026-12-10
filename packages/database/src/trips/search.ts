@@ -9,7 +9,6 @@ import {
 } from "@viajeroshub/shared";
 import {
   and,
-  asc,
   count,
   desc,
   eq,

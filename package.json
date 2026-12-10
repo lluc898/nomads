@@ -26,10 +26,12 @@
     "deploy:mobile": "scripts/deploy.sh mobile"
   },
   "devDependencies": {
+    "eslint": "^9.39.1",
     "pnpm": "10.34.9",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "turbo": "^2.11.10",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.72.0"
   }
 }

@@ -51,7 +51,7 @@ export function createTripErrorStep(
   let first: { step: number; message: string } | null = null;
   for (const [field, messages] of Object.entries(errors)) {
     const step = CREATE_TRIP_STEP_BY_FIELD[field];
-    const message = Array.isArray(messages) ? messages[0] : undefined;
+    const message: unknown = Array.isArray(messages) ? messages[0] : undefined;
     if (step === undefined || typeof message !== "string") continue;
     if (!first || step < first.step) first = { step, message };
   }
