@@ -112,6 +112,7 @@ const es = {
   back: "Volver",
   retry: "Reintentar",
   searchError: "No hemos podido cargar los viajes",
+  apiErrorInvalidSearch: "La búsqueda no es válida.",
   loadMoreTrips: "Ver más viajes",
   filters: "Filtros",
   filtersActive: "{count} activos",
@@ -382,6 +383,39 @@ const es = {
   usernameChooseAvailable: "Elige un nombre de usuario disponible.",
   photoRequired: "Selecciona una foto de perfil.",
   profileSaveError: "No hemos podido guardar el perfil. Inténtalo de nuevo.",
+  apiErrorUnauthorized: "No tienes autorización para realizar esta acción.",
+  apiErrorInvalidRequest:
+    "La solicitud no es válida. Revisa los datos e inténtalo de nuevo.",
+  apiErrorRequestTooLarge: "La solicitud supera el tamaño permitido.",
+  apiErrorRateLimited:
+    "Has enviado demasiadas solicitudes. Inténtalo más tarde.",
+  apiErrorProfileIncomplete: "Completa tu perfil para continuar.",
+  apiErrorDeparturePast: "La fecha de ida no puede estar en el pasado.",
+  apiErrorTripCreateFailed:
+    "No se ha podido crear el viaje. Inténtalo de nuevo.",
+  apiErrorTripLocationNotFound:
+    "No se ha encontrado el país o aeropuerto seleccionado.",
+  apiErrorProfileNotFound: "No se ha encontrado el perfil.",
+  apiErrorTripNotFound: "No se ha encontrado el viaje.",
+  apiErrorRequestNotFound: "No se ha encontrado la solicitud.",
+  apiErrorMobileSessionRequired: "Inicia sesión en la app para continuar.",
+  apiErrorProfileInvalid: "Revisa los campos marcados del perfil.",
+  apiErrorPhotoInvalid:
+    "No se ha podido procesar la foto. Usa JPEG, PNG o WebP.",
+  apiErrorProfileConflict:
+    "El perfil ha cambiado o el nombre de usuario ya está ocupado.",
+  apiErrorLinkExpired: "El enlace ha caducado o ya se ha utilizado.",
+  apiErrorInvalidCursor:
+    "No se ha podido continuar la carga del chat. Actualízalo e inténtalo de nuevo.",
+  apiErrorJoinLimit:
+    "Has alcanzado el límite de solicitudes para unirte. Inténtalo más tarde.",
+  apiErrorOwnerCannotJoin: "El creador no puede unirse a su propio viaje.",
+  apiErrorTripOwnerRequired: "Solo el creador puede gestionar este viaje.",
+  apiErrorTripAlreadyArchived: "El viaje ya está archivado.",
+  apiErrorParticipantRequired: "No formas parte de este viaje.",
+  apiErrorChatAccessDenied: "No tienes acceso a este chat.",
+  apiErrorChatNotFound: "No se ha encontrado el chat.",
+  apiErrorOwnerCannotLeave: "El creador no puede abandonar su propio viaje.",
   unexpectedError: "Algo ha fallado. Inténtalo de nuevo.",
   usernamePlaceholder: "tu_nombre",
 } as const;
@@ -461,6 +495,7 @@ const en: Messages = {
   back: "Back",
   retry: "Try again",
   searchError: "We couldn't load the trips",
+  apiErrorInvalidSearch: "The search is invalid.",
   loadMoreTrips: "Show more trips",
   filters: "Filters",
   filtersActive: "{count} active",
@@ -726,6 +761,36 @@ const en: Messages = {
   usernameChooseAvailable: "Choose an available username.",
   photoRequired: "Choose a profile photo.",
   profileSaveError: "We couldn't save your profile. Please try again.",
+  apiErrorUnauthorized: "You are not allowed to perform this action.",
+  apiErrorInvalidRequest:
+    "The request is invalid. Check the details and try again.",
+  apiErrorRequestTooLarge: "The request exceeds the allowed size.",
+  apiErrorRateLimited: "Too many requests. Please try again later.",
+  apiErrorProfileIncomplete: "Complete your profile to continue.",
+  apiErrorDeparturePast: "The departure date cannot be in the past.",
+  apiErrorTripCreateFailed: "We could not create the trip. Please try again.",
+  apiErrorTripLocationNotFound:
+    "The selected country or airport could not be found.",
+  apiErrorProfileNotFound: "The profile could not be found.",
+  apiErrorTripNotFound: "The trip could not be found.",
+  apiErrorRequestNotFound: "The request could not be found.",
+  apiErrorMobileSessionRequired: "Sign in to the app to continue.",
+  apiErrorProfileInvalid: "Check the marked profile fields.",
+  apiErrorPhotoInvalid: "We couldn't process the photo. Use JPEG, PNG or WebP.",
+  apiErrorProfileConflict:
+    "The profile has changed or that username is already taken.",
+  apiErrorLinkExpired: "The link has expired or has already been used.",
+  apiErrorInvalidCursor:
+    "The chat could not be refreshed. Reload it and try again.",
+  apiErrorJoinLimit:
+    "You have reached the limit for joining requests. Please try again later.",
+  apiErrorOwnerCannotJoin: "The trip owner cannot join their own trip.",
+  apiErrorTripOwnerRequired: "Only the trip owner can manage this trip.",
+  apiErrorTripAlreadyArchived: "The trip has already been archived.",
+  apiErrorParticipantRequired: "You are not a member of this trip.",
+  apiErrorChatAccessDenied: "You do not have access to this chat.",
+  apiErrorChatNotFound: "The chat could not be found.",
+  apiErrorOwnerCannotLeave: "The trip owner cannot leave their own trip.",
   unexpectedError: "Something went wrong. Please try again.",
   usernamePlaceholder: "your_name",
 };
@@ -802,6 +867,7 @@ const ca: Messages = {
   back: "Tornar",
   retry: "Tornar-ho a provar",
   searchError: "No hem pogut carregar els viatges",
+  apiErrorInvalidSearch: "La cerca no és vàlida.",
   loadMoreTrips: "Veure més viatges",
   filters: "Filtres",
   filtersActive: "{count} actius",
@@ -1040,6 +1106,38 @@ const ca: Messages = {
   usernameChooseAvailable: "Tria un nom d’usuari disponible.",
   photoRequired: "Selecciona una foto de perfil.",
   profileSaveError: "No hem pogut desar el perfil. Torna-ho a provar.",
+  apiErrorUnauthorized: "No tens autorització per fer aquesta acció.",
+  apiErrorInvalidRequest:
+    "La sol·licitud no és vàlida. Revisa les dades i torna-ho a provar.",
+  apiErrorRequestTooLarge: "La sol·licitud supera la mida permesa.",
+  apiErrorRateLimited:
+    "Has fet massa sol·licituds. Torna-ho a provar més tard.",
+  apiErrorProfileIncomplete: "Completa el perfil per continuar.",
+  apiErrorDeparturePast: "La data de sortida no pot ser passada.",
+  apiErrorTripCreateFailed: "No s’ha pogut crear el viatge. Torna-ho a provar.",
+  apiErrorTripLocationNotFound:
+    "No s’ha trobat el país o l’aeroport seleccionat.",
+  apiErrorProfileNotFound: "No s’ha trobat el perfil.",
+  apiErrorTripNotFound: "No s’ha trobat el viatge.",
+  apiErrorRequestNotFound: "No s’ha trobat la sol·licitud.",
+  apiErrorMobileSessionRequired: "Inicia sessió a l’app per continuar.",
+  apiErrorProfileInvalid: "Revisa els camps marcats del perfil.",
+  apiErrorPhotoInvalid:
+    "No s’ha pogut processar la foto. Usa JPEG, PNG o WebP.",
+  apiErrorProfileConflict:
+    "El perfil ha canviat o el nom d’usuari ja està ocupat.",
+  apiErrorLinkExpired: "L’enllaç ha caducat o ja s’ha fet servir.",
+  apiErrorInvalidCursor:
+    "No s’ha pogut actualitzar el xat. Torna’l a carregar i prova-ho de nou.",
+  apiErrorJoinLimit:
+    "Has arribat al límit de sol·licituds per unir-te. Torna-ho a provar més tard.",
+  apiErrorOwnerCannotJoin: "El creador no es pot unir al seu propi viatge.",
+  apiErrorTripOwnerRequired: "Només el creador pot gestionar aquest viatge.",
+  apiErrorTripAlreadyArchived: "El viatge ja està arxivat.",
+  apiErrorParticipantRequired: "No formes part d’aquest viatge.",
+  apiErrorChatAccessDenied: "No tens accés a aquest xat.",
+  apiErrorChatNotFound: "No s’ha trobat el xat.",
+  apiErrorOwnerCannotLeave: "El creador no pot abandonar el seu propi viatge.",
   unexpectedError: "Alguna cosa ha fallat. Torna-ho a provar.",
   usernamePlaceholder: "el_teu_nom",
 };
@@ -1115,6 +1213,7 @@ const fr: Messages = {
   back: "Retour",
   retry: "Réessayer",
   searchError: "Impossible de charger les voyages",
+  apiErrorInvalidSearch: "La recherche n’est pas valide.",
   loadMoreTrips: "Voir plus de voyages",
   filters: "Filtres",
   filtersActive: "{count} actifs",
@@ -1354,6 +1453,40 @@ const fr: Messages = {
   usernameChooseAvailable: "Choisissez un nom d’utilisateur disponible.",
   photoRequired: "Choisissez une photo de profil.",
   profileSaveError: "Nous n’avons pas pu enregistrer le profil. Réessayez.",
+  apiErrorUnauthorized: "Vous n’êtes pas autorisé à effectuer cette action.",
+  apiErrorInvalidRequest:
+    "La demande est invalide. Vérifiez les informations et réessayez.",
+  apiErrorRequestTooLarge: "La demande dépasse la taille autorisée.",
+  apiErrorRateLimited: "Trop de demandes. Veuillez réessayer plus tard.",
+  apiErrorProfileIncomplete: "Complétez votre profil pour continuer.",
+  apiErrorDeparturePast: "La date de départ ne peut pas être passée.",
+  apiErrorTripCreateFailed:
+    "Impossible de créer le voyage. Veuillez réessayer.",
+  apiErrorTripLocationNotFound: "Le pays ou l’aéroport choisi est introuvable.",
+  apiErrorProfileNotFound: "Profil introuvable.",
+  apiErrorTripNotFound: "Voyage introuvable.",
+  apiErrorRequestNotFound: "Demande introuvable.",
+  apiErrorMobileSessionRequired:
+    "Connectez-vous dans l’application pour continuer.",
+  apiErrorProfileInvalid: "Vérifiez les champs signalés du profil.",
+  apiErrorPhotoInvalid:
+    "Impossible de traiter la photo. Utilisez JPEG, PNG ou WebP.",
+  apiErrorProfileConflict:
+    "Le profil a changé ou ce nom d’utilisateur est déjà pris.",
+  apiErrorLinkExpired: "Le lien a expiré ou a déjà été utilisé.",
+  apiErrorInvalidCursor:
+    "Impossible d’actualiser le chat. Rechargez-le et réessayez.",
+  apiErrorJoinLimit:
+    "Vous avez atteint la limite de demandes d’adhésion. Réessayez plus tard.",
+  apiErrorOwnerCannotJoin:
+    "Le propriétaire ne peut pas rejoindre son propre voyage.",
+  apiErrorTripOwnerRequired: "Seul le propriétaire peut gérer ce voyage.",
+  apiErrorTripAlreadyArchived: "Le voyage est déjà archivé.",
+  apiErrorParticipantRequired: "Vous ne faites pas partie de ce voyage.",
+  apiErrorChatAccessDenied: "Vous n’avez pas accès à ce chat.",
+  apiErrorChatNotFound: "Chat introuvable.",
+  apiErrorOwnerCannotLeave:
+    "Le propriétaire ne peut pas quitter son propre voyage.",
   unexpectedError: "Une erreur s’est produite. Réessayez.",
   usernamePlaceholder: "ton_nom",
 };
@@ -1427,6 +1560,7 @@ const de: Messages = {
   back: "Zurück",
   retry: "Erneut versuchen",
   searchError: "Die Reisen konnten nicht geladen werden",
+  apiErrorInvalidSearch: "Die Suche ist ungültig.",
   loadMoreTrips: "Weitere Reisen anzeigen",
   filters: "Filter",
   filtersActive: "{count} aktiv",
@@ -1668,6 +1802,41 @@ const de: Messages = {
   photoRequired: "Wähle ein Profilfoto.",
   profileSaveError:
     "Wir konnten dein Profil nicht speichern. Bitte versuche es erneut.",
+  apiErrorUnauthorized: "Du darfst diese Aktion nicht ausführen.",
+  apiErrorInvalidRequest:
+    "Die Anfrage ist ungültig. Prüfe die Angaben und versuche es erneut.",
+  apiErrorRequestTooLarge: "Die Anfrage überschreitet die zulässige Größe.",
+  apiErrorRateLimited: "Zu viele Anfragen. Bitte versuche es später erneut.",
+  apiErrorProfileIncomplete: "Vervollständige dein Profil, um fortzufahren.",
+  apiErrorDeparturePast:
+    "Das Abreisedatum darf nicht in der Vergangenheit liegen.",
+  apiErrorTripCreateFailed:
+    "Die Reise konnte nicht erstellt werden. Bitte versuche es erneut.",
+  apiErrorTripLocationNotFound:
+    "Das ausgewählte Land oder der Flughafen wurde nicht gefunden.",
+  apiErrorProfileNotFound: "Das Profil wurde nicht gefunden.",
+  apiErrorTripNotFound: "Die Reise wurde nicht gefunden.",
+  apiErrorRequestNotFound: "Die Anfrage wurde nicht gefunden.",
+  apiErrorMobileSessionRequired: "Melde dich in der App an, um fortzufahren.",
+  apiErrorProfileInvalid: "Prüfe die markierten Profilfelder.",
+  apiErrorPhotoInvalid:
+    "Das Foto konnte nicht verarbeitet werden. Nutze JPEG, PNG oder WebP.",
+  apiErrorProfileConflict:
+    "Das Profil wurde geändert oder der Nutzername ist bereits vergeben.",
+  apiErrorLinkExpired: "Der Link ist abgelaufen oder wurde bereits verwendet.",
+  apiErrorInvalidCursor:
+    "Der Chat konnte nicht aktualisiert werden. Lade ihn neu und versuche es erneut.",
+  apiErrorJoinLimit:
+    "Du hast das Limit für Beitrittsanfragen erreicht. Versuche es später erneut.",
+  apiErrorOwnerCannotJoin:
+    "Der Ersteller kann der eigenen Reise nicht beitreten.",
+  apiErrorTripOwnerRequired: "Nur der Ersteller kann diese Reise verwalten.",
+  apiErrorTripAlreadyArchived: "Die Reise wurde bereits archiviert.",
+  apiErrorParticipantRequired: "Du bist kein Mitglied dieser Reise.",
+  apiErrorChatAccessDenied: "Du hast keinen Zugriff auf diesen Chat.",
+  apiErrorChatNotFound: "Der Chat wurde nicht gefunden.",
+  apiErrorOwnerCannotLeave:
+    "Der Ersteller kann die eigene Reise nicht verlassen.",
   unexpectedError: "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
   usernamePlaceholder: "dein_name",
 };
@@ -1743,6 +1912,7 @@ const it: Messages = {
   back: "Indietro",
   retry: "Riprova",
   searchError: "Non è stato possibile caricare i viaggi",
+  apiErrorInvalidSearch: "La ricerca non è valida.",
   loadMoreTrips: "Mostra altri viaggi",
   filters: "Filtri",
   filtersActive: "{count} attivi",
@@ -1976,6 +2146,36 @@ const it: Messages = {
   usernameChooseAvailable: "Scegli un nome utente disponibile.",
   photoRequired: "Scegli una foto del profilo.",
   profileSaveError: "Non siamo riusciti a salvare il profilo. Riprova.",
+  apiErrorUnauthorized: "Non hai l’autorizzazione per eseguire questa azione.",
+  apiErrorInvalidRequest:
+    "La richiesta non è valida. Controlla i dati e riprova.",
+  apiErrorRequestTooLarge: "La richiesta supera la dimensione consentita.",
+  apiErrorRateLimited: "Hai inviato troppe richieste. Riprova più tardi.",
+  apiErrorProfileIncomplete: "Completa il profilo per continuare.",
+  apiErrorDeparturePast: "La data di partenza non può essere passata.",
+  apiErrorTripCreateFailed: "Non è stato possibile creare il viaggio. Riprova.",
+  apiErrorTripLocationNotFound:
+    "Il paese o l’aeroporto selezionato non è stato trovato.",
+  apiErrorProfileNotFound: "Profilo non trovato.",
+  apiErrorTripNotFound: "Viaggio non trovato.",
+  apiErrorRequestNotFound: "Richiesta non trovata.",
+  apiErrorMobileSessionRequired: "Accedi nell’app per continuare.",
+  apiErrorProfileInvalid: "Controlla i campi del profilo indicati.",
+  apiErrorPhotoInvalid: "Impossibile elaborare la foto. Usa JPEG, PNG o WebP.",
+  apiErrorProfileConflict:
+    "Il profilo è cambiato o il nome utente è già occupato.",
+  apiErrorLinkExpired: "Il link è scaduto o è già stato utilizzato.",
+  apiErrorInvalidCursor:
+    "Impossibile aggiornare la chat. Ricaricala e riprova.",
+  apiErrorJoinLimit:
+    "Hai raggiunto il limite di richieste di adesione. Riprova più tardi.",
+  apiErrorOwnerCannotJoin: "Il creatore non può unirsi al proprio viaggio.",
+  apiErrorTripOwnerRequired: "Solo il creatore può gestire questo viaggio.",
+  apiErrorTripAlreadyArchived: "Il viaggio è già archiviato.",
+  apiErrorParticipantRequired: "Non fai parte di questo viaggio.",
+  apiErrorChatAccessDenied: "Non hai accesso a questa chat.",
+  apiErrorChatNotFound: "Chat non trovata.",
+  apiErrorOwnerCannotLeave: "Il creatore non può lasciare il proprio viaggio.",
   unexpectedError: "Qualcosa è andato storto. Riprova.",
   usernamePlaceholder: "tuo_nome",
 };
@@ -2051,6 +2251,7 @@ const pt: Messages = {
   back: "Voltar",
   retry: "Tentar novamente",
   searchError: "Não foi possível carregar as viagens",
+  apiErrorInvalidSearch: "A pesquisa não é válida.",
   loadMoreTrips: "Ver mais viagens",
   filters: "Filtros",
   filtersActive: "{count} ativos",
@@ -2286,6 +2487,38 @@ const pt: Messages = {
   usernameChooseAvailable: "Escolha um nome de utilizador disponível.",
   photoRequired: "Escolha uma foto de perfil.",
   profileSaveError: "Não foi possível guardar o perfil. Tente novamente.",
+  apiErrorUnauthorized: "Não tem autorização para realizar esta ação.",
+  apiErrorInvalidRequest:
+    "O pedido é inválido. Verifique os dados e tente novamente.",
+  apiErrorRequestTooLarge: "O pedido excede o tamanho permitido.",
+  apiErrorRateLimited:
+    "Foram feitos demasiados pedidos. Tente novamente mais tarde.",
+  apiErrorProfileIncomplete: "Complete o seu perfil para continuar.",
+  apiErrorDeparturePast: "A data de partida não pode estar no passado.",
+  apiErrorTripCreateFailed: "Não foi possível criar a viagem. Tente novamente.",
+  apiErrorTripLocationNotFound:
+    "O país ou aeroporto selecionado não foi encontrado.",
+  apiErrorProfileNotFound: "O perfil não foi encontrado.",
+  apiErrorTripNotFound: "A viagem não foi encontrada.",
+  apiErrorRequestNotFound: "O pedido não foi encontrado.",
+  apiErrorMobileSessionRequired: "Inicie sessão na aplicação para continuar.",
+  apiErrorProfileInvalid: "Verifique os campos assinalados do perfil.",
+  apiErrorPhotoInvalid:
+    "Não foi possível processar a foto. Use JPEG, PNG ou WebP.",
+  apiErrorProfileConflict:
+    "O perfil foi alterado ou o nome de utilizador já está ocupado.",
+  apiErrorLinkExpired: "A ligação expirou ou já foi utilizada.",
+  apiErrorInvalidCursor:
+    "Não foi possível atualizar o chat. Volte a carregá-lo e tente novamente.",
+  apiErrorJoinLimit:
+    "Atingiu o limite de pedidos de adesão. Tente novamente mais tarde.",
+  apiErrorOwnerCannotJoin: "O criador não pode aderir à própria viagem.",
+  apiErrorTripOwnerRequired: "Só o criador pode gerir esta viagem.",
+  apiErrorTripAlreadyArchived: "A viagem já está arquivada.",
+  apiErrorParticipantRequired: "Não faz parte desta viagem.",
+  apiErrorChatAccessDenied: "Não tem acesso a este chat.",
+  apiErrorChatNotFound: "O chat não foi encontrado.",
+  apiErrorOwnerCannotLeave: "O criador não pode abandonar a própria viagem.",
   unexpectedError: "Algo correu mal. Tente novamente.",
   usernamePlaceholder: "o_seu_nome",
 };
@@ -2360,6 +2593,7 @@ const nl: Messages = {
   back: "Terug",
   retry: "Opnieuw proberen",
   searchError: "We konden de reizen niet laden",
+  apiErrorInvalidSearch: "De zoekopdracht is ongeldig.",
   loadMoreTrips: "Meer reizen bekijken",
   filters: "Filters",
   filtersActive: "{count} actief",
@@ -2598,6 +2832,38 @@ const nl: Messages = {
   usernameChooseAvailable: "Kies een beschikbare gebruikersnaam.",
   photoRequired: "Kies een profielfoto.",
   profileSaveError: "We konden je profiel niet opslaan. Probeer het opnieuw.",
+  apiErrorUnauthorized: "Je bent niet gemachtigd om deze actie uit te voeren.",
+  apiErrorInvalidRequest:
+    "Het verzoek is ongeldig. Controleer de gegevens en probeer het opnieuw.",
+  apiErrorRequestTooLarge: "Het verzoek overschrijdt de toegestane grootte.",
+  apiErrorRateLimited: "Te veel verzoeken. Probeer het later opnieuw.",
+  apiErrorProfileIncomplete: "Vul je profiel aan om verder te gaan.",
+  apiErrorDeparturePast: "De vertrekdatum mag niet in het verleden liggen.",
+  apiErrorTripCreateFailed:
+    "De reis kon niet worden aangemaakt. Probeer het opnieuw.",
+  apiErrorTripLocationNotFound:
+    "Het gekozen land of de luchthaven is niet gevonden.",
+  apiErrorProfileNotFound: "Het profiel is niet gevonden.",
+  apiErrorTripNotFound: "De reis is niet gevonden.",
+  apiErrorRequestNotFound: "Het verzoek is niet gevonden.",
+  apiErrorMobileSessionRequired: "Log in bij de app om verder te gaan.",
+  apiErrorProfileInvalid: "Controleer de gemarkeerde profielvelden.",
+  apiErrorPhotoInvalid:
+    "De foto kon niet worden verwerkt. Gebruik JPEG, PNG of WebP.",
+  apiErrorProfileConflict:
+    "Het profiel is gewijzigd of deze gebruikersnaam is al bezet.",
+  apiErrorLinkExpired: "De link is verlopen of al gebruikt.",
+  apiErrorInvalidCursor:
+    "De chat kon niet worden bijgewerkt. Laad opnieuw en probeer het nog eens.",
+  apiErrorJoinLimit:
+    "Je hebt de limiet voor deelnameverzoeken bereikt. Probeer het later opnieuw.",
+  apiErrorOwnerCannotJoin: "De maker kan niet deelnemen aan de eigen reis.",
+  apiErrorTripOwnerRequired: "Alleen de maker kan deze reis beheren.",
+  apiErrorTripAlreadyArchived: "De reis is al gearchiveerd.",
+  apiErrorParticipantRequired: "Je bent geen lid van deze reis.",
+  apiErrorChatAccessDenied: "Je hebt geen toegang tot deze chat.",
+  apiErrorChatNotFound: "De chat is niet gevonden.",
+  apiErrorOwnerCannotLeave: "De maker kan de eigen reis niet verlaten.",
   unexpectedError: "Er ging iets mis. Probeer het opnieuw.",
   usernamePlaceholder: "jouw_naam",
 };

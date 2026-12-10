@@ -2,7 +2,7 @@ import { registerPushDevice, removePushDevice } from "@viajeroshub/database";
 import { pushTokenInputSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
-import { unauthorized } from "@/lib/http/responses";
+import { apiError, unauthorized } from "@/lib/http/responses";
 import { readJsonBody } from "@/lib/http/read-body";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 import { authenticatedUserId } from "@/lib/request-auth";
@@ -14,8 +14,7 @@ export async function POST(request: Request) {
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
   const parsed = pushTokenInputSchema.safeParse(body.value);
-  if (!parsed.success)
-    return Response.json({ message: "Token no válido." }, { status: 400 });
+  if (!parsed.success) return apiError("invalid_push_token", 400);
   await registerPushDevice(getDatabase(), {
     userId: session.user.id,
     mobileSessionId: session.mobileSessionId,
@@ -37,14 +36,11 @@ export async function DELETE(request: Request) {
     payload.token.length < 10 ||
     payload.token.length > 255
   )
-    return Response.json({ message: "Token no válido." }, { status: 400 });
+    return apiError("invalid_token", 400);
   await removePushDevice(getDatabase(), userId, payload.token);
   return new Response(null, { status: 204 });
 }
 
 function mobileSessionRequired() {
-  return Response.json(
-    { message: "Se requiere una sesión móvil activa." },
-    { status: 401 },
-  );
+  return apiError("mobile_session_required", 401);
 }

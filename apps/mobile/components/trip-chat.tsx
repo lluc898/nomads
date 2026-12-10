@@ -1,6 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import {
   buildChatTimeline,
+  apiErrorCodeFrom,
+  apiErrorText,
   CHAT_MESSAGE_MAX_LENGTH,
   formatParticipants,
   mergeChatMessages,
@@ -31,7 +33,6 @@ import { ChatTimeline } from "@/components/chat-timeline";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { startSseReconnect } from "@/lib/sse-reconnect";
-import { isTripUnavailable } from "@/lib/trip-availability";
 
 /** Beyond this distance from the end the user is reading history: don't jump. */
 const READING_HISTORY_THRESHOLD = 120;
@@ -120,9 +121,11 @@ export function TripChat({
         } catch (caught) {
           if (!quiet)
             setError(
-              caught instanceof Error
-                ? caught.message
-                : tRef.current("unexpectedError"),
+              apiErrorText(
+                tRef.current,
+                apiErrorCodeFrom(caught),
+                tRef.current("unexpectedError"),
+              ),
             );
         } finally {
           if (!quiet) setLoading(false);
@@ -201,7 +204,7 @@ export function TripChat({
       await setTripNotificationPreferences(slug, nextMuted);
     } catch (caught) {
       setChatMuted(!nextMuted);
-      setError(caught instanceof Error ? caught.message : t("unexpectedError"));
+      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")));
     } finally {
       setSavingPreference(false);
     }
@@ -220,13 +223,7 @@ export function TripChat({
       setMessages(next);
       setContent("");
     } catch (caught) {
-      setError(
-        isTripUnavailable(caught)
-          ? t("tripUnavailable")
-          : caught instanceof Error
-            ? caught.message
-            : t("unexpectedError"),
-      );
+      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")));
     } finally {
       setSending(false);
     }

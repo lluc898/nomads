@@ -14,6 +14,7 @@ import {
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError, unauthorized } from "@/lib/http/responses";
 import { readJsonBody } from "@/lib/http/read-body";
 import { sendNotificationPushes } from "@/lib/notification-push";
 import { authenticatedUserId } from "@/lib/request-auth";
@@ -24,19 +25,15 @@ export async function PATCH(
 ) {
   const { slug, requestId } = await params;
   if (!tripJoinRequestIdSchema.safeParse(requestId).success) {
-    return Response.json(
-      { message: "Solicitud no encontrada." },
-      { status: 404 },
-    );
+    return apiError("request_not_found", 404);
   }
   const reviewerId = await authenticatedUserId(request);
-  if (!reviewerId)
-    return Response.json({ message: "No autorizado." }, { status: 401 });
+  if (!reviewerId) return unauthorized();
   const body = await readJsonBody(request);
   if (!body.ok) return body.response;
   const parsed = tripJoinReviewSchema.safeParse(body.value);
   if (!parsed.success) {
-    return Response.json({ message: "Acción no válida." }, { status: 400 });
+    return apiError("invalid_action", 400);
   }
   try {
     const database = getDatabase();
@@ -55,20 +52,17 @@ export async function PATCH(
     return Response.json(tripJoinReviewResultSchema.parse(result));
   } catch (error) {
     if (error instanceof TripUnavailableError)
-      return Response.json(
-        { message: error.message, code: "trip_unavailable" },
-        { status: 409 },
-      );
+      return apiError("trip_unavailable", 409, { message: error.message });
     if (
       error instanceof TripNotFoundError ||
       error instanceof TripJoinRequestNotFoundError
     ) {
-      return Response.json({ message: error.message }, { status: 404 });
+      return apiError("request_not_found", 404, { message: error.message });
     }
     if (error instanceof TripOwnerRequiredError)
-      return Response.json({ message: error.message }, { status: 403 });
+      return apiError("trip_owner_required", 403, { message: error.message });
     if (error instanceof TripFullError)
-      return Response.json({ message: error.message }, { status: 409 });
+      return apiError("trip_full", 409, { message: error.message });
     throw error;
   }
 }

@@ -4,6 +4,7 @@ import {
   getUserProfileById,
   InvalidTripLocationError,
   TripCreationRateLimitError,
+  TripCreationError,
 } from "@viajeroshub/database";
 import {
   createTripInputSchema,
@@ -16,6 +17,7 @@ import {
 
 import { getDatabase } from "@/lib/database";
 import { readJsonBody, requestBodyLimits } from "@/lib/http/read-body";
+import { apiError, unauthorized } from "@/lib/http/responses";
 import { authenticatedUserId } from "@/lib/request-auth";
 import {
   checkRateLimit,
@@ -51,15 +53,14 @@ export async function GET(request: Request) {
       ...(searchParams.success ? {} : searchParams.error.flatten().fieldErrors),
       ...(filters.success ? {} : filters.error.flatten().fieldErrors),
     };
-    return Response.json(
-      { message: "Revisa los filtros.", errors },
-      { status: 400 },
-    );
+    return apiError("invalid_filters", 400, {
+      message: "Revisa los filtros.",
+      errors,
+    });
   }
   const mine = url.searchParams.get("mine") === "true";
   const creatorId = mine ? await authenticatedUserId(request) : undefined;
-  if (mine && !creatorId)
-    return Response.json({ message: "No autorizado." }, { status: 401 });
+  if (mine && !creatorId) return unauthorized();
   const requestedLocale = url.searchParams.get("locale");
   const locale = isSupportedLocale(requestedLocale) ? requestedLocale : "es";
   const { origin, destination, departureDate, returnDate, flexibleMonth } =
@@ -102,35 +103,24 @@ function readQueryValue(url: URL, name: string) {
 
 export async function POST(request: Request) {
   const userId = await authenticatedUserId(request);
-  if (!userId)
-    return Response.json({ message: "No autorizado." }, { status: 401 });
+  if (!userId) return unauthorized();
   const body = await readJsonBody(request, requestBodyLimits.tripJson);
   if (!body.ok) return body.response;
 
   const profile = await getUserProfileById(getDatabase(), userId);
   if (!profile?.username || !profile.image) {
-    return Response.json(
-      { message: "Completa tu perfil antes de crear un viaje." },
-      { status: 403 },
-    );
+    return apiError("profile_incomplete_create", 403);
   }
 
   const parsed = createTripInputSchema.safeParse(body.value);
   if (!parsed.success) {
-    return Response.json(
-      {
-        message: "Revisa los datos del viaje.",
-        errors: parsed.error.flatten().fieldErrors,
-      },
-      { status: 400 },
-    );
+    return apiError("invalid_trip", 400, {
+      errors: parsed.error.flatten().fieldErrors,
+    });
   }
   const today = new Date().toISOString().slice(0, 10);
   if (parsed.data.departureDate < today) {
-    return Response.json(
-      { message: "La fecha de ida no puede estar en el pasado." },
-      { status: 400 },
-    );
+    return apiError("departure_in_past", 400);
   }
 
   try {
@@ -140,16 +130,15 @@ export async function POST(request: Request) {
     return Response.json(trip, { status: 201 });
   } catch (error) {
     if (error instanceof TripCreationRateLimitError) {
-      return Response.json(
-        { message: "Has alcanzado el límite diario de creación de viajes." },
-        {
-          status: 429,
-          headers: { "Retry-After": String(error.retryAfter) },
-        },
-      );
+      return apiError("trip_create_limit", 429, {
+        headers: { "Retry-After": String(error.retryAfter) },
+      });
+    }
+    if (error instanceof TripCreationError) {
+      return apiError("trip_create_failed", 500, { message: error.message });
     }
     if (error instanceof InvalidTripLocationError) {
-      return Response.json({ message: error.message }, { status: 400 });
+      return apiError("invalid_trip_location", 400, { message: error.message });
     }
     throw error;
   }

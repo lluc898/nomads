@@ -1,6 +1,7 @@
 import { users } from "@viajeroshub/database";
 import { eq } from "@viajeroshub/database/testing";
 import {
+  apiErrorResponseSchema,
   mobileProfileSchema,
   usernameAvailabilitySchema,
 } from "@viajeroshub/shared";
@@ -30,7 +31,11 @@ const world = setupTestWorld();
 
 describe("GET /api/me", () => {
   it("responde 401 sin sesión", async () => {
-    expect((await me()).status).toBe(401);
+    const response = await me();
+    expect(response.status).toBe(401);
+    expect(apiErrorResponseSchema.parse(await response.json()).code).toBe(
+      "unauthorized",
+    );
   });
 
   it("devuelve solo los datos de la sesión", async () => {

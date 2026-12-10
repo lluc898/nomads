@@ -6,6 +6,7 @@ import {
   tripNotificationPreferences,
 } from "@viajeroshub/database";
 import { eq } from "@viajeroshub/database/testing";
+import { apiErrorResponseSchema } from "@viajeroshub/shared";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
@@ -202,6 +203,26 @@ describe("/api/trips/[slug]/notification-preferences", () => {
       expect(await stored()).toEqual([]);
     },
   );
+
+  it("uses the same forbidden response for missing trips and inaccessible trips", async () => {
+    signInAs("outsider");
+    const inaccessible = await getPreferences(request("GET"), slug());
+    const missing = await getPreferences(
+      request("GET"),
+      routeParams({ slug: "no-such-trip" }),
+    );
+
+    expect(inaccessible.status).toBe(403);
+    expect(missing.status).toBe(403);
+    expect(apiErrorResponseSchema.parse(await inaccessible.json())).toEqual({
+      code: "unauthorized",
+      message: "No autorizado.",
+    });
+    expect(apiErrorResponseSchema.parse(await missing.json())).toEqual({
+      code: "unauthorized",
+      message: "No autorizado.",
+    });
+  });
 
   it("responde 400 a un cuerpo no válido", async () => {
     signInAs("member");

@@ -17,6 +17,9 @@ import {
   users,
 } from "./schema";
 
+export class TripNotificationPreferenceNotFoundError extends Error {}
+export class TripNotificationPreferenceAccessError extends Error {}
+
 const notificationSubscribers = new Map<string, Set<() => void>>();
 let notificationListener: ReturnType<Database["$client"]["listen"]> | null =
   null;
@@ -445,7 +448,8 @@ async function requireTripMember(
     .from(trips)
     .where(eq(trips.slug, slug))
     .limit(1);
-  if (!trip) throw new Error("Viaje no encontrado.");
+  if (!trip)
+    throw new TripNotificationPreferenceNotFoundError("Viaje no encontrado.");
   if (trip.creatorId === userId) return trip;
   const [participant] = await database
     .select({ id: tripParticipants.id })
@@ -458,6 +462,7 @@ async function requireTripMember(
       ),
     )
     .limit(1);
-  if (!participant) throw new Error("No autorizado.");
+  if (!participant)
+    throw new TripNotificationPreferenceAccessError("No autorizado.");
   return trip;
 }

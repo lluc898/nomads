@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { deleteMobileSessionsForUser } from "@viajeroshub/database";
-import { translate } from "@viajeroshub/shared";
+import {
+  apiErrorText,
+  translate,
+  type ApiErrorCode,
+  type ProfileFieldErrorCode,
+} from "@viajeroshub/shared";
 
 import { requirePageAuth } from "@/lib/auth/guards";
 import { getSafeCallbackUrl } from "@/lib/auth/redirects";
@@ -20,9 +25,13 @@ import {
 
 export type ProfileActionState = {
   status: "idle" | "error" | "success";
+  code?: ApiErrorCode;
   message?: string;
   imageUrl?: string;
   errors?: Partial<Record<"username" | "photo" | "instagram", string[]>>;
+  fieldCodes?: Partial<
+    Record<"username" | "photo" | "instagram", ProfileFieldErrorCode[]>
+  >;
 };
 
 export async function updateProfileAction(
@@ -30,6 +39,7 @@ export async function updateProfileAction(
   formData: FormData,
 ): Promise<ProfileActionState> {
   const user = await requirePageAuth();
+  const locale = await getRequestLocale();
   const rate = checkRateLimit(
     rateLimitKey(RATE_LIMIT_KEYS.profileUpdate, user.id),
     RATE_LIMITS.profileUpdate,
@@ -37,13 +47,20 @@ export async function updateProfileAction(
   if (!rate.allowed) {
     return {
       status: "error",
-      message: translate(await getRequestLocale(), "rateLimitReached"),
+      code: "rate_limited",
+      message: apiErrorText(locale, "rate_limited"),
     };
   }
   const result = await saveProfile(user.id, formData);
 
   if (!result.ok) {
-    return { status: "error", message: result.message, errors: result.errors };
+    return {
+      status: "error",
+      code: result.code,
+      message: apiErrorText(locale, result.code, result.message),
+      errors: result.errors,
+      fieldCodes: result.fieldCodes,
+    };
   }
 
   revalidatePath("/perfil");
@@ -56,7 +73,7 @@ export async function updateProfileAction(
   return {
     status: "success",
     imageUrl: result.profile.image ?? undefined,
-    message: translate(await getRequestLocale(), "profileSaved"),
+    message: translate(locale, "profileSaved"),
   };
 }
 

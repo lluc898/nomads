@@ -2,13 +2,13 @@ import { subscribeToUserNotifications } from "@viajeroshub/database";
 
 import { getDatabase } from "@/lib/database";
 import { authenticatedUserId } from "@/lib/request-auth";
+import { unauthorized } from "@/lib/http/responses";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const userId = await authenticatedUserId(request);
-  if (!userId)
-    return Response.json({ message: "No autorizado." }, { status: 401 });
+  if (!userId) return unauthorized();
   const encoder = new TextEncoder();
   let unsubscribe: (() => void) | undefined;
   let heartbeat: ReturnType<typeof setInterval> | undefined;

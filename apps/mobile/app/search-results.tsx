@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { apiErrorCodeFrom, apiErrorText } from "@viajeroshub/shared";
 import type {
   SupportedLocale,
   TripCard as TripCardData,
@@ -73,7 +74,7 @@ export default function SearchResultsScreen() {
       })
       .catch((caught: unknown) => {
         if (!active) return;
-        setError(caught instanceof Error ? caught.message : t("searchError"));
+        setError(apiErrorText(t, apiErrorCodeFrom(caught), t("searchError")));
       })
       .finally(() => {
         if (!active) return;
@@ -133,7 +134,7 @@ export default function SearchResultsScreen() {
       .catch((caught: unknown) => {
         if (requested !== generation.current) return;
         setLoadMoreError(
-          caught instanceof Error ? caught.message : t("searchError"),
+          apiErrorText(t, apiErrorCodeFrom(caught), t("searchError")),
         );
       })
       .finally(() => setLoadingMore(false));

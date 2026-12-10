@@ -6,6 +6,7 @@ import {
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError } from "@/lib/http/responses";
 import {
   checkRateLimit,
   RATE_LIMITS,
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
   });
 
   if (!parsed.success) {
-    return Response.json({ message: "Búsqueda no válida." }, { status: 400 });
+    return apiError("invalid_search", 400);
   }
 
   const requestedLocale = url.searchParams.get("locale");

@@ -1,5 +1,9 @@
 import { getUserProfileById, updateUserProfile } from "@viajeroshub/database";
-import { profileInputSchema } from "@viajeroshub/shared";
+import {
+  profileInputSchema,
+  type ApiErrorCode,
+  type ProfileFieldErrorCode,
+} from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
 import {
@@ -17,8 +21,12 @@ export type SaveProfileResult =
   | {
       ok: false;
       status: number;
+      code: ApiErrorCode;
       message: string;
       errors?: Partial<Record<"username" | "photo" | "instagram", string[]>>;
+      fieldCodes?: Partial<
+        Record<"username" | "photo" | "instagram", ProfileFieldErrorCode[]>
+      >;
     };
 
 export async function saveProfile(
@@ -32,6 +40,7 @@ export async function saveProfile(
     return {
       ok: false,
       status: 404,
+      code: "profile_not_found",
       message: "No hemos encontrado tu cuenta.",
     };
   }
@@ -45,6 +54,7 @@ export async function saveProfile(
     return {
       ok: false,
       status: 400,
+      code: "profile_invalid",
       message: "Revisa los campos marcados.",
       errors: result.error.flatten().fieldErrors,
     };
@@ -57,8 +67,9 @@ export async function saveProfile(
     return {
       ok: false,
       status: 409,
+      code: "profile_conflict",
       message: "El nombre de usuario no se puede cambiar una vez guardado.",
-      errors: { username: ["Este nombre de usuario ya es definitivo."] },
+      fieldCodes: { username: ["username_fixed"] },
     };
   }
 
@@ -75,14 +86,16 @@ export async function saveProfile(
         return {
           ok: false,
           status: 400,
+          code: "profile_invalid",
           message: "Revisa la foto seleccionada.",
-          errors: { photo: [error.message] },
+          fieldCodes: { photo: [error.fieldCode] },
         };
       }
       console.error("No se ha podido almacenar la foto de perfil", error);
       return {
         ok: false,
         status: 500,
+        code: "profile_save_failed",
         message: "No hemos podido guardar la foto. Inténtalo de nuevo.",
       };
     }
@@ -92,8 +105,9 @@ export async function saveProfile(
     return {
       ok: false,
       status: 400,
+      code: "profile_invalid",
       message: "Añade una foto para completar tu perfil.",
-      errors: { photo: ["Selecciona una foto de perfil."] },
+      fieldCodes: { photo: ["photo_required"] },
     };
   }
 
@@ -112,14 +126,16 @@ export async function saveProfile(
       return {
         ok: false,
         status: 409,
+        code: "profile_conflict",
         message: "Ese nombre de usuario ya está ocupado.",
-        errors: { username: ["Prueba con otro nombre de usuario."] },
+        fieldCodes: { username: ["username_taken"] },
       };
     }
     console.error("No se ha podido actualizar el perfil", error);
     return {
       ok: false,
       status: 500,
+      code: "profile_save_failed",
       message: "No hemos podido guardar el perfil. Inténtalo de nuevo.",
     };
   }
@@ -129,6 +145,7 @@ export async function saveProfile(
     return {
       ok: false,
       status: 409,
+      code: "profile_conflict",
       message:
         "Tu perfil ha cambiado. Actualiza la pantalla e inténtalo de nuevo.",
     };

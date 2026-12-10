@@ -7,6 +7,7 @@ import { getUserProfileById } from "@viajeroshub/database";
 import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
 import { getSession } from "@/lib/auth/session";
+import { unauthorized } from "@/lib/http/responses";
 
 import { getProfileSetupUrl } from "./redirects";
 
@@ -43,7 +44,7 @@ export async function requireApiAuth() {
   if (!user?.id) {
     return {
       ok: false as const,
-      response: Response.json({ error: "No autorizado" }, { status: 401 }),
+      response: unauthorized(),
     };
   }
 

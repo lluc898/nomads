@@ -2,6 +2,7 @@ import { getUserProfileByUsername } from "@viajeroshub/database";
 import { publicProfileSchema, usernameSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError } from "@/lib/http/responses";
 
 type PublicProfileRouteProps = {
   params: Promise<{ username: string }>;
@@ -14,13 +15,13 @@ export async function GET(
   const result = usernameSchema.safeParse((await params).username);
 
   if (!result.success) {
-    return Response.json({ message: "Perfil no encontrado" }, { status: 404 });
+    return apiError("profile_not_found", 404);
   }
 
   const profile = await getUserProfileByUsername(getDatabase(), result.data);
 
   if (!profile?.username) {
-    return Response.json({ message: "Perfil no encontrado" }, { status: 404 });
+    return apiError("profile_not_found", 404);
   }
 
   return Response.json(

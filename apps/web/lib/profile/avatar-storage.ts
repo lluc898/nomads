@@ -1,4 +1,7 @@
-import { PROFILE_PHOTO_MAX_BYTES } from "@viajeroshub/shared";
+import {
+  PROFILE_PHOTO_MAX_BYTES,
+  type ProfileFieldErrorCode,
+} from "@viajeroshub/shared";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -7,15 +10,30 @@ import sharp, { type Metadata } from "sharp";
 const storedAvatarPattern = /^\/media\/avatars\/([a-f0-9-]{36}\.webp)$/;
 const acceptedFormats = new Set(["jpeg", "png", "webp"]);
 
-export class ProfilePhotoError extends Error {}
+type ProfilePhotoErrorCode = Extract<
+  ProfileFieldErrorCode,
+  "photo_required" | "photo_too_large" | "photo_invalid_type" | "photo_invalid"
+>;
+
+export class ProfilePhotoError extends Error {
+  constructor(
+    readonly fieldCode: ProfilePhotoErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 export async function storeProfilePhoto(file: File) {
   if (file.size === 0) {
-    throw new ProfilePhotoError("Selecciona una foto.");
+    throw new ProfilePhotoError("photo_required", "Selecciona una foto.");
   }
 
   if (file.size > PROFILE_PHOTO_MAX_BYTES) {
-    throw new ProfilePhotoError("La foto no puede superar los 5 MB.");
+    throw new ProfilePhotoError(
+      "photo_too_large",
+      "La foto no puede superar los 5 MB.",
+    );
   }
 
   const input = Buffer.from(await file.arrayBuffer());
@@ -30,6 +48,7 @@ export async function storeProfilePhoto(file: File) {
     metadata = await pipeline.metadata();
   } catch {
     throw new ProfilePhotoError(
+      "photo_invalid",
       "No hemos podido leer la foto. Usa JPEG, PNG o WebP.",
     );
   }
@@ -40,7 +59,10 @@ export async function storeProfilePhoto(file: File) {
     !metadata.width ||
     !metadata.height
   ) {
-    throw new ProfilePhotoError("La foto debe ser JPEG, PNG o WebP.");
+    throw new ProfilePhotoError(
+      "photo_invalid_type",
+      "La foto debe ser JPEG, PNG o WebP.",
+    );
   }
 
   let output: Buffer;
@@ -52,7 +74,10 @@ export async function storeProfilePhoto(file: File) {
       .webp({ quality: 82, effort: 4 })
       .toBuffer();
   } catch {
-    throw new ProfilePhotoError("No hemos podido procesar la foto.");
+    throw new ProfilePhotoError(
+      "photo_invalid",
+      "No hemos podido procesar la foto.",
+    );
   }
 
   const filename = `${randomUUID()}.webp`;

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  apiErrorCodeFrom,
+  apiErrorText,
   translate,
   tripCardPageSchema,
   type SupportedLocale,
@@ -48,15 +50,22 @@ export function SearchTripGrid({
         if (value) search.set(key, value);
       });
       const response = await fetch(`/api/trips?${search.toString()}`);
-      if (!response.ok) throw new Error(translate(locale, "searchError"));
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          code?: string;
+        } | null;
+        throw Object.assign(new Error(), { code: payload?.code });
+      }
       const page = tripCardPageSchema.parse(await response.json());
       setItems((current) => [...current, ...page.items]);
       setNextCursor(page.nextCursor);
     } catch (caught) {
       setError(
-        caught instanceof Error
-          ? caught.message
-          : translate(locale, "searchError"),
+        apiErrorText(
+          locale,
+          apiErrorCodeFrom(caught),
+          translate(locale, "searchError"),
+        ),
       );
     } finally {
       setLoading(false);

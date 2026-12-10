@@ -7,6 +7,7 @@ import {
 import { tripLifecycleResultSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError, unauthorized } from "@/lib/http/responses";
 import { authenticatedUserId } from "@/lib/request-auth";
 
 export async function POST(
@@ -14,8 +15,7 @@ export async function POST(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const userId = await authenticatedUserId(request);
-  if (!userId)
-    return Response.json({ message: "No autorizado." }, { status: 401 });
+  if (!userId) return unauthorized();
   try {
     const result = await archiveTrip(
       getDatabase(),
@@ -25,13 +25,15 @@ export async function POST(
     return Response.json(tripLifecycleResultSchema.parse(result));
   } catch (error) {
     if (error instanceof TripOwnerRequiredError) {
-      return Response.json({ message: error.message }, { status: 403 });
+      return apiError("trip_owner_required", 403, { message: error.message });
     }
     if (error instanceof TripAlreadyArchivedError) {
-      return Response.json({ message: error.message }, { status: 409 });
+      return apiError("trip_already_archived", 409, {
+        message: error.message,
+      });
     }
     if (error instanceof TripNotFoundError) {
-      return Response.json({ message: error.message }, { status: 404 });
+      return apiError("trip_not_found", 404, { message: error.message });
     }
     throw error;
   }

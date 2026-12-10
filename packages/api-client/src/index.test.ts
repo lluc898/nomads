@@ -30,11 +30,12 @@ describe("checkUsernameAvailability", () => {
 
   it.each([429, 500])("throws an error with status %s", async (status) => {
     const { api } = clientWithResponse(
-      Response.json({ message: "Error" }, { status }),
+      Response.json({ message: "Error", code: "rate_limited" }, { status }),
     );
 
     await expect(api.checkUsernameAvailability("ana")).rejects.toMatchObject({
       status,
+      code: "rate_limited",
     });
   });
 
@@ -75,6 +76,28 @@ describe("mobile auth exchange response contract", () => {
     );
 
     await expect(api.exchangeMobileCode("code", "verifier")).rejects.toThrow();
+  });
+});
+
+describe("mobile profile field error contract", () => {
+  it("preserves stable field codes from API errors", async () => {
+    const { api } = clientWithResponse(
+      Response.json(
+        {
+          message: "Ese nombre de usuario ya está ocupado.",
+          code: "profile_conflict",
+          fieldCodes: { username: ["username_taken"] },
+        },
+        { status: 409 },
+      ),
+    );
+
+    await expect(
+      api.updateMobileProfile("session-token", new FormData()),
+    ).rejects.toMatchObject({
+      code: "profile_conflict",
+      fieldCodes: { username: ["username_taken"] },
+    });
   });
 });
 

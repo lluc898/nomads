@@ -17,7 +17,7 @@ import {
 
 import { getDatabase } from "@/lib/database";
 import { readJsonBody } from "@/lib/http/read-body";
-import { noStore, unauthorized } from "@/lib/http/responses";
+import { apiError, noStore, unauthorized } from "@/lib/http/responses";
 import { sendNotificationPushes } from "@/lib/notification-push";
 import { authenticatedUserId } from "@/lib/request-auth";
 
@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!userId) return unauthorized();
   const after = new URL(request.url).searchParams.get("after");
   if (after !== null && !UUID_PATTERN.test(after)) {
-    return Response.json({ code: "invalid_cursor" }, { status: 400 });
+    return apiError("invalid_cursor", 400);
   }
   try {
     const database = getDatabase();
@@ -55,10 +55,9 @@ export async function POST(request: Request, { params }: RouteContext) {
   if (!body.ok) return body.response;
   const parsed = sendChatMessageSchema.safeParse(body.value);
   if (!parsed.success) {
-    return Response.json(
-      { message: "El mensaje no es válido.", errors: parsed.error.flatten() },
-      { status: 400 },
-    );
+    return apiError("invalid_message", 400, {
+      errors: parsed.error.flatten(),
+    });
   }
   try {
     const slug = (await params).slug;
@@ -85,22 +84,19 @@ export async function POST(request: Request, { params }: RouteContext) {
 
 function chatErrorResponse(error: unknown) {
   if (error instanceof TripChatCursorError) {
-    return Response.json({ code: "invalid_cursor" }, { status: 400 });
+    return apiError("invalid_cursor", 400, { message: error.message });
   }
   if (error instanceof TripChatUnavailableError) {
-    return Response.json(
-      { message: error.message, code: "trip_unavailable" },
-      { status: 409 },
-    );
+    return apiError("trip_unavailable", 409, { message: error.message });
   }
   if (error instanceof TripChatNotFoundError) {
-    return Response.json({ message: error.message }, { status: 404 });
+    return apiError("chat_not_found", 404, { message: error.message });
   }
   if (error instanceof TripChatAccessError) {
-    return Response.json({ message: error.message }, { status: 403 });
+    return apiError("chat_access_denied", 403, { message: error.message });
   }
   if (error instanceof TripChatRateLimitError) {
-    return Response.json({ message: error.message }, { status: 429 });
+    return apiError("rate_limited", 429, { message: error.message });
   }
   throw error;
 }
