@@ -14,6 +14,7 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   gte,
   lt,
   lte,
@@ -906,18 +907,25 @@ export async function getTripDetail(
   viewerUserId?: string | null,
 ) {
   const [trip] = await database
-    .select()
+    .select({
+      ...getTableColumns(trips),
+      returnDateIsPast: tripReturnDateIsPast(trips.returnDate),
+    })
     .from(trips)
     .where(eq(trips.slug, slug))
     .limit(1);
   if (!trip || !["published", "archived"].includes(trip.status)) return null;
-  const [tripAvailability] = await database
-    .select({ returnDateIsPast: tripReturnDateIsPast(trips.returnDate) })
-    .from(trips)
-    .where(eq(trips.id, trip.id))
-    .limit(1);
-  const [destinationCountryImage] = trip.destinationCountryCode
-    ? await database
+  const [
+    destinationCountryImage,
+    creator,
+    origin,
+    destination,
+    viewerMembershipStatus,
+    members,
+  ] = await Promise.all([
+    (async () => {
+      if (!trip.destinationCountryCode) return undefined;
+      const [image] = await database
         .select({
           url: countries.heroImageUrl,
           sourceUrl: countries.heroImageSourceUrl,
@@ -928,76 +936,77 @@ export async function getTripDetail(
         })
         .from(countries)
         .where(eq(countries.code, trip.destinationCountryCode))
-        .limit(1)
-    : [];
-  const [creator] = await database
-    .select({
-      id: users.id,
-      name: users.name,
-      username: users.username,
-      image: users.image,
-    })
-    .from(users)
-    .where(eq(users.id, trip.creatorId))
-    .limit(1);
-  const origin = await resolveLocation(
-    database,
-    trip.originAirportId
-      ? `airport:${trip.originAirportId}`
-      : `country:${trip.originCountryCode}`,
-  );
-  const destination = await resolveLocation(
-    database,
-    trip.destinationAirportId
-      ? `airport:${trip.destinationAirportId}`
-      : `country:${trip.destinationCountryCode}`,
-  );
-  const viewerMembershipStatus = await getViewerMembership(
-    database,
-    trip,
-    viewerUserId,
-  );
+        .limit(1);
+      return image;
+    })(),
+    (async () => {
+      const [creator] = await database
+        .select({
+          id: users.id,
+          name: users.name,
+          username: users.username,
+          image: users.image,
+        })
+        .from(users)
+        .where(eq(users.id, trip.creatorId))
+        .limit(1);
+      return creator;
+    })(),
+    resolveLocation(
+      database,
+      trip.originAirportId
+        ? `airport:${trip.originAirportId}`
+        : `country:${trip.originCountryCode}`,
+    ),
+    resolveLocation(
+      database,
+      trip.destinationAirportId
+        ? `airport:${trip.destinationAirportId}`
+        : `country:${trip.destinationCountryCode}`,
+    ),
+    getViewerMembership(database, trip, viewerUserId),
+    // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
+    database
+      .select({
+        userId: users.id,
+        name: users.name,
+        username: users.username,
+        image: users.image,
+      })
+      .from(tripParticipants)
+      .innerJoin(users, eq(users.id, tripParticipants.userId))
+      .where(
+        and(
+          eq(tripParticipants.tripId, trip.id),
+          inArray(
+            tripParticipants.status,
+            trip.status === "archived" ? ["approved", "expired"] : ["approved"],
+          ),
+        ),
+      )
+      .orderBy(asc(tripParticipants.requestedAt)),
+  ]);
   const canViewPrivateContent = canViewTripContent(
     trip.visibility,
     viewerMembershipStatus,
   );
 
-  // Al finalizar un viaje sus integrantes pasan de `approved` a `expired`.
-  const members = await database
-    .select({
-      userId: users.id,
-      name: users.name,
-      username: users.username,
-      image: users.image,
-    })
-    .from(tripParticipants)
-    .innerJoin(users, eq(users.id, tripParticipants.userId))
-    .where(
-      and(
-        eq(tripParticipants.tripId, trip.id),
-        inArray(
-          tripParticipants.status,
-          trip.status === "archived" ? ["approved", "expired"] : ["approved"],
-        ),
-      ),
-    )
-    .orderBy(asc(tripParticipants.requestedAt));
-  const links = canViewPrivateContent
-    ? await database
-        .select({
-          id: tripLinks.id,
-          name: tripLinks.name,
-          type: tripLinks.type,
-          originalUrl: tripLinks.originalUrl,
-          affiliateUrl: tripLinks.affiliateUrl,
-        })
-        .from(tripLinks)
-        .where(eq(tripLinks.tripId, trip.id))
-        .orderBy(asc(tripLinks.position))
-    : [];
-  const pendingRequests =
+  const [links, pendingRequests] = await Promise.all([
+    canViewPrivateContent
+      ? database
+          .select({
+            id: tripLinks.id,
+            name: tripLinks.name,
+            type: tripLinks.type,
+            originalUrl: tripLinks.originalUrl,
+            affiliateUrl: tripLinks.affiliateUrl,
+          })
+          .from(tripLinks)
+          .where(eq(tripLinks.tripId, trip.id))
+          .orderBy(asc(tripLinks.position))
+      : Promise.resolve([]),
     viewerMembershipStatus === "owner"
-      ? await database
+      ? database
           .select({
             id: tripParticipants.id,
             userId: users.id,
@@ -1015,7 +1024,8 @@ export async function getTripDetail(
             ),
           )
           .orderBy(asc(tripParticipants.requestedAt))
-      : [];
+      : Promise.resolve([]),
+  ]);
   const displayNames = new Intl.DisplayNames([locale], { type: "region" });
   const localized = (location: Awaited<ReturnType<typeof resolveLocation>>) =>
     location.airportId
@@ -1023,7 +1033,7 @@ export async function getTripDetail(
       : (displayNames.of(location.countryCode) ?? location.name);
   return {
     ...trip,
-    returnDateIsPast: tripAvailability?.returnDateIsPast ?? false,
+    returnDateIsPast: trip.returnDateIsPast,
     description: canViewPrivateContent ? trip.description : "",
     budget:
       canViewPrivateContent && trip.budget !== null
