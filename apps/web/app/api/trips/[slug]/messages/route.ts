@@ -4,6 +4,7 @@ import {
   markTripChatNotificationsRead,
   sendTripMessage,
   TripChatAccessError,
+  TripChatCursorError,
   TripChatNotFoundError,
   TripChatRateLimitError,
   TripChatUnavailableError,
@@ -21,14 +22,25 @@ import { sendNotificationPushes } from "@/lib/notification-push";
 import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
 
 type RouteContext = { params: Promise<{ slug: string }> };
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(request: Request, { params }: RouteContext) {
   const userId = await authenticatedUserId(request);
   if (!userId) return unauthorized();
+  const after = new URL(request.url).searchParams.get("after");
+  if (after !== null && !UUID_PATTERN.test(after)) {
+    return Response.json({ code: "invalid_cursor" }, { status: 400 });
+  }
   try {
     const database = getDatabase();
     const slug = (await params).slug;
-    const messages = await listTripMessages(database, slug, userId);
+    const messages = await listTripMessages(
+      database,
+      slug,
+      userId,
+      after ?? undefined,
+    );
     await markTripChatNotificationsRead(database, slug, userId);
     return Response.json(tripChatSchema.parse({ messages }), noStore());
   } catch (error) {
@@ -87,6 +99,9 @@ function noStore() {
 }
 
 function chatErrorResponse(error: unknown) {
+  if (error instanceof TripChatCursorError) {
+    return Response.json({ code: "invalid_cursor" }, { status: 400 });
+  }
   if (error instanceof TripChatUnavailableError) {
     return Response.json(
       { message: error.message, code: "trip_unavailable" },

@@ -2,6 +2,12 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Carga incremental del chat (issue #77)
+
+- `GET /api/trips/[slug]/messages?after=<id>` valida UUID y comprueba que el cursor exista en la conversación autorizada. Un cursor inválido responde 400 con `{ code: "invalid_cursor" }`; la consulta incremental compara `(created_at, id)` dentro de PostgreSQL, conserva el límite de salida del miembro y devuelve hasta 100 filas en orden ascendente.
+- Sin `after`, el endpoint conserva la lectura histórica y el marcado de avisos. Api-client móvil expone el cursor opcional; web y móvil serializan las recargas SSE, combinan por ID y ordenan por fecha e ID. Una reconexión, cursor inválido, delta de 100 mensajes o ausencia inicial fuerza una recarga completa.
+- Regresiones de API cubren validación UUID, cursor de otra conversación, orden por tupla, límite, historial sin cursor y el límite de fecha de salida; `mergeChatMessages` cubre deduplicación y orden.
+
 ## Índices de aeropuertos en viajes (issue #73)
 
 - La tabla `trips` tiene índices B-tree simples en `origin_airport_id` y `destination_airport_id`, junto a los índices de país existentes. La migración 0019 solo crea esos dos índices; no modifica ni elimina datos.

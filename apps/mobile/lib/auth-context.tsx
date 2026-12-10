@@ -48,7 +48,10 @@ type AuthContextValue = {
     slug: string,
     locale?: SupportedLocale,
   ) => ReturnType<typeof api.getTrip>;
-  getTripChat: (slug: string) => ReturnType<typeof api.getTripChat>;
+  getTripChat: (
+    slug: string,
+    after?: string,
+  ) => ReturnType<typeof api.getTripChat>;
   listTripConversations: () => ReturnType<typeof api.listTripConversations>;
   sendTripMessage: (
     slug: string,
@@ -315,9 +318,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const getTripChat = useCallback(
-    (slug: string) => {
+    (slug: string, after?: string) => {
       if (!token) return Promise.reject(sessionExpired());
-      return runAuthenticated(() => api.getTripChat(token, slug));
+      return runAuthenticated(() => api.getTripChat(token, slug, after));
     },
     [runAuthenticated, token],
   );
