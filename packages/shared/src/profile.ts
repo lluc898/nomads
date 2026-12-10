@@ -29,6 +29,12 @@ export const usernameSchema = z
       }),
   );
 
+export const usernameAvailabilitySchema = z.object({
+  available: z.boolean(),
+});
+
+export type UsernameAvailability = z.infer<typeof usernameAvailabilitySchema>;
+
 export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PROFILE_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
 

@@ -4,6 +4,7 @@ import {
   instagramHandleFromUrl,
   PROFILE_PHOTO_ACCEPT,
   PROFILE_PHOTO_MAX_BYTES,
+  usernameAvailabilitySchema,
 } from "@viajeroshub/shared";
 import { useActionState, useEffect, useRef, useState } from "react";
 
@@ -63,8 +64,18 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
           `/api/usernames/${encodeURIComponent(username)}/availability`,
           { signal: controller.signal },
         );
-        const result = (await response.json()) as { available?: boolean };
-        setUsernameAvailability(result.available ? "available" : "taken");
+        if (!response.ok) {
+          setUsernameAvailability("idle");
+          return;
+        }
+        const result = usernameAvailabilitySchema.safeParse(
+          await response.json(),
+        );
+        if (!result.success) {
+          setUsernameAvailability("idle");
+          return;
+        }
+        setUsernameAvailability(result.data.available ? "available" : "taken");
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "AbortError")) {
           setUsernameAvailability("idle");

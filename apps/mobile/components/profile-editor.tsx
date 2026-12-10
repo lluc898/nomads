@@ -22,7 +22,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/lib/auth-context";
-import { absoluteMediaUrl, API_URL } from "@/lib/config";
+import { absoluteMediaUrl } from "@/lib/config";
+import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
 import { LanguageSelector } from "@/components/language-selector";
@@ -52,19 +53,13 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
     if (!parsed.success) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => {
-      fetch(
-        `${API_URL}/usernames/${encodeURIComponent(parsed.data)}/availability`,
-        {
-          signal: controller.signal,
-        },
-      )
-        .then(async (response) => {
-          const payload = (await response.json()) as { available?: boolean };
-          setAvailability(payload.available ? "available" : "taken");
-        })
+      void api
+        .checkUsernameAvailability(parsed.data, controller.signal)
+        .then((available) => setAvailability(available ? "available" : "taken"))
         .catch((error: unknown) => {
-          if (!(error instanceof Error && error.name === "AbortError"))
+          if (!(error instanceof Error && error.name === "AbortError")) {
             setAvailability("idle");
+          }
         });
     }, 450);
     return () => {

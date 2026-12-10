@@ -17,6 +17,7 @@ import {
   tripNotificationPreferencesSchema,
   tripConversationCenterSchema,
   tripChatSchema,
+  usernameAvailabilitySchema,
   type CreateTripInput,
   type ChatMessage,
   type MobileProfile,
@@ -48,6 +49,18 @@ export function createApiClient({
       );
       if (!response.ok) throw await apiError(response);
       return publicProfileSchema.parse(await response.json());
+    },
+
+    async checkUsernameAvailability(
+      username: string,
+      signal?: AbortSignal,
+    ): Promise<boolean> {
+      const response = await fetcher(
+        `${baseUrl}/usernames/${encodeURIComponent(username)}/availability`,
+        { signal },
+      );
+      if (!response.ok) throw await apiError(response);
+      return usernameAvailabilitySchema.parse(await response.json()).available;
     },
 
     async searchLocations(
