@@ -5,6 +5,7 @@ import {
   translate,
   type SupportedLocale,
   type TripCard as TripCardData,
+  wikimediaThumbUrl,
 } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { memo } from "react";
@@ -46,7 +47,7 @@ export const TripCard = memo(function TripCard({
       <View className={`h-32 justify-end p-4 ${tones[trip.tone]}`}>
         {trip.destinationImage ? (
           <Image
-            source={{ uri: trip.destinationImage.url }}
+            source={{ uri: wikimediaThumbUrl(trip.destinationImage.url) }}
             accessibilityLabel={trip.destinationImage.alt}
             style={StyleSheet.absoluteFill}
             resizeMode="cover"
