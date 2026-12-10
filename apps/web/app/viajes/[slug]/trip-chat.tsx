@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  apiErrorCodeFrom,
+  apiErrorText,
   buildChatTimeline,
   formatSystemMessage,
   CHAT_MESSAGE_MAX_LENGTH,
@@ -35,7 +37,7 @@ async function fetchMessages(slug: string, after?: string) {
   });
   const payload = (await response.json().catch(() => null)) as MessagesPayload;
   if (!response.ok) {
-    throw Object.assign(new Error(payload?.message ?? "Error"), {
+    throw Object.assign(new Error(), {
       status: response.status,
       code: payload && "code" in payload ? payload.code : undefined,
     });
@@ -64,6 +66,7 @@ export function TripChat({
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -101,8 +104,18 @@ export function TripChat({
           chatMessagesRef.current = next;
           setMessages(next);
           setLoadFailed(false);
-        } catch {
-          if (!quiet) setLoadFailed(true);
+          setLoadError(null);
+        } catch (caught) {
+          if (!quiet) {
+            setLoadFailed(true);
+            setLoadError(
+              apiErrorText(
+                locale,
+                apiErrorCodeFrom(caught),
+                translate(locale, "loadError"),
+              ),
+            );
+          }
         } finally {
           if (!quiet) setLoading(false);
         }
@@ -110,7 +123,7 @@ export function TripChat({
       loadQueue.current = request.catch(() => undefined);
       return request;
     },
-    [slug],
+    [locale, slug],
   );
 
   useEffect(() => {
@@ -176,13 +189,9 @@ export function TripChat({
       const payload = (await response.json().catch(() => null)) as
         ChatMessage | { message?: string; code?: string } | null;
       if (!response.ok) {
-        throw new Error(
-          payload && "code" in payload && payload.code === "trip_unavailable"
-            ? t("tripUnavailable")
-            : payload && "message" in payload && payload.message
-              ? payload.message
-              : t("loadError"),
-        );
+        throw Object.assign(new Error(), {
+          code: payload && "code" in payload ? payload.code : undefined,
+        });
       }
       const next = mergeChatMessages(chatMessagesRef.current, [
         payload as ChatMessage,
@@ -191,7 +200,9 @@ export function TripChat({
       setMessages(next);
       setContent("");
     } catch (caught) {
-      setSendError(caught instanceof Error ? caught.message : t("loadError"));
+      setSendError(
+        apiErrorText(locale, apiErrorCodeFrom(caught), t("loadError")),
+      );
     } finally {
       setSending(false);
     }
@@ -223,7 +234,7 @@ export function TripChat({
           ) : loadFailed && !messages.length ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
               <p className="max-w-sm font-semibold text-slate-700">
-                {t("loadError")}
+                {loadError ?? t("loadError")}
               </p>
               <button
                 type="button"

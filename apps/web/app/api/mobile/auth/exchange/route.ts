@@ -8,6 +8,7 @@ import {
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError } from "@/lib/http/responses";
 import { readJsonBody } from "@/lib/http/read-body";
 import {
   createOpaqueToken,
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
   if (!body.ok) return body.response;
   const parsed = mobileAuthExchangeSchema.safeParse(body.value);
   if (!parsed.success) {
-    return Response.json({ message: "Solicitud no válida." }, { status: 400 });
+    return apiError("invalid_request", 400);
   }
 
   const token = createOpaqueToken();
@@ -51,10 +52,7 @@ export async function POST(request: Request) {
   });
 
   if (!userId) {
-    return Response.json(
-      { message: "El enlace ha caducado o ya se ha utilizado." },
-      { status: 401 },
-    );
+    return apiError("link_expired", 401);
   }
 
   // Limpieza de lo caducado: si falla, el acceso sigue adelante.

@@ -2,6 +2,7 @@ import { getTripDetail } from "@viajeroshub/database";
 import { isSupportedLocale, tripDetailSchema } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError } from "@/lib/http/responses";
 import { authenticatedUserId } from "@/lib/request-auth";
 import { createTripLinkAccess } from "@/lib/trip-link-access";
 
@@ -18,11 +19,10 @@ export async function GET(
     locale,
     userId,
   );
-  if (!trip)
-    return Response.json({ message: "Viaje no encontrado." }, { status: 404 });
+  if (!trip) return apiError("trip_not_found", 404);
 
   if (trip.visibility === "private" && !userId) {
-    return Response.json({ message: "Viaje no encontrado." }, { status: 404 });
+    return apiError("trip_not_found", 404);
   }
 
   return Response.json(

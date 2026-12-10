@@ -48,6 +48,7 @@ export class TripCreationRateLimitError extends Error {
     super("Se ha alcanzado el límite diario de creación de viajes.");
   }
 }
+export class TripCreationError extends Error {}
 export class TripNotFoundError extends Error {}
 export class TripOwnerCannotJoinError extends Error {}
 export class TripUnavailableError extends Error {}
@@ -535,7 +536,7 @@ export async function createPublishedTrip(
       })
       .returning({ id: trips.id, slug: trips.slug });
 
-    if (!trip) throw new Error("No se ha podido crear el viaje.");
+    if (!trip) throw new TripCreationError("No se ha podido crear el viaje.");
     await transaction.insert(conversations).values({ tripId: trip.id });
     if (input.links.length) {
       await transaction.insert(tripLinks).values(

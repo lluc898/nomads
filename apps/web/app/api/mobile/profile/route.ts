@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { mobileProfileSchema } from "@viajeroshub/shared";
 
+import { apiError, unauthorized } from "@/lib/http/responses";
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import { readMultipartFormData } from "@/lib/http/read-body";
 import { saveProfile } from "@/lib/profile/save-profile";
@@ -16,13 +17,13 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   const authentication = await requireMobileAuth(request);
-  if (!authentication) return unauthorized();
+  if (!authentication) return unauthorized("session_expired");
   return profileResponse(authentication.user);
 }
 
 export async function PATCH(request: Request) {
   const authentication = await requireMobileAuth(request);
-  if (!authentication) return unauthorized();
+  if (!authentication) return unauthorized("session_expired");
   const rate = checkRateLimit(
     rateLimitKey(RATE_LIMIT_KEYS.profileUpdate, authentication.user.id),
     RATE_LIMITS.profileUpdate,
@@ -31,17 +32,17 @@ export async function PATCH(request: Request) {
 
   const contentType = request.headers.get("content-type") ?? "";
   if (!contentType.startsWith("multipart/form-data")) {
-    return Response.json({ message: "Formato no válido." }, { status: 415 });
+    return apiError("invalid_format", 415);
   }
 
   const formData = await readMultipartFormData(request);
   if (!formData.ok) return formData.response;
   const result = await saveProfile(authentication.user.id, formData.value);
   if (!result.ok) {
-    return Response.json(
-      { message: result.message, errors: result.errors },
-      { status: result.status },
-    );
+    return apiError(result.code, result.status, {
+      message: result.message,
+      errors: result.errors,
+    });
   }
 
   revalidatePath("/perfil");
@@ -67,8 +68,4 @@ function profileResponse(profile: {
     }),
     { headers: { "Cache-Control": "no-store" } },
   );
-}
-
-function unauthorized() {
-  return Response.json({ message: "La sesión ha caducado." }, { status: 401 });
 }

@@ -1,6 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import {
   instagramHandleFromUrl,
+  apiErrorCodeFrom,
+  apiErrorText,
   PROFILE_PHOTO_MAX_BYTES,
   usernameSchema,
 } from "@viajeroshub/shared";
@@ -159,7 +161,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       const apiErrors = getApiErrors(error);
       setFieldErrors(apiErrors);
       setMessage(
-        error instanceof Error ? error.message : t("profileSaveError"),
+        apiErrorText(t, apiErrorCodeFrom(error), t("profileSaveError")),
       );
     } finally {
       setPending(false);

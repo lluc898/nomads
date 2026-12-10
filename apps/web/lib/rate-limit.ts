@@ -1,3 +1,5 @@
+import { apiError } from "@/lib/http/responses";
+
 export type RateLimit = { limit: number; windowMs: number };
 
 type Entry = { count: number; expiresAt: number };
@@ -98,8 +100,7 @@ export function rateLimitKey(route: string, identity: string) {
 }
 
 export function rateLimitResponse(retryAfter: number) {
-  return Response.json(
-    { message: "Has alcanzado el límite de solicitudes. Inténtalo más tarde." },
-    { status: 429, headers: { "Retry-After": String(retryAfter) } },
-  );
+  return apiError("rate_limited", 429, {
+    headers: { "Retry-After": String(retryAfter) },
+  });
 }

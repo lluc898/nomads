@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { apiErrorCodeFrom, apiErrorText } from "@viajeroshub/shared";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -20,9 +21,7 @@ export default function AccessScreen() {
       await signIn();
     } catch (caughtError) {
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : t("accessErrorGeneric"),
+        apiErrorText(t, apiErrorCodeFrom(caughtError), t("accessErrorGeneric")),
       );
     } finally {
       setPending(false);

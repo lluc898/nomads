@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { apiErrorCodeFrom, apiErrorText } from "@viajeroshub/shared";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -21,9 +22,11 @@ export default function AuthCallbackScreen() {
     const callbackUrl = `viajeroshub://auth/callback?code=${encodeURIComponent(code)}`;
     completeSignIn(callbackUrl).catch((caughtError: unknown) => {
       setError(
-        caughtError instanceof Error
-          ? caughtError.message
-          : t("accessErrorCallback"),
+        apiErrorText(
+          t,
+          apiErrorCodeFrom(caughtError),
+          t("accessErrorCallback"),
+        ),
       );
     });
   }, [code, completeSignIn, t]);

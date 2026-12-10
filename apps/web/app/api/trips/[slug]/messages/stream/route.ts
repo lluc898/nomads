@@ -7,6 +7,7 @@ import {
 
 import { getDatabase } from "@/lib/database";
 import { authenticatedUserId } from "@/lib/request-auth";
+import { apiError, unauthorized } from "@/lib/http/responses";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,9 +17,7 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const userId = await authenticatedUserId(request);
-  if (!userId) {
-    return Response.json({ message: "No autorizado." }, { status: 401 });
-  }
+  if (!userId) return unauthorized();
 
   let subscription: Awaited<ReturnType<typeof getTripChatSubscription>>;
   try {
@@ -29,10 +28,10 @@ export async function GET(
     );
   } catch (error) {
     if (error instanceof TripChatAccessError) {
-      return Response.json({ message: error.message }, { status: 403 });
+      return apiError("chat_access_denied", 403, { message: error.message });
     }
     if (error instanceof TripChatNotFoundError) {
-      return Response.json({ message: error.message }, { status: 404 });
+      return apiError("chat_not_found", 404, { message: error.message });
     }
     throw error;
   }

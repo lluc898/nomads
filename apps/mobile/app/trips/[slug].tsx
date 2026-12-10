@@ -1,5 +1,7 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import {
+  apiErrorCodeFrom,
+  apiErrorText,
   formatPlaces,
   formatPrice,
   type TripDetail,
@@ -26,10 +28,7 @@ import { DetailSkeleton, ErrorState } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
 import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
-import {
-  canShowTripJoinAction,
-  isTripUnavailable,
-} from "@/lib/trip-availability";
+import { canShowTripJoinAction } from "@/lib/trip-availability";
 
 export default function TripDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -51,7 +50,7 @@ export default function TripDetailScreen() {
     } catch (caught) {
       console.warn("Trip detail load failed", caught);
       setTrip(null);
-      setError(t("loadError"));
+      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("loadError")));
     }
   }, [getTrip, locale, slug, t]);
 
@@ -64,7 +63,8 @@ export default function TripDetailScreen() {
       })
       .catch((caught) => {
         console.warn("Trip detail load failed", caught);
-        if (active) setError(t("loadError"));
+        if (active)
+          setError(apiErrorText(t, apiErrorCodeFrom(caught), t("loadError")));
       });
     return () => {
       active = false;
@@ -93,11 +93,7 @@ export default function TripDetailScreen() {
       await refreshTrip();
     } catch (caught) {
       setNotice(
-        isTripUnavailable(caught)
-          ? t("tripUnavailable")
-          : caught instanceof Error
-            ? caught.message
-            : t("unexpectedError"),
+        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
       );
     } finally {
       setBusy(false);
@@ -113,11 +109,7 @@ export default function TripDetailScreen() {
       await refreshTrip();
     } catch (caught) {
       setNotice(
-        isTripUnavailable(caught)
-          ? t("tripUnavailable")
-          : caught instanceof Error
-            ? caught.message
-            : t("unexpectedError"),
+        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
       );
     } finally {
       setBusy(false);
@@ -145,7 +137,7 @@ export default function TripDetailScreen() {
       await refreshTrip();
     } catch (caught) {
       setNotice(
-        caught instanceof Error ? caught.message : t("unexpectedError"),
+        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
       );
     } finally {
       setBusy(false);
@@ -173,7 +165,7 @@ export default function TripDetailScreen() {
       await refreshTrip();
     } catch (caught) {
       setNotice(
-        caught instanceof Error ? caught.message : t("unexpectedError"),
+        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
       );
     } finally {
       setBusy(false);

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  apiErrorCodeFrom,
+  apiErrorText,
   translate,
   type SupportedLocale,
   type TripDetail,
@@ -54,18 +56,14 @@ export function TripMembership({
         status?: "pending" | "approved";
       } | null;
       if (!response.ok) {
-        throw new Error(
-          payload?.code === "trip_unavailable"
-            ? t("tripUnavailable")
-            : (payload?.message ?? t("loadError")),
-        );
+        throw Object.assign(new Error(), { code: payload?.code });
       }
       setMessage(
         payload?.status === "pending" ? t("requestSent") : t("joinedSuccess"),
       );
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("loadError"));
+      setMessage(apiErrorText(locale, apiErrorCodeFrom(error), t("loadError")));
     } finally {
       setBusy(null);
     }
@@ -85,15 +83,11 @@ export function TripMembership({
         code?: string;
       } | null;
       if (!response.ok) {
-        throw new Error(
-          payload?.code === "trip_unavailable"
-            ? t("tripUnavailable")
-            : (payload?.message ?? t("loadError")),
-        );
+        throw Object.assign(new Error(), { code: payload?.code });
       }
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("loadError"));
+      setMessage(apiErrorText(locale, apiErrorCodeFrom(error), t("loadError")));
     } finally {
       setBusy(null);
     }
@@ -109,12 +103,15 @@ export function TripMembership({
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
+        code?: string;
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
+      if (!response.ok) {
+        throw Object.assign(new Error(), { code: payload?.code });
+      }
       setMessage(t("closeTripSuccess"));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("loadError"));
+      setMessage(apiErrorText(locale, apiErrorCodeFrom(error), t("loadError")));
     } finally {
       setBusy(null);
     }
@@ -130,12 +127,15 @@ export function TripMembership({
       });
       const payload = (await response.json().catch(() => null)) as {
         message?: string;
+        code?: string;
       } | null;
-      if (!response.ok) throw new Error(payload?.message ?? t("loadError"));
+      if (!response.ok) {
+        throw Object.assign(new Error(), { code: payload?.code });
+      }
       setMessage(t("leaveTripSuccess"));
       router.refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("loadError"));
+      setMessage(apiErrorText(locale, apiErrorCodeFrom(error), t("loadError")));
     } finally {
       setBusy(null);
     }

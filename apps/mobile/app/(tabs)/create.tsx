@@ -1,6 +1,8 @@
 import { Feather } from "@expo/vector-icons";
 import {
   createTripErrorStep,
+  apiErrorCodeFrom,
+  apiErrorText,
   formatDateRange,
   formatPrice,
   linkFieldErrors,
@@ -118,7 +120,7 @@ export default function CreateScreen() {
     } catch (caught) {
       console.warn("Trip publication failed", caught);
       const fieldError = createTripErrorStep(caught);
-      setError(fieldError?.message ?? t("publishError"));
+      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("publishError")));
       setErrorStep(fieldError?.step ?? null);
       setPending(false);
     }

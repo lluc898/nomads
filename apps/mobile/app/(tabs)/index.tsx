@@ -1,4 +1,8 @@
-import type { TripCard as TripCardData } from "@viajeroshub/shared";
+import {
+  apiErrorCodeFrom,
+  apiErrorText,
+  type TripCard as TripCardData,
+} from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -48,7 +52,7 @@ export default function HomeScreen() {
       .catch((error: unknown) => {
         if (active)
           setTripsError(
-            error instanceof Error ? error.message : t("searchError"),
+            apiErrorText(t, apiErrorCodeFrom(error), t("searchError")),
           );
       })
       .finally(() => {

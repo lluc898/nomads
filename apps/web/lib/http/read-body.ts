@@ -1,3 +1,5 @@
+import { apiError } from "./responses";
+
 const DEFAULT_JSON_BODY_LIMIT = 16 * 1024;
 const DEFAULT_FORM_BODY_LIMIT = 16 * 1024;
 const TRIP_JSON_BODY_LIMIT = 256 * 1024;
@@ -102,14 +104,11 @@ async function readRequestBody(
 }
 
 function badRequest() {
-  return Response.json({ message: "Solicitud no válida." }, { status: 400 });
+  return apiError("invalid_request", 400);
 }
 
 function tooLarge() {
-  return Response.json(
-    { message: "El cuerpo de la solicitud es demasiado grande." },
-    { status: 413 },
-  );
+  return apiError("request_too_large", 413);
 }
 
 export const requestBodyLimits = {

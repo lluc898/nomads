@@ -9,6 +9,7 @@ import {
   trips,
 } from "@viajeroshub/database";
 import {
+  apiErrorResponseSchema,
   tripCardPageSchema,
   tripJoinReviewResultSchema,
 } from "@viajeroshub/shared";
@@ -144,10 +145,13 @@ describe("GET /api/trips", () => {
     async (query) => {
       const response = await list(apiRequest(`/api/trips?${query}`));
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
-        message: "Revisa los filtros.",
-        errors: expect.any(Object),
-      });
+      expect(apiErrorResponseSchema.parse(await response.json())).toMatchObject(
+        {
+          message: "Revisa los filtros.",
+          code: "invalid_filters",
+          errors: expect.any(Object),
+        },
+      );
     },
   );
 
@@ -249,7 +253,11 @@ describe("POST /api/trips", () => {
   });
 
   it("responde 401 sin sesión y no crea nada", async () => {
-    expect((await create(createRequest(newTrip))).status).toBe(401);
+    const response = await create(createRequest(newTrip));
+    expect(response.status).toBe(401);
+    expect(apiErrorResponseSchema.parse(await response.json()).code).toBe(
+      "unauthorized",
+    );
     expect(await world.database().select().from(trips)).toHaveLength(2);
   });
 
@@ -420,9 +428,10 @@ describe("POST /api/trips/[slug]/join", () => {
     const response = await join(post(), slugOf("public"));
 
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       message:
         "Has abandonado este viaje hace poco. Podrás volver a unirte dentro de una hora.",
+      code: "join_limit",
     });
     expect(await world.database().select().from(messages)).toHaveLength(
       beforeMessages.length,
@@ -469,9 +478,10 @@ describe("POST /api/trips/[slug]/join", () => {
     const response = await join(post(), slugOf("private"));
 
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       message:
         "Tu solicitud para unirte se rechazó hace poco. Podrás volver a solicitarlo dentro de 7 días.",
+      code: "join_limit",
     });
     expect(await world.database().select().from(messages)).toHaveLength(
       beforeMessages.length,
@@ -528,9 +538,10 @@ describe("POST /api/trips/[slug]/join", () => {
 
     const response = await join(post(), slugOf("public"));
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       message:
         "Has alcanzado el límite de 10 solicitudes para unirte por hora. Inténtalo de nuevo más tarde.",
+      code: "join_limit",
     });
     expect(await membership("public", people.outsider.id)).toBeUndefined();
   });

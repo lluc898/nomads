@@ -5,6 +5,7 @@ import {
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
+import { apiError } from "@/lib/http/responses";
 import {
   checkRateLimit,
   RATE_LIMITS,
@@ -31,7 +32,9 @@ export async function GET(request: Request, { params }: RouteContext) {
   const result = usernameSchema.safeParse((await params).username);
 
   if (!result.success) {
-    return Response.json({ available: false, valid: false }, { status: 400 });
+    return apiError("invalid_username", 400, {
+      extra: { available: false, valid: false },
+    });
   }
 
   const availability = usernameAvailabilitySchema.parse({

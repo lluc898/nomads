@@ -30,11 +30,12 @@ describe("checkUsernameAvailability", () => {
 
   it.each([429, 500])("throws an error with status %s", async (status) => {
     const { api } = clientWithResponse(
-      Response.json({ message: "Error" }, { status }),
+      Response.json({ message: "Error", code: "rate_limited" }, { status }),
     );
 
     await expect(api.checkUsernameAvailability("ana")).rejects.toMatchObject({
       status,
+      code: "rate_limited",
     });
   });
 

@@ -121,7 +121,7 @@ describe("GET /api/trips/[slug]/messages", () => {
     signInAs("member");
     const response = await get(undefined, "no-es-uuid");
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ code: "invalid_cursor" });
+    expect(await response.json()).toMatchObject({ code: "invalid_cursor" });
   });
 
   it("devuelve el solapamiento en orden de tupla", async () => {
@@ -210,7 +210,9 @@ describe("GET /api/trips/[slug]/messages", () => {
 
     const wrongConversation = await get(undefined, publicCursor!.id);
     expect(wrongConversation.status).toBe(400);
-    expect(await wrongConversation.json()).toEqual({ code: "invalid_cursor" });
+    expect(await wrongConversation.json()).toMatchObject({
+      code: "invalid_cursor",
+    });
   });
 
   it("recupera confirmaciones tardías dentro del solapamiento de 60 s", async () => {
