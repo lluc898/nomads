@@ -1,5 +1,9 @@
 import { users } from "@viajeroshub/database";
 import { eq } from "@viajeroshub/database/testing";
+import {
+  mobileProfileSchema,
+  usernameAvailabilitySchema,
+} from "@viajeroshub/shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { GET as me } from "@/app/api/me/route";
@@ -8,6 +12,7 @@ import {
   PATCH as updateMobileProfile,
 } from "@/app/api/mobile/profile/route";
 import { GET as publicProfile } from "@/app/api/profiles/[username]/route";
+import { GET as usernameAvailability } from "@/app/api/usernames/[username]/availability/route";
 import {
   apiRequest,
   bearerFor,
@@ -68,6 +73,20 @@ describe("GET /api/profiles/[username]", () => {
   });
 });
 
+describe("GET /api/usernames/[username]/availability", () => {
+  it("devuelve una disponibilidad compatible con el esquema compartido", async () => {
+    const response = await usernameAvailability(
+      apiRequest("/api/usernames/new_person/availability"),
+      routeParams({ username: "new_person" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(
+      usernameAvailabilitySchema.parse(await response.json()),
+    ).toMatchObject({ available: expect.any(Boolean) });
+  });
+});
+
 describe("/api/mobile/profile", () => {
   const form = (fields: Record<string, string>) => {
     const data = new FormData();
@@ -94,7 +113,22 @@ describe("/api/mobile/profile", () => {
     const response = await mobileProfile(
       apiRequest("/api/mobile/profile", { headers }),
     );
-    expect(await response.json()).toMatchObject({ id: people.member.id });
+    expect(mobileProfileSchema.parse(await response.json())).toMatchObject({
+      id: people.member.id,
+    });
+  });
+
+  it("falla si el perfil entregado por la persistencia no cumple el contrato", async () => {
+    const headers = await bearerFor(world.database(), "member");
+    await world
+      .database()
+      .update(users)
+      .set({ email: "correo-no-valido" })
+      .where(eq(users.id, people.member.id));
+
+    await expect(
+      mobileProfile(apiRequest("/api/mobile/profile", { headers })),
+    ).rejects.toThrow();
   });
 
   it("responde 400 con los errores de zod", async () => {
@@ -124,6 +158,7 @@ describe("/api/mobile/profile", () => {
       headers,
     );
     expect(response.status).toBe(200);
+    mobileProfileSchema.parse(await response.json());
     expect((await stored(people.member.id))?.instagramUrl).toBe(
       "https://www.instagram.com/viajera/",
     );

@@ -23,6 +23,9 @@ export const tripMembershipStatusSchema = z.enum([
 export const tripJoinReviewSchema = z.object({
   action: z.enum(["accept", "reject"]),
 });
+export const tripJoinReviewResultSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+});
 export const tripJoinRequestIdSchema = z.uuid();
 
 export const tripLinkInputSchema = z.object({
@@ -236,6 +239,7 @@ export type TripMembershipStatus = z.infer<typeof tripMembershipStatusSchema>;
 export type TripJoinResult = z.infer<typeof tripJoinResultSchema>;
 export type TripLifecycleResult = z.infer<typeof tripLifecycleResultSchema>;
 export type TripJoinReview = z.infer<typeof tripJoinReviewSchema>;
+export type TripJoinReviewResult = z.infer<typeof tripJoinReviewResultSchema>;
 export type CreateTripInput = z.infer<typeof createTripInputSchema>;
 export type CreatedTrip = z.infer<typeof createdTripSchema>;
 export type TripLinkInput = z.infer<typeof tripLinkInputSchema>;

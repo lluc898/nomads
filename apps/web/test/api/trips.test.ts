@@ -8,6 +8,10 @@ import {
   tripParticipants,
   trips,
 } from "@viajeroshub/database";
+import {
+  tripCardPageSchema,
+  tripJoinReviewResultSchema,
+} from "@viajeroshub/shared";
 import { eq, sql } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
 
@@ -78,7 +82,11 @@ describe("GET /api/trips", () => {
   it("lista los viajes publicados sin sesión", async () => {
     const response = await list(apiRequest("/api/trips"));
     expect(response.status).toBe(200);
-    expect(await slugs(response)).toEqual(["viaje-privado", "viaje-publico"]);
+    const page = tripCardPageSchema.parse(await response.json());
+    expect(page.items.map(({ slug }) => slug).sort()).toEqual([
+      "viaje-privado",
+      "viaje-publico",
+    ]);
   });
 
   const prices = async (response: Response) =>
@@ -673,7 +681,9 @@ describe("PATCH /api/trips/[slug]/requests/[requestId]", () => {
   ])("el creador puede %s", async (action, expected) => {
     signInAs("owner");
     const response = await patch({ action });
-    expect(await response.json()).toEqual({ status: expected });
+    expect(tripJoinReviewResultSchema.parse(await response.json())).toEqual({
+      status: expected,
+    });
     expect(await state()).toBe(expected);
   });
 });

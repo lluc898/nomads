@@ -57,3 +57,45 @@ describe("checkUsernameAvailability", () => {
     await expect(api.checkUsernameAvailability("ana")).rejects.toThrow();
   });
 });
+
+describe("mobile auth exchange response contract", () => {
+  it("parses the shared exchange response and returns its token", async () => {
+    const { api } = clientWithResponse(
+      Response.json({ token: "opaque-token", expiresInDays: 30 }),
+    );
+
+    await expect(api.exchangeMobileCode("code", "verifier")).resolves.toBe(
+      "opaque-token",
+    );
+  });
+
+  it("rejects malformed successful responses", async () => {
+    const { api } = clientWithResponse(
+      Response.json({ token: "opaque-token", expiresInDays: "30" }),
+    );
+
+    await expect(api.exchangeMobileCode("code", "verifier")).rejects.toThrow();
+  });
+});
+
+describe("trip join review response contract", () => {
+  it("parses the shared result schema", async () => {
+    const { api } = clientWithResponse(Response.json({ status: "approved" }));
+
+    await expect(
+      api.reviewTripJoinRequest("token", "trip", "request", {
+        action: "accept",
+      }),
+    ).resolves.toEqual({ status: "approved" });
+  });
+
+  it("rejects malformed successful responses", async () => {
+    const { api } = clientWithResponse(Response.json({ status: "pending" }));
+
+    await expect(
+      api.reviewTripJoinRequest("token", "trip", "request", {
+        action: "accept",
+      }),
+    ).rejects.toThrow();
+  });
+});

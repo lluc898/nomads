@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { mobileProfileSchema } from "@viajeroshub/shared";
 
 import { requireMobileAuth } from "@/lib/mobile-auth";
 import { readMultipartFormData } from "@/lib/http/read-body";
@@ -60,10 +61,10 @@ function profileResponse(profile: {
   instagramUrl: string | null;
 }) {
   return Response.json(
-    {
+    mobileProfileSchema.parse({
       ...profile,
       profileComplete: Boolean(profile.username && profile.image),
-    },
+    }),
     { headers: { "Cache-Control": "no-store" } },
   );
 }

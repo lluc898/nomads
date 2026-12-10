@@ -4,6 +4,7 @@ import {
   mobileSessions,
   pushDevices,
 } from "@viajeroshub/database";
+import { mobileAuthExchangeResponseSchema } from "@viajeroshub/shared";
 import * as databaseMock from "@/lib/database";
 import { eq } from "@viajeroshub/database/testing";
 import { describe, expect, it, vi } from "vitest";
@@ -236,7 +237,11 @@ describe("limpieza al canjear un código", () => {
       },
     ]);
 
-    expect((await exchangeCode()).status).toBe(200);
+    const exchangeResponse = await exchangeCode();
+    expect(exchangeResponse.status).toBe(200);
+    expect(
+      mobileAuthExchangeResponseSchema.parse(await exchangeResponse.json()),
+    ).toMatchObject({ expiresInDays: expect.any(Number) });
 
     // Quedan la sesión vigente previa y la recién creada; ninguna caducada.
     const sessions = await database.select().from(mobileSessions);

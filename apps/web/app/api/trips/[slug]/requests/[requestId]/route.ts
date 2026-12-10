@@ -10,6 +10,7 @@ import {
 import {
   tripJoinRequestIdSchema,
   tripJoinReviewSchema,
+  tripJoinReviewResultSchema,
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
@@ -51,7 +52,7 @@ export async function PATCH(
       accepted: parsed.data.action === "accept",
     });
     await sendNotificationPushes(database, notificationIds);
-    return Response.json(result);
+    return Response.json(tripJoinReviewResultSchema.parse(result));
   } catch (error) {
     if (error instanceof TripUnavailableError)
       return Response.json(
