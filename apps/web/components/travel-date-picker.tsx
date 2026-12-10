@@ -1,35 +1,18 @@
 "use client";
 
+import {
+  buildMonthGrid,
+  formatShortDate,
+  monthKey,
+  nextDateRange,
+  toIsoDate,
+} from "@viajeroshub/shared";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "./icons";
 import { useI18n } from "./i18n-provider";
 
 type DateMode = "exact" | "flexible";
-
-function toIsoDate(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function monthKey(year: number, month: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}`;
-}
-
-function formatShortDate(value: string, locale: string) {
-  const [year, month, day] = value.split("-").map(Number) as [
-    number,
-    number,
-    number,
-  ];
-  return new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    ...(year !== new Date().getFullYear() ? { year: "numeric" } : {}),
-  }).format(new Date(year, month - 1, day));
-}
 
 function CalendarGrid({
   visibleMonth,
@@ -46,22 +29,13 @@ function CalendarGrid({
 }) {
   const year = visibleMonth.getFullYear();
   const month = visibleMonth.getMonth();
-  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells = buildMonthGrid(year, month);
   const today = toIsoDate(new Date());
   const weekdays = Array.from({ length: 7 }, (_, index) =>
     new Intl.DateTimeFormat(locale, { weekday: "narrow" }).format(
       new Date(2026, 0, 5 + index),
     ),
   );
-  const cells = Array.from(
-    { length: Math.ceil((firstWeekday + daysInMonth) / 7) * 7 },
-    (_, index) => {
-      const day = index - firstWeekday + 1;
-      return day > 0 && day <= daysInMonth ? day : null;
-    },
-  );
-
   return (
     <div>
       <div className="mb-2 grid grid-cols-7 text-center text-xs font-bold text-slate-500">
@@ -70,9 +44,9 @@ function CalendarGrid({
         ))}
       </div>
       <div className="grid grid-cols-7 gap-y-0.5">
-        {cells.map((day, index) => {
-          if (!day) return <span key={`empty-${index}`} />;
-          const value = toIsoDate(new Date(year, month, day));
+        {cells.map(({ day, isoDate }, index) => {
+          if (day === null) return <span key={`empty-${index}`} />;
+          const value = isoDate!;
           const disabled = value < today;
           const endpoint = value === departureDate || value === returnDate;
           const inRange =
@@ -168,22 +142,15 @@ export function TravelDatePicker({
         ? `${months[Number(flexibleMonth.slice(5)) - 1]} ${flexibleMonth.slice(0, 4)}`
         : t("chooseMonth")
       : departureDate && returnDate
-        ? `${formatShortDate(departureDate, locale)} – ${formatShortDate(returnDate, locale)}`
+        ? `${formatShortDate(departureDate, locale, Number(departureDate.slice(0, 4)) !== today.getFullYear())} – ${formatShortDate(returnDate, locale, Number(returnDate.slice(0, 4)) !== today.getFullYear())}`
         : departureDate
-          ? `${formatShortDate(departureDate, locale)} – ${t("chooseReturn")}`
+          ? `${formatShortDate(departureDate, locale, Number(departureDate.slice(0, 4)) !== today.getFullYear())} – ${t("chooseReturn")}`
           : t("chooseDates");
 
   function selectExactDate(value: string) {
-    if (!departureDate || returnDate) {
-      setDepartureDate(value);
-      setReturnDate("");
-      return;
-    }
-    if (value < departureDate) {
-      setDepartureDate(value);
-      return;
-    }
-    setReturnDate(value);
+    const next = nextDateRange({ departureDate, returnDate }, value);
+    setDepartureDate(next.departureDate);
+    setReturnDate(next.returnDate);
   }
 
   function moveMonth(amount: number) {
