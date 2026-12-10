@@ -76,7 +76,7 @@ flowchart LR
   API --> Shared
   DB --> Shared
   E2E[apps/e2e<br/>Playwright] --> Web
-  UI[packages/ui<br/>tokens compartidos] --> Mobile
+  Mobile --> UI[packages/ui<br/>tokens compartidos]
 ```
 
 | Ruta                  | Responsabilidad                                                           |
@@ -138,19 +138,18 @@ La URL de la API móvil se configura con `EXPO_PUBLIC_API_URL`; usa una direcci�
 
 `.env.example` contiene valores de ejemplo y placeholders para desarrollo local. Para Compose, consulta también [`deploy/.env.example`](deploy/.env.example); no copies valores de una instalación o servidor real.
 
-| Variable                                | Uso                                                                            | Ejemplo del template                                            |
-| --------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| `DATABASE_URL`                          | Conexión PostgreSQL de la web y Drizzle.                                       | `postgresql://viajeroshub:change-me@localhost:5432/viajeroshub` |
-| `AUTH_SECRET`                           | Secreto de Auth.js; reemplaza el placeholder por uno generado localmente.      | `generate-with-corepack-pnpm-dlx-auth-secret`                   |
-| `AUTH_URL` / `AUTH_TRUST_HOST`          | URL base y confianza del host en el entorno de Auth.js.                        | `http://localhost:3000` / `true`                                |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Credenciales OAuth de Google.                                                  | `your-google-client-id` / `your-google-client-secret`           |
-| `NEXT_PUBLIC_APP_URL`                   | URL pública de la web usada por el cliente.                                    | `http://localhost:3000`                                         |
-| `EXPO_PUBLIC_API_URL`                   | URL base de la API para Expo.                                                  | `http://localhost:3000/api`                                     |
-| `EXPO_PACKAGER_HOST`                    | Dirección LAN del ordenador para el servidor Expo.                             | `192.168.1.200`                                                 |
-| `EXPO_TOKEN` / `EXPO_ACCESS_TOKEN`      | Tokens opcionales de Expo para el túnel y las notificaciones push.             | Vacíos en el template.                                          |
-| `MOBILE_AUTH_DEV_RETURN_URLS`           | Orígenes `exp://` permitidos para pruebas móviles.                             | Ejemplo comentado en `.env.example`.                            |
-| `AVATAR_STORAGE_DIR`                    | Directorio local para imágenes de perfil.                                      | `.data/avatars`                                                 |
-| `REDIS_URL` / `IP_HASH_SECRET`          | Aparecen en el template raíz, pero no tienen consumidores en el código actual. | Valores de ejemplo del template.                                |
+| Variable                                               | Uso                                                                       | Ejemplo del template                                            |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `DATABASE_URL`                                         | Conexión PostgreSQL de la web y Drizzle.                                  | `postgresql://viajeroshub:change-me@localhost:5432/viajeroshub` |
+| `AUTH_SECRET`                                          | Secreto de Auth.js; reemplaza el placeholder por uno generado localmente. | `generate-with-corepack-pnpm-dlx-auth-secret`                   |
+| `AUTH_URL` / `AUTH_TRUST_HOST`                         | URL base y confianza del host en el entorno de Auth.js.                   | `http://localhost:3000` / `true`                                |
+| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`                | Credenciales OAuth de Google.                                             | `your-google-client-id` / `your-google-client-secret`           |
+| `EXPO_PUBLIC_API_URL`                                  | URL base de la API para Expo.                                             | `http://localhost:3000/api`                                     |
+| `EXPO_PACKAGER_HOST`                                   | Dirección LAN del ordenador para el servidor Expo.                        | `192.168.1.200`                                                 |
+| `EXPO_TOKEN` / `EXPO_ACCESS_TOKEN`                     | Tokens opcionales de Expo para el túnel y las notificaciones push.        | Vacíos en el template.                                          |
+| `MOBILE_AUTH_DEV_RETURN_URLS`                          | Orígenes `exp://` permitidos para pruebas móviles.                        | Ejemplo comentado en `.env.example`.                            |
+| `AVATAR_STORAGE_DIR`                                   | Directorio local para imágenes de perfil.                                 | `.data/avatars`                                                 |
+| `NEXT_PUBLIC_APP_URL` / `REDIS_URL` / `IP_HASH_SECRET` | Definidas en el template, sin consumidores en el código actual.           | Valores de ejemplo del template.                                |
 
 Para el despliegue Compose, `deploy/.env.example` también define `POSTGRES_DB`, `POSTGRES_USER` y `POSTGRES_PASSWORD`. `REDIS_URL` no implica que Redis esté activo: su uso continúa planificado.
 
@@ -174,7 +173,7 @@ Para el despliegue Compose, `deploy/.env.example` también define `POSTGRES_DB`,
 
 ## Pruebas y CI
 
-Vitest cubre la lógica compartida, el cliente HTTP, la base de datos y las rutas de la web. Playwright prueba páginas web públicas en Chromium de escritorio y móvil emulado. GitHub Actions ejecuta `format:check`, lint, typecheck, tests y build en pull requests hacia `main`, además de comprobar que las imágenes Docker se pueden construir sin archivos `.env`.
+Vitest cubre la lógica compartida, el cliente HTTP, la base de datos y las rutas de la web. Playwright prueba páginas web públicas en Chromium de escritorio y móvil emulado. GitHub Actions ejecuta `format:check`, lint, typecheck, tests y build en pull requests hacia `main`, además de comprobar que las imágenes Docker se pueden construir sin archivos `.env`. Los E2E de solo lectura se ejecutan automáticamente tras cada despliegue web a TEST (en `all`, después del despliegue móvil); se pueden omitir con `E2E_AFTER_DEPLOY=0`.
 
 ## Contribuir
 
