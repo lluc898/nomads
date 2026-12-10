@@ -4,6 +4,8 @@ import {
   apiErrorCodeFrom,
   apiErrorText,
   PROFILE_PHOTO_MAX_BYTES,
+  profileFieldErrorText,
+  profileFieldErrorsSchema,
   usernameSchema,
 } from "@viajeroshub/shared";
 import { File } from "expo-file-system";
@@ -159,7 +161,15 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       setMessage(t("profileSaved"));
     } catch (error) {
       const apiErrors = getApiErrors(error);
-      setFieldErrors(apiErrors);
+      const fieldCodes = getApiFieldCodes(error);
+      const localizedFieldErrors = Object.fromEntries(
+        Object.entries(fieldCodes).flatMap(([field, codes]) =>
+          codes?.length
+            ? [[field, codes.map((code) => profileFieldErrorText(t, code))]]
+            : [],
+        ),
+      );
+      setFieldErrors({ ...apiErrors, ...localizedFieldErrors });
       setMessage(
         apiErrorText(t, apiErrorCodeFrom(error), t("profileSaveError")),
       );
@@ -409,4 +419,11 @@ function getApiErrors(error: unknown): Record<string, string[]> {
   const errors = error.errors;
   if (typeof errors !== "object" || errors === null) return {};
   return errors as Record<string, string[]>;
+}
+
+function getApiFieldCodes(error: unknown) {
+  if (typeof error !== "object" || error === null || !("fieldCodes" in error))
+    return {};
+  const parsed = profileFieldErrorsSchema.safeParse(error.fieldCodes);
+  return parsed.success ? parsed.data : {};
 }

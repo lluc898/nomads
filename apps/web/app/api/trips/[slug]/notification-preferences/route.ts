@@ -25,7 +25,7 @@ export async function GET(request: Request, { params }: Context) {
     return Response.json(tripNotificationPreferencesSchema.parse(value));
   } catch (error) {
     if (error instanceof TripNotificationPreferenceNotFoundError)
-      return apiError("trip_not_found", 403, { message: error.message });
+      return apiError("unauthorized", 403, { message: "No autorizado." });
     if (error instanceof TripNotificationPreferenceAccessError)
       return apiError("unauthorized", 403, { message: error.message });
     return apiError("unauthorized", 403);
@@ -49,7 +49,7 @@ export async function PATCH(request: Request, { params }: Context) {
     return Response.json(tripNotificationPreferencesSchema.parse(value));
   } catch (error) {
     if (error instanceof TripNotificationPreferenceNotFoundError)
-      return apiError("trip_not_found", 403, { message: error.message });
+      return apiError("unauthorized", 403, { message: "No autorizado." });
     if (error instanceof TripNotificationPreferenceAccessError)
       return apiError("unauthorized", 403, { message: error.message });
     return apiError("unauthorized", 403);

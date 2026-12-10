@@ -42,6 +42,7 @@ export async function PATCH(request: Request) {
     return apiError(result.code, result.status, {
       message: result.message,
       errors: result.errors,
+      extra: result.fieldCodes ? { fieldCodes: result.fieldCodes } : undefined,
     });
   }
 

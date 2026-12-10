@@ -20,6 +20,7 @@ import {
   tripChatSchema,
   mobileAuthExchangeResponseSchema,
   usernameAvailabilitySchema,
+  profileFieldErrorsSchema,
   type CreateTripInput,
   type ChatMessage,
   type MobileProfile,
@@ -450,8 +451,10 @@ async function apiError(response: Response) {
   const payload = (await response.json().catch(() => null)) as {
     message?: unknown;
     errors?: unknown;
+    fieldCodes?: unknown;
     code?: unknown;
   } | null;
+  const fieldCodes = profileFieldErrorsSchema.safeParse(payload?.fieldCodes);
   const error = new Error(
     typeof payload?.message === "string"
       ? payload.message
@@ -460,6 +463,7 @@ async function apiError(response: Response) {
   return Object.assign(error, {
     status: response.status,
     errors: payload?.errors,
+    fieldCodes: fieldCodes.success ? fieldCodes.data : undefined,
     code: payload?.code,
   });
 }

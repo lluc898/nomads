@@ -400,6 +400,8 @@ const es = {
   apiErrorRequestNotFound: "No se ha encontrado la solicitud.",
   apiErrorMobileSessionRequired: "Inicia sesión en la app para continuar.",
   apiErrorProfileInvalid: "Revisa los campos marcados del perfil.",
+  apiErrorPhotoInvalid:
+    "No se ha podido procesar la foto. Usa JPEG, PNG o WebP.",
   apiErrorProfileConflict:
     "El perfil ha cambiado o el nombre de usuario ya está ocupado.",
   apiErrorLinkExpired: "El enlace ha caducado o ya se ha utilizado.",
@@ -774,6 +776,7 @@ const en: Messages = {
   apiErrorRequestNotFound: "The request could not be found.",
   apiErrorMobileSessionRequired: "Sign in to the app to continue.",
   apiErrorProfileInvalid: "Check the marked profile fields.",
+  apiErrorPhotoInvalid: "We couldn't process the photo. Use JPEG, PNG or WebP.",
   apiErrorProfileConflict:
     "The profile has changed or that username is already taken.",
   apiErrorLinkExpired: "The link has expired or has already been used.",
@@ -1119,6 +1122,8 @@ const ca: Messages = {
   apiErrorRequestNotFound: "No s’ha trobat la sol·licitud.",
   apiErrorMobileSessionRequired: "Inicia sessió a l’app per continuar.",
   apiErrorProfileInvalid: "Revisa els camps marcats del perfil.",
+  apiErrorPhotoInvalid:
+    "No s’ha pogut processar la foto. Usa JPEG, PNG o WebP.",
   apiErrorProfileConflict:
     "El perfil ha canviat o el nom d’usuari ja està ocupat.",
   apiErrorLinkExpired: "L’enllaç ha caducat o ja s’ha fet servir.",
@@ -1464,6 +1469,8 @@ const fr: Messages = {
   apiErrorMobileSessionRequired:
     "Connectez-vous dans l’application pour continuer.",
   apiErrorProfileInvalid: "Vérifiez les champs signalés du profil.",
+  apiErrorPhotoInvalid:
+    "Impossible de traiter la photo. Utilisez JPEG, PNG ou WebP.",
   apiErrorProfileConflict:
     "Le profil a changé ou ce nom d’utilisateur est déjà pris.",
   apiErrorLinkExpired: "Le lien a expiré ou a déjà été utilisé.",
@@ -1812,6 +1819,8 @@ const de: Messages = {
   apiErrorRequestNotFound: "Die Anfrage wurde nicht gefunden.",
   apiErrorMobileSessionRequired: "Melde dich in der App an, um fortzufahren.",
   apiErrorProfileInvalid: "Prüfe die markierten Profilfelder.",
+  apiErrorPhotoInvalid:
+    "Das Foto konnte nicht verarbeitet werden. Nutze JPEG, PNG oder WebP.",
   apiErrorProfileConflict:
     "Das Profil wurde geändert oder der Nutzername ist bereits vergeben.",
   apiErrorLinkExpired: "Der Link ist abgelaufen oder wurde bereits verwendet.",
@@ -2152,6 +2161,7 @@ const it: Messages = {
   apiErrorRequestNotFound: "Richiesta non trovata.",
   apiErrorMobileSessionRequired: "Accedi nell’app per continuare.",
   apiErrorProfileInvalid: "Controlla i campi del profilo indicati.",
+  apiErrorPhotoInvalid: "Impossibile elaborare la foto. Usa JPEG, PNG o WebP.",
   apiErrorProfileConflict:
     "Il profilo è cambiato o il nome utente è già occupato.",
   apiErrorLinkExpired: "Il link è scaduto o è già stato utilizzato.",
@@ -2493,6 +2503,8 @@ const pt: Messages = {
   apiErrorRequestNotFound: "O pedido não foi encontrado.",
   apiErrorMobileSessionRequired: "Inicie sessão na aplicação para continuar.",
   apiErrorProfileInvalid: "Verifique os campos assinalados do perfil.",
+  apiErrorPhotoInvalid:
+    "Não foi possível processar a foto. Use JPEG, PNG ou WebP.",
   apiErrorProfileConflict:
     "O perfil foi alterado ou o nome de utilizador já está ocupado.",
   apiErrorLinkExpired: "A ligação expirou ou já foi utilizada.",
@@ -2836,6 +2848,8 @@ const nl: Messages = {
   apiErrorRequestNotFound: "Het verzoek is niet gevonden.",
   apiErrorMobileSessionRequired: "Log in bij de app om verder te gaan.",
   apiErrorProfileInvalid: "Controleer de gemarkeerde profielvelden.",
+  apiErrorPhotoInvalid:
+    "De foto kon niet worden verwerkt. Gebruik JPEG, PNG of WebP.",
   apiErrorProfileConflict:
     "Het profiel is gewijzigd of deze gebruikersnaam is al bezet.",
   apiErrorLinkExpired: "De link is verlopen of al gebruikt.",

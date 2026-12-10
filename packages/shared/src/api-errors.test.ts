@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { supportedLocales, translate } from "./i18n";
-import { apiErrorCodes, apiErrorText, isApiErrorCode } from "./api-errors";
+import {
+  apiErrorCodes,
+  apiErrorText,
+  isApiErrorCode,
+  profileFieldErrorText,
+} from "./api-errors";
 
 describe("API error translations", () => {
   it("has a non-empty translation for every code in every locale", () => {
@@ -24,5 +29,11 @@ describe("API error translations", () => {
     );
     expect(isApiErrorCode("trip_unavailable")).toBe(true);
     expect(isApiErrorCode("not_a_real_code")).toBe(false);
+  });
+
+  it("translates known profile field failures", () => {
+    expect(profileFieldErrorText("en", "username_taken")).toBe(
+      translate("en", "usernameTaken"),
+    );
   });
 });

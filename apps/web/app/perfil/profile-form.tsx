@@ -4,6 +4,7 @@ import {
   instagramHandleFromUrl,
   PROFILE_PHOTO_ACCEPT,
   PROFILE_PHOTO_MAX_BYTES,
+  profileFieldErrorText,
   usernameAvailabilitySchema,
 } from "@viajeroshub/shared";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -141,7 +142,9 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
             accept={PROFILE_PHOTO_ACCEPT}
             onChange={handlePhotoChange}
             aria-describedby="photo-description"
-            aria-invalid={Boolean(photoError || state.errors?.photo)}
+            aria-invalid={Boolean(
+              photoError || state.errors?.photo || state.fieldCodes?.photo,
+            )}
             className="sr-only"
           />
           <UserAvatar
@@ -165,6 +168,9 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
           {[
             ...(photoError ? [photoError] : []),
             ...(state.errors?.photo ?? []),
+            ...(state.fieldCodes?.photo?.map((code) =>
+              profileFieldErrorText(t, code),
+            ) ?? []),
           ].map((error) => (
             <p key={error} className="mt-2 text-sm font-semibold text-red-700">
               {error}
@@ -177,7 +183,11 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
         id="username"
         label={t("username")}
         hint={usernameIsFixed ? t("usernameFixed") : t("usernameRequirements")}
-        errors={state.errors?.username}
+        errors={
+          state.fieldCodes?.username?.map((code) =>
+            profileFieldErrorText(t, code),
+          ) ?? state.errors?.username
+        }
       >
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center font-bold text-slate-500">
@@ -198,7 +208,9 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
             pattern="[a-zA-Z0-9_]+"
             autoComplete="username"
             aria-describedby="username-description"
-            aria-invalid={Boolean(state.errors?.username)}
+            aria-invalid={Boolean(
+              state.errors?.username || state.fieldCodes?.username,
+            )}
             className="min-h-12 w-full rounded-xl border border-slate-300 bg-white pr-4 pl-9 text-slate-950 transition outline-none focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD] disabled:cursor-not-allowed disabled:bg-slate-100"
           />
           {usernameIsFixed ? (

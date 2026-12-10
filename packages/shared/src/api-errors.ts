@@ -48,10 +48,26 @@ export const apiErrorCodes = [
 
 export type ApiErrorCode = (typeof apiErrorCodes)[number];
 export const apiErrorCodeSchema = z.enum(apiErrorCodes);
+export const profileFieldErrorCodes = [
+  "username_fixed",
+  "username_taken",
+  "photo_required",
+  "photo_too_large",
+  "photo_invalid_type",
+  "photo_invalid",
+] as const;
+export type ProfileFieldErrorCode = (typeof profileFieldErrorCodes)[number];
+export const profileFieldErrorCodeSchema = z.enum(profileFieldErrorCodes);
+export const profileFieldErrorsSchema = z.object({
+  username: z.array(profileFieldErrorCodeSchema).optional(),
+  photo: z.array(profileFieldErrorCodeSchema).optional(),
+  instagram: z.array(profileFieldErrorCodeSchema).optional(),
+});
 export const apiErrorResponseSchema = z.object({
   message: z.string(),
   code: apiErrorCodeSchema,
   errors: z.unknown().optional(),
+  fieldCodes: profileFieldErrorsSchema.optional(),
 });
 export type ApiErrorResponse = z.infer<typeof apiErrorResponseSchema>;
 
@@ -100,6 +116,18 @@ const apiErrorTranslationKeys: Record<ApiErrorCode, TranslationKey> = {
   unexpected_error: "unexpectedError",
 };
 
+const profileFieldErrorTranslationKeys: Record<
+  ProfileFieldErrorCode,
+  TranslationKey
+> = {
+  username_fixed: "usernameFixed",
+  username_taken: "usernameTaken",
+  photo_required: "photoRequired",
+  photo_too_large: "photoSizeError",
+  photo_invalid_type: "photoTypeError",
+  photo_invalid: "apiErrorPhotoInvalid",
+};
+
 export type ApiErrorTranslator = (key: TranslationKey) => string;
 
 export function isApiErrorCode(value: unknown): value is ApiErrorCode {
@@ -127,4 +155,15 @@ export function apiErrorCodeFrom(error: unknown): unknown {
   return typeof error === "object" && error !== null && "code" in error
     ? error.code
     : undefined;
+}
+
+export function profileFieldErrorText(
+  localeOrTranslate: SupportedLocale | ApiErrorTranslator,
+  code: ProfileFieldErrorCode,
+): string {
+  const t =
+    typeof localeOrTranslate === "string"
+      ? (key: TranslationKey) => translate(localeOrTranslate, key)
+      : localeOrTranslate;
+  return t(profileFieldErrorTranslationKeys[code]);
 }
