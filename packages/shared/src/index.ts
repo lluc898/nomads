@@ -11,4 +11,5 @@ export * from "./notifications";
 export * from "./profile";
 export * from "./trip-filters";
 export * from "./trips";
+export * from "./validation-errors";
 export * from "./wikimedia";

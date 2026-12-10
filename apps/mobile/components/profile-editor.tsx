@@ -6,6 +6,7 @@ import {
   PROFILE_PHOTO_MAX_BYTES,
   profileFieldErrorText,
   profileFieldErrorsSchema,
+  validationErrorText,
   usernameSchema,
 } from "@viajeroshub/shared";
 import { File } from "expo-file-system";
@@ -129,7 +130,9 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
     const parsedUsername = usernameSchema.safeParse(username);
     if (!parsedUsername.success) {
       setFieldErrors({
-        username: parsedUsername.error.issues.map((issue) => issue.message),
+        username: parsedUsername.error.issues.map((issue) =>
+          validationErrorText(t, issue.message, t("profileSaveError")),
+        ),
       });
       return;
     }
@@ -169,7 +172,15 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
             : [],
         ),
       );
-      setFieldErrors({ ...apiErrors, ...localizedFieldErrors });
+      const localizedApiErrors = Object.fromEntries(
+        Object.entries(apiErrors).map(([field, messages]) => [
+          field,
+          messages.map((message) =>
+            validationErrorText(t, message, t("profileSaveError")),
+          ),
+        ]),
+      );
+      setFieldErrors({ ...localizedApiErrors, ...localizedFieldErrors });
       setMessage(
         apiErrorText(t, apiErrorCodeFrom(error), t("profileSaveError")),
       );

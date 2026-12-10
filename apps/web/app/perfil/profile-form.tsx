@@ -5,6 +5,7 @@ import {
   PROFILE_PHOTO_ACCEPT,
   PROFILE_PHOTO_MAX_BYTES,
   profileFieldErrorText,
+  validationErrorText,
   usernameAvailabilitySchema,
 } from "@viajeroshub/shared";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -167,7 +168,9 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
           </p>
           {[
             ...(photoError ? [photoError] : []),
-            ...(state.errors?.photo ?? []),
+            ...(state.errors?.photo?.map((error) =>
+              validationErrorText(t, error),
+            ) ?? []),
             ...(state.fieldCodes?.photo?.map((code) =>
               profileFieldErrorText(t, code),
             ) ?? []),
@@ -186,7 +189,8 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
         errors={
           state.fieldCodes?.username?.map((code) =>
             profileFieldErrorText(t, code),
-          ) ?? state.errors?.username
+          ) ??
+          state.errors?.username?.map((error) => validationErrorText(t, error))
         }
       >
         <div className="relative">
@@ -245,7 +249,9 @@ export function ProfileForm({ profile, callbackUrl }: ProfileFormProps) {
         id="instagram"
         label={t("instagramOptional")}
         hint={t("instagramHint")}
-        errors={state.errors?.instagram}
+        errors={state.errors?.instagram?.map((error) =>
+          validationErrorText(t, error),
+        )}
       >
         <input
           id="instagram"
