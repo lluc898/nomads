@@ -6,6 +6,7 @@ import {
   formatParticipants,
   formatPrice,
   linkFieldErrors,
+  validationErrorText,
   type TripLinkInput,
 } from "@viajeroshub/shared";
 import { useRouter } from "next/navigation";
@@ -142,7 +143,16 @@ export function CreateTripForm() {
         links: links.map(({ name, type, url }) => ({ name, type, url })),
       });
       if (!result.ok) {
-        setError(result.message ?? t("publishError"));
+        const firstValidationCode = Object.values(result.errors ?? {})
+          .flat()
+          .at(0);
+        setError(
+          validationErrorText(
+            t,
+            firstValidationCode,
+            result.message ?? t("publishError"),
+          ),
+        );
         setErrorStep(createTripFieldErrorStep(result?.errors));
         setPending(false);
         return;

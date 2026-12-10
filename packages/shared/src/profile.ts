@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { type ValidationErrorCode } from "./validation-errors";
+
 const usernamePattern = /^[a-z0-9_]+$/;
 const instagramUsernamePattern = /^[a-zA-Z0-9._]+$/;
 const reservedUsernames = new Set([
@@ -19,13 +21,13 @@ export const usernameSchema = z
   .pipe(
     z
       .string()
-      .min(3, "El nombre de usuario debe tener al menos 3 caracteres.")
-      .max(24, "El nombre de usuario no puede superar los 24 caracteres.")
+      .min(3, { message: "username_too_short" satisfies ValidationErrorCode })
+      .max(24, { message: "username_too_long" satisfies ValidationErrorCode })
       .refine((value) => usernamePattern.test(value), {
-        message: "Usa solo letras minúsculas, números y guiones bajos.",
+        message: "username_format" satisfies ValidationErrorCode,
       })
       .refine((value) => !reservedUsernames.has(value), {
-        message: "Ese nombre de usuario está reservado.",
+        message: "username_reserved" satisfies ValidationErrorCode,
       }),
   );
 
@@ -37,6 +39,15 @@ export type UsernameAvailability = z.infer<typeof usernameAvailabilitySchema>;
 
 export const PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 export const PROFILE_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
+
+class InstagramUrlError extends Error {
+  readonly code = "instagram_invalid" as const;
+
+  constructor() {
+    super("instagram_invalid");
+    this.name = "InstagramUrlError";
+  }
+}
 
 export function normalizeInstagramUrl(value: string): string | null {
   const trimmedValue = value.trim();
@@ -56,7 +67,7 @@ export function normalizeInstagramUrl(value: string): string | null {
   try {
     url = new URL(trimmedValue);
   } catch {
-    throw new Error("Introduce un usuario o enlace válido de Instagram.");
+    throw new InstagramUrlError();
   }
 
   const hostname = url.hostname.toLowerCase();
@@ -68,7 +79,7 @@ export function normalizeInstagramUrl(value: string): string | null {
     pathParts.length !== 1 ||
     !instagramUsernamePattern.test(pathParts[0] ?? "")
   ) {
-    throw new Error("Introduce un usuario o enlace válido de Instagram.");
+    throw new InstagramUrlError();
   }
 
   return `https://www.instagram.com/${pathParts[0]}/`;
@@ -101,9 +112,9 @@ const instagramSchema = z
       context.addIssue({
         code: "custom",
         message:
-          error instanceof Error
-            ? error.message
-            : "Introduce un usuario o enlace válido de Instagram.",
+          error instanceof InstagramUrlError
+            ? error.code
+            : ("instagram_invalid" satisfies ValidationErrorCode),
       });
       return z.NEVER;
     }

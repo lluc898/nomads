@@ -258,6 +258,11 @@ const es = {
   backHome: "Volver al inicio",
   usernameRequirements:
     "Usa entre 3 y 24 letras minúsculas, números o guiones bajos.",
+  usernameTooShort: "El nombre de usuario debe tener al menos 3 caracteres.",
+  usernameTooLong: "El nombre de usuario no puede superar los 24 caracteres.",
+  usernameFormatInvalid: "Usa solo letras minúsculas, números y guiones bajos.",
+  usernameReserved: "Ese nombre de usuario está reservado.",
+  instagramInvalid: "Introduce un usuario o enlace válido de Instagram.",
   checkingAvailability: "Comprobando disponibilidad…",
   usernameAvailable: "Nombre de usuario disponible.",
   usernameTaken: "Ese nombre de usuario ya está en uso.",
@@ -307,6 +312,10 @@ const es = {
   tripProfileIncomplete: "Completa tu perfil antes de crear un viaje.",
   tripLocationInvalid:
     "No se ha podido validar el origen o el destino. Elige otra ubicación.",
+  tripReturnBeforeDeparture:
+    "La fecha de vuelta no puede ser anterior a la ida.",
+  tripOriginEqualsDestination: "El origen y el destino deben ser diferentes.",
+  tripLinkHttpsRequired: "El enlace debe usar HTTPS y no incluir credenciales.",
   manageParticipation: "Gestionar participación",
   destinationPlaceholder: "Elige destino o «Cualquier lugar»",
   searchMissingOrigin: "Elige desde dónde sales.",
@@ -637,6 +646,12 @@ const en: Messages = {
   backHome: "Back to home",
   usernameRequirements:
     "Use 3 to 24 lowercase letters, numbers or underscores.",
+  usernameTooShort: "Username must be at least 3 characters.",
+  usernameTooLong: "Username cannot be longer than 24 characters.",
+  usernameFormatInvalid:
+    "Use only lowercase letters, numbers, and underscores.",
+  usernameReserved: "That username is reserved.",
+  instagramInvalid: "Enter a valid Instagram username or link.",
   checkingAvailability: "Checking availability…",
   usernameAvailable: "Username available.",
   usernameTaken: "That username is already in use.",
@@ -686,6 +701,11 @@ const en: Messages = {
   tripProfileIncomplete: "Complete your profile before creating a trip.",
   tripLocationInvalid:
     "We could not validate the origin or destination. Choose another location.",
+  tripReturnBeforeDeparture:
+    "The return date cannot be before the departure date.",
+  tripOriginEqualsDestination: "The origin and destination must be different.",
+  tripLinkHttpsRequired:
+    "The link must use HTTPS and cannot include credentials.",
   manageParticipation: "Manage participation",
   destinationPlaceholder: "Choose a destination or “Anywhere”",
   searchMissingOrigin: "Choose where you are leaving from.",
@@ -980,6 +1000,12 @@ const ca: Messages = {
   backHome: "Tornar a l'inici",
   usernameRequirements:
     "Fes servir entre 3 i 24 lletres minúscules, números o guions baixos.",
+  usernameTooShort: "El nom d’usuari ha de tenir com a mínim 3 caràcters.",
+  usernameTooLong: "El nom d’usuari no pot tenir més de 24 caràcters.",
+  usernameFormatInvalid:
+    "Fes servir només lletres minúscules, números i guions baixos.",
+  usernameReserved: "Aquest nom d’usuari està reservat.",
+  instagramInvalid: "Introdueix un usuari o enllaç vàlid d’Instagram.",
   checkingAvailability: "Comprovant disponibilitat…",
   usernameAvailable: "Nom d'usuari disponible.",
   usernameTaken: "Aquest nom d'usuari ja està en ús.",
@@ -1031,6 +1057,11 @@ const ca: Messages = {
   tripProfileIncomplete: "Completa el perfil abans de crear un viatge.",
   tripLocationInvalid:
     "No s’ha pogut validar l’origen o la destinació. Tria una altra ubicació.",
+  tripReturnBeforeDeparture:
+    "La data de tornada no pot ser anterior a la de sortida.",
+  tripOriginEqualsDestination: "L’origen i la destinació han de ser diferents.",
+  tripLinkHttpsRequired:
+    "L’enllaç ha de fer servir HTTPS i no pot incloure credencials.",
   manageParticipation: "Gestiona la participació",
   destinationPlaceholder: "Tria destinació o «Qualsevol lloc»",
   searchMissingOrigin: "Tria des d’on surts.",
@@ -1326,6 +1357,14 @@ const fr: Messages = {
   backHome: "Retour à l'accueil",
   usernameRequirements:
     "Utilisez entre 3 et 24 lettres minuscules, chiffres ou tirets bas.",
+  usernameTooShort:
+    "Le nom d’utilisateur doit comporter au moins 3 caractères.",
+  usernameTooLong: "Le nom d’utilisateur ne peut pas dépasser 24 caractères.",
+  usernameFormatInvalid:
+    "Utilisez uniquement des lettres minuscules, des chiffres et des tirets bas.",
+  usernameReserved: "Ce nom d’utilisateur est réservé.",
+  instagramInvalid:
+    "Saisissez un nom d’utilisateur ou un lien Instagram valide.",
   checkingAvailability: "Vérification de la disponibilité…",
   usernameAvailable: "Nom d'utilisateur disponible.",
   usernameTaken: "Ce nom d'utilisateur est déjà utilisé.",
@@ -1375,6 +1414,12 @@ const fr: Messages = {
   tripProfileIncomplete: "Complétez votre profil avant de créer un voyage.",
   tripLocationInvalid:
     "Impossible de valider le départ ou la destination. Choisissez un autre lieu.",
+  tripReturnBeforeDeparture:
+    "La date de retour ne peut pas précéder la date de départ.",
+  tripOriginEqualsDestination:
+    "L’origine et la destination doivent être différentes.",
+  tripLinkHttpsRequired:
+    "Le lien doit utiliser HTTPS et ne pas contenir d’identifiants.",
   manageParticipation: "Gérer la participation",
   destinationPlaceholder: "Choisissez une destination ou « Partout »",
   searchMissingOrigin: "Choisissez votre lieu de départ.",
@@ -1673,6 +1718,12 @@ const de: Messages = {
   backHome: "Zur Startseite",
   usernameRequirements:
     "Verwende 3 bis 24 Kleinbuchstaben, Zahlen oder Unterstriche.",
+  usernameTooShort: "Der Benutzername muss mindestens 3 Zeichen lang sein.",
+  usernameTooLong: "Der Benutzername darf höchstens 24 Zeichen lang sein.",
+  usernameFormatInvalid:
+    "Verwende nur Kleinbuchstaben, Zahlen und Unterstriche.",
+  usernameReserved: "Dieser Benutzername ist reserviert.",
+  instagramInvalid: "Gib einen gültigen Instagram-Benutzernamen oder Link ein.",
   checkingAvailability: "Verfügbarkeit wird geprüft…",
   usernameAvailable: "Benutzername verfügbar.",
   usernameTaken: "Dieser Benutzername ist bereits vergeben.",
@@ -1723,6 +1774,11 @@ const de: Messages = {
     "Vervollständige dein Profil, bevor du eine Reise erstellst.",
   tripLocationInvalid:
     "Start oder Ziel konnte nicht überprüft werden. Wähle einen anderen Ort.",
+  tripReturnBeforeDeparture:
+    "Das Rückreisedatum darf nicht vor dem Abreisedatum liegen.",
+  tripOriginEqualsDestination: "Start und Ziel müssen unterschiedlich sein.",
+  tripLinkHttpsRequired:
+    "Der Link muss HTTPS verwenden und darf keine Zugangsdaten enthalten.",
   manageParticipation: "Teilnahme verwalten",
   destinationPlaceholder: "Ziel wählen oder „Überall“",
   searchMissingOrigin: "Wähle deinen Abflugort.",
@@ -2023,6 +2079,11 @@ const it: Messages = {
   backHome: "Torna alla home",
   usernameRequirements:
     "Usa da 3 a 24 lettere minuscole, numeri o trattini bassi.",
+  usernameTooShort: "Il nome utente deve contenere almeno 3 caratteri.",
+  usernameTooLong: "Il nome utente non può superare i 24 caratteri.",
+  usernameFormatInvalid: "Usa solo lettere minuscole, numeri e trattini bassi.",
+  usernameReserved: "Questo nome utente è riservato.",
+  instagramInvalid: "Inserisci un nome utente o un link Instagram valido.",
   checkingAvailability: "Verifica disponibilità…",
   usernameAvailable: "Nome utente disponibile.",
   usernameTaken: "Questo nome utente è già in uso.",
@@ -2072,6 +2133,12 @@ const it: Messages = {
   tripProfileIncomplete: "Completa il profilo prima di creare un viaggio.",
   tripLocationInvalid:
     "Non è stato possibile verificare la partenza o la destinazione. Scegli un altro luogo.",
+  tripReturnBeforeDeparture:
+    "La data di ritorno non può precedere quella di partenza.",
+  tripOriginEqualsDestination:
+    "L’origine e la destinazione devono essere diverse.",
+  tripLinkHttpsRequired:
+    "Il link deve usare HTTPS e non includere credenziali.",
   manageParticipation: "Gestisci la partecipazione",
   destinationPlaceholder: "Scegli una destinazione o «Ovunque»",
   searchMissingOrigin: "Scegli da dove parti.",
@@ -2363,6 +2430,12 @@ const pt: Messages = {
   backHome: "Voltar ao início",
   usernameRequirements:
     "Usa entre 3 e 24 letras minúsculas, números ou underscores.",
+  usernameTooShort: "O nome de utilizador tem de ter pelo menos 3 caracteres.",
+  usernameTooLong: "O nome de utilizador não pode ter mais de 24 caracteres.",
+  usernameFormatInvalid: "Usa apenas letras minúsculas, números e underscores.",
+  usernameReserved: "Esse nome de utilizador está reservado.",
+  instagramInvalid:
+    "Introduz um nome de utilizador ou link válido do Instagram.",
   checkingAvailability: "A verificar disponibilidade…",
   usernameAvailable: "Nome de utilizador disponível.",
   usernameTaken: "Esse nome de utilizador já está a ser usado.",
@@ -2412,6 +2485,11 @@ const pt: Messages = {
   tripProfileIncomplete: "Completa o teu perfil antes de criares uma viagem.",
   tripLocationInvalid:
     "Não foi possível validar a origem ou o destino. Escolhe outra localização.",
+  tripReturnBeforeDeparture:
+    "A data de regresso não pode ser anterior à data de partida.",
+  tripOriginEqualsDestination: "A origem e o destino têm de ser diferentes.",
+  tripLinkHttpsRequired:
+    "O link tem de usar HTTPS e não pode incluir credenciais.",
   manageParticipation: "Gerir participação",
   destinationPlaceholder: "Escolha o destino ou «Qualquer lugar»",
   searchMissingOrigin: "Escolha de onde parte.",
@@ -2706,6 +2784,12 @@ const nl: Messages = {
   backHome: "Terug naar home",
   usernameRequirements:
     "Gebruik 3 tot 24 kleine letters, cijfers of underscores.",
+  usernameTooShort: "De gebruikersnaam moet minstens 3 tekens lang zijn.",
+  usernameTooLong: "De gebruikersnaam mag niet langer zijn dan 24 tekens.",
+  usernameFormatInvalid:
+    "Gebruik alleen kleine letters, cijfers en underscores.",
+  usernameReserved: "Deze gebruikersnaam is gereserveerd.",
+  instagramInvalid: "Voer een geldige Instagram-gebruikersnaam of link in.",
   checkingAvailability: "Beschikbaarheid controleren…",
   usernameAvailable: "Gebruikersnaam beschikbaar.",
   usernameTaken: "Deze gebruikersnaam is al in gebruik.",
@@ -2755,6 +2839,12 @@ const nl: Messages = {
   tripProfileIncomplete: "Vul je profiel in voordat je een reis maakt.",
   tripLocationInvalid:
     "We konden de vertrekplaats of bestemming niet valideren. Kies een andere locatie.",
+  tripReturnBeforeDeparture:
+    "De retourdatum mag niet vóór de vertrekdatum liggen.",
+  tripOriginEqualsDestination:
+    "De vertrekplaats en bestemming moeten verschillend zijn.",
+  tripLinkHttpsRequired:
+    "De link moet HTTPS gebruiken en mag geen inloggegevens bevatten.",
   manageParticipation: "Deelname beheren",
   destinationPlaceholder: "Kies een bestemming of ‘Overal’",
   searchMissingOrigin: "Kies waar je vertrekt.",

@@ -16,8 +16,30 @@ describe("usernameSchema", () => {
 
   it("rejects spaces and symbols", () => {
     expect(usernameSchema.safeParse("lluc bosch").success).toBe(false);
-    expect(usernameSchema.safeParse("lluc-bosch").success).toBe(false);
+    const invalidFormat = usernameSchema.safeParse("lluc-bosch");
+    expect(invalidFormat.success).toBe(false);
+    if (!invalidFormat.success) {
+      expect(invalidFormat.error.issues[0]?.message).toBe("username_format");
+    }
     expect(usernameSchema.safeParse("@ab").success).toBe(false);
+  });
+
+  it("uses stable codes for length and reserved-name failures", () => {
+    const tooShort = usernameSchema.safeParse("ab");
+    const tooLong = usernameSchema.safeParse("a".repeat(25));
+    const reserved = usernameSchema.safeParse("admin");
+    expect(tooShort.success).toBe(false);
+    expect(tooLong.success).toBe(false);
+    expect(reserved.success).toBe(false);
+    if (!tooShort.success) {
+      expect(tooShort.error.issues[0]?.message).toBe("username_too_short");
+    }
+    if (!tooLong.success) {
+      expect(tooLong.error.issues[0]?.message).toBe("username_too_long");
+    }
+    if (!reserved.success) {
+      expect(reserved.error.issues[0]?.message).toBe("username_reserved");
+    }
   });
 });
 
@@ -52,10 +74,20 @@ describe("normalizeInstagramUrl", () => {
   });
 
   it("rejects non-Instagram and nested URLs", () => {
-    expect(() => normalizeInstagramUrl("https://example.com/lluc")).toThrow();
-    expect(() =>
-      normalizeInstagramUrl("https://instagram.com/p/publication"),
-    ).toThrow();
+    for (const value of [
+      "https://example.com/lluc",
+      "https://instagram.com/p/publication",
+    ]) {
+      expect(() => normalizeInstagramUrl(value)).toThrow("instagram_invalid");
+      const result = profileInputSchema.safeParse({
+        username: "viajero_1",
+        instagram: value,
+      });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.message).toBe("instagram_invalid");
+      }
+    }
   });
 });
 

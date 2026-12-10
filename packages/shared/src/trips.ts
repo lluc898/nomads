@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { originLocationIdSchema, selectedLocationIdSchema } from "./locations";
+import { type ValidationErrorCode } from "./validation-errors";
 
 export const tripVisibilitySchema = z.enum(["public", "private"]);
 export const tripStatusSchema = z.enum([
@@ -34,10 +35,15 @@ export const tripLinkInputSchema = z.object({
   url: z
     .url()
     .max(2_000)
-    .refine((value) => {
-      const url = new URL(value);
-      return url.protocol === "https:" && !url.username && !url.password;
-    }, "El enlace debe usar HTTPS y no incluir credenciales."),
+    .refine(
+      (value) => {
+        const url = new URL(value);
+        return url.protocol === "https:" && !url.username && !url.password;
+      },
+      {
+        message: "trip_link_https_required" satisfies ValidationErrorCode,
+      },
+    ),
 });
 
 const supportedYear = (value: string) => {
@@ -75,7 +81,7 @@ export const searchTripParamsSchema = z
       context.addIssue({
         code: "custom",
         path: ["returnDate"],
-        message: "La fecha de vuelta no puede ser anterior a la ida.",
+        message: "trip_return_before_departure" satisfies ValidationErrorCode,
       });
     }
   });
@@ -88,7 +94,7 @@ export const tripDateSelectionSchema = z.discriminatedUnion("dateMode", [
       returnDate: isoDateSchema,
     })
     .refine(({ departureDate, returnDate }) => returnDate >= departureDate, {
-      message: "La fecha de vuelta no puede ser anterior a la ida.",
+      message: "trip_return_before_departure" satisfies ValidationErrorCode,
       path: ["returnDate"],
     }),
   z.object({
@@ -118,11 +124,11 @@ export const createTripInputSchema = z
     links: z.array(tripLinkInputSchema).max(20).default([]),
   })
   .refine(({ departureDate, returnDate }) => returnDate >= departureDate, {
-    message: "La fecha de vuelta no puede ser anterior a la ida.",
+    message: "trip_return_before_departure" satisfies ValidationErrorCode,
     path: ["returnDate"],
   })
   .refine(({ origin, destination }) => origin !== destination, {
-    message: "El origen y el destino deben ser diferentes.",
+    message: "trip_origin_equals_destination" satisfies ValidationErrorCode,
     path: ["destination"],
   });
 

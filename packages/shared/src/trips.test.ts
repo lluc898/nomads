@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createTripInputSchema,
   searchTripsSchema,
+  tripDateSelectionSchema,
   tripDetailSchema,
 } from "./trips";
 
@@ -30,12 +31,39 @@ describe("trip contracts", () => {
   });
 
   it("rejects a return date before departure", () => {
-    expect(() =>
-      searchTripsSchema.parse({
-        departureDate: "2027-04-18",
-        returnDate: "2027-04-10",
-      }),
-    ).toThrow();
+    const result = searchTripsSchema.safeParse({
+      departureDate: "2027-04-18",
+      returnDate: "2027-04-10",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe(
+        "trip_return_before_departure",
+      );
+    }
+    const exactSelection = tripDateSelectionSchema.safeParse({
+      dateMode: "exact",
+      departureDate: "2027-04-18",
+      returnDate: "2027-04-10",
+    });
+    expect(exactSelection.success).toBe(false);
+    if (!exactSelection.success) {
+      expect(exactSelection.error.issues[0]?.message).toBe(
+        "trip_return_before_departure",
+      );
+    }
+    const createdTrip = createTripInputSchema.safeParse({
+      origin: "airport:1",
+      destination: "country:FR",
+      departureDate: "2027-04-18",
+      returnDate: "2027-04-10",
+    });
+    expect(createdTrip.success).toBe(false);
+    if (!createdTrip.success) {
+      expect(createdTrip.error.issues[0]?.message).toBe(
+        "trip_return_before_departure",
+      );
+    }
   });
 
   it("accepts independently optional mobile search fields", () => {
@@ -117,16 +145,32 @@ describe("trip contracts", () => {
     expect(result.links[0]?.type).toBe("flight");
   });
 
-  it("rejects unsafe links and identical locations", () => {
-    expect(
-      createTripInputSchema.safeParse({
-        origin: "airport:1",
-        destination: "airport:1",
-        departureDate: "2027-06-10",
-        returnDate: "2027-06-17",
-        links: [{ name: "Enlace", type: "flight", url: "javascript:alert(1)" }],
-      }).success,
-    ).toBe(false);
+  it("uses stable codes for unsafe links and identical locations", () => {
+    const unsafeLink = createTripInputSchema.safeParse({
+      origin: "airport:1",
+      destination: "country:FR",
+      departureDate: "2027-06-10",
+      returnDate: "2027-06-17",
+      links: [{ name: "Enlace", type: "flight", url: "http://example.com" }],
+    });
+    const sameLocation = createTripInputSchema.safeParse({
+      origin: "airport:1",
+      destination: "airport:1",
+      departureDate: "2027-06-10",
+      returnDate: "2027-06-17",
+    });
+    expect(unsafeLink.success).toBe(false);
+    expect(sameLocation.success).toBe(false);
+    if (!unsafeLink.success) {
+      expect(unsafeLink.error.issues[0]?.message).toBe(
+        "trip_link_https_required",
+      );
+    }
+    if (!sameLocation.success) {
+      expect(sameLocation.error.issues[0]?.message).toBe(
+        "trip_origin_equals_destination",
+      );
+    }
   });
 
   it("accepts a native-safe trip detail without provider URLs", () => {

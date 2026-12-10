@@ -6,6 +6,7 @@ import {
   formatDateRange,
   formatPrice,
   linkFieldErrors,
+  validationErrorText,
   type TravelLocation,
   type TripDateSelection,
   type TripLinkInput,
@@ -120,7 +121,13 @@ export default function CreateScreen() {
     } catch (caught) {
       console.warn("Trip publication failed", caught);
       const fieldError = createTripErrorStep(caught);
-      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("publishError")));
+      setError(
+        validationErrorText(
+          t,
+          fieldError?.message,
+          apiErrorText(t, apiErrorCodeFrom(caught), t("publishError")),
+        ),
+      );
       setErrorStep(fieldError?.step ?? null);
       setPending(false);
     }
