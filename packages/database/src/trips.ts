@@ -1033,7 +1033,7 @@ export async function getTripDetail(
       : (displayNames.of(location.countryCode) ?? location.name);
   return {
     ...trip,
-    returnDateIsPast: trip.returnDateIsPast,
+    returnDateIsPast: trip.returnDateIsPast ?? false,
     description: canViewPrivateContent ? trip.description : "",
     budget:
       canViewPrivateContent && trip.budget !== null
