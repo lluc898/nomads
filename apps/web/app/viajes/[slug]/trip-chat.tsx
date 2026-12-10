@@ -4,6 +4,7 @@ import {
   buildChatTimeline,
   formatSystemMessage,
   CHAT_MESSAGE_MAX_LENGTH,
+  mergeChatMessages,
   formatChatDay,
   translate,
   type ChatMessage,
@@ -25,12 +26,20 @@ const READING_HISTORY_THRESHOLD = 120;
 
 type MessagesPayload = { messages?: ChatMessage[]; message?: string } | null;
 
-async function fetchMessages(slug: string) {
-  const response = await fetch(`/api/trips/${slug}/messages`, {
+async function fetchMessages(slug: string, after?: string) {
+  const search = new URLSearchParams();
+  if (after) search.set("after", after);
+  const query = search.size ? `?${search}` : "";
+  const response = await fetch(`/api/trips/${slug}/messages${query}`, {
     cache: "no-store",
   });
   const payload = (await response.json().catch(() => null)) as MessagesPayload;
-  if (!response.ok) throw new Error(payload?.message ?? "Error");
+  if (!response.ok) {
+    throw Object.assign(new Error(payload?.message ?? "Error"), {
+      status: response.status,
+      code: payload && "code" in payload ? payload.code : undefined,
+    });
+  }
   return payload?.messages ?? [];
 }
 
@@ -50,6 +59,8 @@ export function TripChat({
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const chatMessagesRef = useRef<ChatMessage[]>([]);
+  const loadQueue = useRef<Promise<void>>(Promise.resolve());
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -61,41 +72,61 @@ export function TripChat({
   const lastMessageId = useRef<string | null>(null);
 
   const loadMessages = useCallback(
-    async (quiet = false) => {
+    (quiet = false, full = false) => {
       if (!quiet) {
         setLoading(true);
         setLoadFailed(false);
       }
-      try {
-        setMessages(await fetchMessages(slug));
-        setLoadFailed(false);
-      } catch {
-        if (!quiet) setLoadFailed(true);
-      } finally {
-        if (!quiet) setLoading(false);
-      }
+      const request = loadQueue.current.then(async () => {
+        try {
+          const knownMessages = chatMessagesRef.current;
+          const after = !full ? knownMessages.at(-1)?.id : undefined;
+          let incoming: ChatMessage[];
+          try {
+            incoming = await fetchMessages(slug, after);
+            if (after && incoming.length === 100) {
+              incoming = await fetchMessages(slug);
+            }
+          } catch (caught) {
+            const apiError = caught as { status?: number; code?: string };
+            if (
+              !after ||
+              apiError.status !== 400 ||
+              apiError.code !== "invalid_cursor"
+            )
+              throw caught;
+            incoming = await fetchMessages(slug);
+          }
+          const next = mergeChatMessages(chatMessagesRef.current, incoming);
+          chatMessagesRef.current = next;
+          setMessages(next);
+          setLoadFailed(false);
+        } catch {
+          if (!quiet) setLoadFailed(true);
+        } finally {
+          if (!quiet) setLoading(false);
+        }
+      });
+      loadQueue.current = request.catch(() => undefined);
+      return request;
     },
     [slug],
   );
 
   useEffect(() => {
-    let active = true;
-    fetchMessages(slug)
-      .then((nextMessages) => {
-        if (active) setMessages(nextMessages);
-      })
-      .catch(() => {
-        if (active) setLoadFailed(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    const initialLoad = window.setTimeout(() => void loadMessages(), 0);
     const events = new EventSource(`/api/trips/${slug}/messages/stream`);
     const refresh = () => void loadMessages(true);
+    let opened = false;
+    events.onopen = () => {
+      if (opened) void loadMessages(true, true);
+      opened = true;
+    };
     events.addEventListener("messages", refresh);
     return () => {
-      active = false;
+      window.clearTimeout(initialLoad);
       events.removeEventListener("messages", refresh);
+      events.onopen = null;
       events.close();
     };
   }, [loadMessages, slug]);
@@ -153,7 +184,11 @@ export function TripChat({
               : t("loadError"),
         );
       }
-      setMessages((current) => [...current, payload as ChatMessage]);
+      const next = mergeChatMessages(chatMessagesRef.current, [
+        payload as ChatMessage,
+      ]);
+      chatMessagesRef.current = next;
+      setMessages(next);
       setContent("");
     } catch (caught) {
       setSendError(caught instanceof Error ? caught.message : t("loadError"));

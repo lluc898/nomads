@@ -36,8 +36,14 @@ vi.mock("@/lib/notification-push", () => ({
 const world = setupTestWorld();
 
 const slug = () => routeParams({ slug: tripIds.private.slug });
-const get = (headers?: Record<string, string>) =>
-  read(apiRequest("/api/trips/x/messages", { headers }), slug());
+const get = (headers?: Record<string, string>, after?: string) =>
+  read(
+    apiRequest(
+      `/api/trips/x/messages${after === undefined ? "" : `?after=${after}`}`,
+      { headers },
+    ),
+    slug(),
+  );
 const write = (body: unknown) =>
   send(apiRequest("/api/trips/x/messages", { method: "POST", body }), slug());
 const storedMessages = () => world.database().select().from(messages);
@@ -109,6 +115,146 @@ describe("GET /api/trips/[slug]/messages", () => {
     expect(rows.filter((row) => row.readAt).map((row) => row.userId)).toEqual([
       people.member.id,
     ]);
+  });
+
+  it("rechaza cursores que no sean UUID con código invalid_cursor", async () => {
+    signInAs("member");
+    const response = await get(undefined, "no-es-uuid");
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ code: "invalid_cursor" });
+  });
+
+  it("solo devuelve mensajes posteriores al cursor en orden de tupla", async () => {
+    const database = world.database();
+    const [conversation] = await database
+      .select()
+      .from(conversations)
+      .where(eq(conversations.tripId, tripIds.private.id));
+    const [seedMessage] = await database
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.content, "Hola private"));
+    const createdAt = new Date("2025-03-01T12:00:00.000Z");
+    const ids = ["0040", "0050", "0060", "0070"].map(
+      (suffix) => `00000000-0000-4000-8000-00000000${suffix}`,
+    );
+    await database
+      .update(messages)
+      .set({ createdAt })
+      .where(eq(messages.conversationId, conversation!.id));
+    await database
+      .update(messages)
+      .set({ createdAt: new Date("2025-03-01T11:59:59.000Z") })
+      .where(eq(messages.id, seedMessage!.id));
+    await database.insert(messages).values(
+      ids.map((id) => ({
+        id,
+        conversationId: conversation!.id,
+        senderId: people.owner.id,
+        content: `Cursor ${id.slice(-4)}`,
+        createdAt,
+      })),
+    );
+    signInAs("member");
+
+    const response = await get(undefined, ids[1]);
+    expect(response.status).toBe(200);
+    expect(
+      ((await response.json()) as { messages: { id: string }[] }).messages.map(
+        (message) => message.id,
+      ),
+    ).toEqual(ids.slice(2));
+  });
+
+  it("limita el delta a 100 y rechaza el cursor de otra conversación", async () => {
+    const database = world.database();
+    const [privateConversation] = await database
+      .select()
+      .from(conversations)
+      .where(eq(conversations.tripId, tripIds.private.id));
+    const [publicConversation] = await database
+      .select()
+      .from(conversations)
+      .where(eq(conversations.tripId, tripIds.public.id));
+    const [publicCursor] = await database
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.conversationId, publicConversation!.id));
+    const [privateCursor] = await database
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.conversationId, privateConversation!.id));
+    const createdAt = new Date("2025-04-01T12:00:00.000Z");
+    await database
+      .update(messages)
+      .set({ createdAt: new Date("2025-03-01T12:00:00.000Z") })
+      .where(eq(messages.id, privateCursor!.id));
+    await database.insert(messages).values(
+      Array.from({ length: 101 }, (_, index) => ({
+        id: `10000000-0000-4000-8000-${index.toString().padStart(12, "0")}`,
+        conversationId: privateConversation!.id,
+        senderId: people.owner.id,
+        content: `Delta ${index}`,
+        createdAt,
+      })),
+    );
+    signInAs("member");
+
+    const delta = await get(undefined, privateCursor!.id);
+    expect(delta.status).toBe(200);
+    expect((await delta.json()).messages).toHaveLength(100);
+
+    const wrongConversation = await get(undefined, publicCursor!.id);
+    expect(wrongConversation.status).toBe(400);
+    expect(await wrongConversation.json()).toEqual({ code: "invalid_cursor" });
+  });
+
+  it("conserva los microsegundos al comparar el cursor en SQL", async () => {
+    const database = world.database();
+    const [conversation] = await database
+      .select()
+      .from(conversations)
+      .where(eq(conversations.tripId, tripIds.private.id));
+    const [seedMessage] = await database
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.content, "Hola private"));
+    const cursorId = "00000000-0000-4000-8000-000000000070";
+    const laterSmallerId = "00000000-0000-4000-8000-000000000060";
+    const earlierLargerId = "00000000-0000-4000-8000-000000000080";
+    await database.insert(messages).values(
+      [cursorId, laterSmallerId, earlierLargerId].map((id) => ({
+        id,
+        conversationId: conversation!.id,
+        senderId: people.owner.id,
+        content: `Precisión ${id.slice(-4)}`,
+      })),
+    );
+    await database.execute(sql`
+      update messages set created_at = '2025-05-01T12:00:00.000100Z'::timestamptz
+      where id = ${cursorId}
+    `);
+    await database.execute(sql`
+      update messages set created_at = '2025-05-01T12:00:00.000200Z'::timestamptz
+      where id = ${laterSmallerId}
+    `);
+    await database.execute(sql`
+      update messages set created_at = '2025-05-01T12:00:00.000050Z'::timestamptz
+      where id = ${earlierLargerId}
+    `);
+    await database.execute(sql`
+      update messages set created_at = '2025-01-01T12:00:00.000000Z'::timestamptz
+      where id = ${seedMessage!.id}
+    `);
+    signInAs("member");
+
+    const response = await get(undefined, cursorId);
+    expect(response.status).toBe(200);
+    expect(
+      ((await response.json()) as { messages: { id: string }[] }).messages.map(
+        (message) => message.id,
+      ),
+    ).toEqual([laterSmallerId]);
   });
 });
 
@@ -215,6 +361,22 @@ describe("chat tras abandonar el viaje", () => {
     await memberLeaves();
     await ownerWrites("Después de la salida");
     expect(await (await get()).text()).not.toContain("Después de la salida");
+  });
+
+  it("respeta la fecha de salida también en los deltas", async () => {
+    const [original] = await world
+      .database()
+      .select({ id: messages.id })
+      .from(messages)
+      .where(eq(messages.content, "Hola private"));
+    await memberLeaves();
+    await ownerWrites("Después de la salida");
+
+    const response = await get(undefined, original!.id);
+    expect(response.status).toBe(200);
+    const body = await response.text();
+    expect(body).not.toContain("Después de la salida");
+    expect(body).toContain("Nombre member_user");
   });
 
   it("la bandeja muestra como último mensaje el de su salida", async () => {

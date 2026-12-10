@@ -137,9 +137,16 @@ export function createApiClient({
       return tripDetailSchema.parse(await response.json());
     },
 
-    async getTripChat(token: string, slug: string): Promise<TripChat> {
+    async getTripChat(
+      token: string,
+      slug: string,
+      after?: string,
+    ): Promise<TripChat> {
+      const search = new URLSearchParams();
+      if (after) search.set("after", after);
+      const query = search.size ? `?${search}` : "";
       const response = await fetcher(
-        `${baseUrl}/trips/${encodeURIComponent(slug)}/messages`,
+        `${baseUrl}/trips/${encodeURIComponent(slug)}/messages${query}`,
         { headers: authorization(token) },
       );
       if (!response.ok) throw await apiError(response);

@@ -5,8 +5,10 @@ import {
   CHAT_MESSAGE_MAX_LENGTH,
   formatChatDay,
   formatParticipants,
+  mergeChatMessages,
   type ChatMessage,
   type TripDetail,
+  type TripChat as TripChatPayload,
 } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -62,6 +64,8 @@ export function TripChat({
   const initialScrollDone = useRef(false);
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  const loadQueue = useRef<Promise<void>>(Promise.resolve());
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -90,44 +94,51 @@ export function TripChat({
   }, [t]);
 
   const loadMessages = useCallback(
-    async (quiet = false) => {
-      try {
-        const result = await getTripChat(slug);
-        setMessages(result.messages);
-        setError(null);
-      } catch (caught) {
-        if (!quiet)
-          setError(
-            caught instanceof Error
-              ? caught.message
-              : tRef.current("unexpectedError"),
-          );
-      } finally {
-        if (!quiet) setLoading(false);
-      }
+    (quiet = false, full = false) => {
+      const request = loadQueue.current.then(async () => {
+        try {
+          const knownMessages = messagesRef.current;
+          const after = !full ? knownMessages.at(-1)?.id : undefined;
+          let result: TripChatPayload;
+          try {
+            result = await getTripChat(slug, after);
+            if (after && result.messages.length === 100) {
+              result = await getTripChat(slug);
+            }
+          } catch (caught) {
+            const apiError = caught as { status?: number; code?: string };
+            if (
+              !after ||
+              apiError.status !== 400 ||
+              apiError.code !== "invalid_cursor"
+            )
+              throw caught;
+            result = await getTripChat(slug);
+          }
+          const next = mergeChatMessages(messagesRef.current, result.messages);
+          messagesRef.current = next;
+          setMessages(next);
+          setError(null);
+        } catch (caught) {
+          if (!quiet)
+            setError(
+              caught instanceof Error
+                ? caught.message
+                : tRef.current("unexpectedError"),
+            );
+        } finally {
+          if (!quiet) setLoading(false);
+        }
+      });
+      loadQueue.current = request.catch(() => undefined);
+      return request;
     },
     [getTripChat, slug],
   );
 
   useEffect(() => {
-    let active = true;
-    getTripChat(slug)
-      .then((result) => {
-        if (!active) return;
-        setMessages(result.messages);
-        setError(null);
-      })
-      .catch((caught) => {
-        if (active)
-          setError(
-            caught instanceof Error
-              ? caught.message
-              : tRef.current("unexpectedError"),
-          );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    void loadMessages();
+    let connected = false;
     const controller = new AbortController();
     const stopReconnect = startSseReconnect({
       connect: (onConnected) =>
@@ -135,13 +146,16 @@ export function TripChat({
           slug,
           () => void loadMessages(true),
           controller.signal,
-          onConnected,
+          () => {
+            if (connected) void loadMessages(true, true);
+            connected = true;
+            onConnected();
+          },
         ),
       signal: controller.signal,
       onUnauthorized: handleUnauthorized,
     });
     return () => {
-      active = false;
       controller.abort();
       stopReconnect();
     };
@@ -203,7 +217,9 @@ export function TripChat({
     try {
       const message = await sendTripMessage(slug, nextContent);
       forceScroll.current = true;
-      setMessages((current) => [...current, message]);
+      const next = mergeChatMessages(messagesRef.current, [message]);
+      messagesRef.current = next;
+      setMessages(next);
       setContent("");
     } catch (caught) {
       setError(

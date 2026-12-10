@@ -26,6 +26,7 @@ export class TripChatNotFoundError extends Error {}
 export class TripChatAccessError extends Error {}
 export class TripChatRateLimitError extends Error {}
 export class TripChatUnavailableError extends Error {}
+export class TripChatCursorError extends Error {}
 
 const MAX_MESSAGES_PER_MINUTE = 20;
 const chatSubscribers = new Map<string, Set<() => void>>();
@@ -133,6 +134,7 @@ export async function listTripMessages(
   database: Database,
   slug: string,
   userId: string,
+  after?: string,
 ): Promise<ChatMessage[]> {
   const trip = await requireTripChatAccess(database, slug, userId);
   const [conversation] = await database
@@ -141,6 +143,59 @@ export async function listTripMessages(
     .where(eq(conversations.tripId, trip.id))
     .limit(1);
   if (!conversation) return [];
+
+  if (after) {
+    const [cursor] = await database
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.id, after),
+          eq(messages.conversationId, conversation.id),
+        ),
+      )
+      .limit(1);
+    if (!cursor)
+      throw new TripChatCursorError("El cursor no pertenece a este chat.");
+
+    const rows = await database
+      .select({
+        id: messages.id,
+        content: messages.content,
+        kind: messages.kind,
+        systemAction: messages.systemAction,
+        createdAt: messages.createdAt,
+        senderId: users.id,
+        senderName: users.name,
+        senderUsername: users.username,
+        senderImage: users.image,
+      })
+      .from(messages)
+      .innerJoin(users, eq(users.id, messages.senderId))
+      .where(
+        and(
+          eq(messages.conversationId, conversation.id),
+          sql`(${messages.createdAt}, ${messages.id}) > (
+            select cursor.created_at, cursor.id
+            from ${messages} cursor
+            where cursor.id = ${after}
+              and cursor.conversation_id = ${conversation.id}
+          )`,
+          // Quien abandonó el viaje no ve nada posterior a su salida.
+          // La fecha permanece en SQL para conservar la precisión de PostgreSQL.
+          trip.leftParticipantId
+            ? lte(
+                messages.createdAt,
+                sql`(select ${tripParticipants.respondedAt} from ${tripParticipants} where ${tripParticipants.id} = ${trip.leftParticipantId})`,
+              )
+            : undefined,
+        ),
+      )
+      .orderBy(messages.createdAt, messages.id)
+      .limit(100);
+
+    return rows.map((row) => toChatMessage(row, userId));
+  }
 
   const rows = await database
     .select({
