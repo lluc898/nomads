@@ -64,8 +64,10 @@ jobs:
       - run: pnpm build
 
       # The cache action saves in its post-job step, after this cleanup.
-      - name: Prune Turbo cache entries older than seven days
+      - name: Prune Turbo and Next.js cache entries older than seven days
         run: |
-          if [ -d .turbo/cache ]; then
-            find .turbo/cache -type f -mmin +10080 -delete
-          fi
+          for cache_dir in .turbo/cache apps/web/.next/cache; do
+            if [ -d "$cache_dir" ]; then
+              find "$cache_dir" -type f -mmin +10080 -delete
+            fi
+          done
