@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   markNotificationsReadSchema,
+  notificationBodyKey,
   notificationCenterSchema,
+  notificationTextForLocale,
+  notificationTitleKey,
   pushTokenInputSchema,
 } from "./notifications";
 
@@ -41,5 +44,75 @@ describe("notification contracts", () => {
         locale: "es",
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("notification text", () => {
+  it.each([
+    [
+      "join_request",
+      "Ana quiere unirse a Islandia.",
+      "Ana wants to join Iceland.",
+    ],
+    [
+      "join_accepted",
+      "Tu solicitud para Islandia ha sido aceptada.",
+      "Your request to join Iceland was accepted.",
+    ],
+    [
+      "join_rejected",
+      "Tu solicitud para Islandia no ha sido aceptada.",
+      "Your request to join Iceland was not accepted.",
+    ],
+    [
+      "participant_joined",
+      "Ana se ha unido a Islandia.",
+      "Ana joined Iceland.",
+    ],
+    ["chat_message", "Ana: ¡Nos vemos!", "Ana: See you!"],
+  ] as const)(
+    "formats %s consistently in Spanish and English",
+    (type, es, en) => {
+      const input = {
+        type,
+        actorName: "Ana",
+        tripTitle: "Islandia",
+        preview: "¡Nos vemos!",
+      };
+
+      expect(notificationTextForLocale("es", input)).toBe(es);
+      expect(
+        notificationTextForLocale("en", {
+          ...input,
+          tripTitle: "Iceland",
+          preview: "See you!",
+        }),
+      ).toBe(en);
+    },
+  );
+
+  it("uses the localized traveler fallback and an empty preview for null values", () => {
+    expect(
+      notificationTextForLocale("es", {
+        type: "chat_message",
+        actorName: null,
+        tripTitle: "Islandia",
+        preview: null,
+      }),
+    ).toBe("Un viajero: ");
+    expect(
+      notificationTextForLocale("en", {
+        type: "join_request",
+        actorName: null,
+        tripTitle: "Iceland",
+        preview: null,
+      }),
+    ).toBe("A traveler wants to join Iceland.");
+  });
+
+  it("maps notification titles and bodies to shared translation keys", () => {
+    expect(notificationTitleKey("chat_message")).toBe("newChatMessage");
+    expect(notificationTitleKey("join_request")).toBe("tripNotification");
+    expect(notificationBodyKey("join_request")).toBe("notificationJoinRequest");
   });
 });

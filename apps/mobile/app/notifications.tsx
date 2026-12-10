@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { notificationText } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -14,7 +15,6 @@ import { Avatar } from "@/components/avatar";
 import { ErrorState, RowsSkeleton } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
-import { notificationText } from "@/lib/notification-copy";
 import { useNotifications } from "@/lib/notifications-context";
 
 export default function NotificationsScreen() {

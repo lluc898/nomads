@@ -1,9 +1,9 @@
 import { getPushDeliveries, type Database } from "@viajeroshub/database";
 import {
   isSupportedLocale,
+  notificationTextForLocale,
+  notificationTitleKey,
   translate,
-  type NotificationType,
-  type TranslationKey,
 } from "@viajeroshub/shared";
 
 export async function sendNotificationPushes(
@@ -14,16 +14,11 @@ export async function sendNotificationPushes(
   if (!deliveries.length) return;
   const messages = deliveries.map((delivery) => {
     const locale = isSupportedLocale(delivery.locale) ? delivery.locale : "es";
-    const actor = delivery.actorName ?? translate(locale, "aTraveler");
     return {
       to: delivery.token,
       sound: "default",
       title: translate(locale, notificationTitleKey(delivery.type)),
-      body: translate(locale, notificationBodyKey(delivery.type), {
-        actor,
-        trip: delivery.tripTitle,
-        preview: delivery.preview ?? "",
-      }),
+      body: notificationTextForLocale(locale, delivery),
       data: { tripSlug: delivery.tripSlug },
       threadId: `trip-${delivery.tripSlug}`,
     };
@@ -40,19 +35,4 @@ export async function sendNotificationPushes(
     },
     body: JSON.stringify(messages),
   }).catch(() => undefined);
-}
-
-export function notificationTitleKey(type: NotificationType): TranslationKey {
-  return type === "chat_message" ? "newChatMessage" : "tripNotification";
-}
-
-export function notificationBodyKey(type: NotificationType): TranslationKey {
-  const keys: Record<NotificationType, TranslationKey> = {
-    join_request: "notificationJoinRequest",
-    join_accepted: "notificationJoinAccepted",
-    join_rejected: "notificationJoinRejected",
-    participant_joined: "notificationParticipantJoined",
-    chat_message: "notificationChatMessage",
-  };
-  return keys[type];
 }
