@@ -27,6 +27,9 @@ function controlledStream() {
     close() {
       controller.close();
     },
+    error(error: unknown) {
+      controller.error(error);
+    },
     async waitForPull(target: number) {
       while (pullCount < target) {
         await new Promise<void>((resolve) => pullWaiters.push(resolve));
@@ -66,7 +69,7 @@ describe("subscribeTripChat", () => {
     await body.waitForPull(2);
     expect(onMessages).not.toHaveBeenCalled();
 
-    body.enqueue("ages\n\ndata: {}\n\n");
+    body.enqueue("ages\ndata: {}\n\n");
     body.close();
     await done;
 
@@ -78,7 +81,7 @@ describe("subscribeTripChat", () => {
       start(controller) {
         controller.enqueue(
           new TextEncoder().encode(
-            "event: messages\n\ndata: one\n\nevent: ping\n\n: keepalive\n\nevent: messages\n\ndata: two\n\n",
+            "event: messages\ndata: one\n\nevent: ping\n\n: keepalive\n\nevent: messages\ndata: two\n\n",
           ),
         );
         controller.close();
@@ -176,27 +179,44 @@ describe("subscribeTripChat", () => {
     );
   });
 
-  it("stops after abort and finishes when the fetch stream is cancelled", async () => {
+  it("stops reading chunks when onMessages aborts the signal", async () => {
+    const abort = new AbortController();
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          new TextEncoder().encode("event: messages\ndata: first\n\n"),
+        );
+        controller.enqueue(
+          new TextEncoder().encode("event: messages\ndata: second\n\n"),
+        );
+        controller.close();
+      },
+    });
+    const { api } = apiWithResponse(new Response(body));
+    const onMessages = vi.fn(() => {
+      if (onMessages.mock.calls.length === 1) abort.abort();
+    });
+
+    await api.subscribeTripChat("token", "trip", onMessages, abort.signal);
+
+    expect(onMessages).toHaveBeenCalledOnce();
+  });
+
+  it("rejects when abort errors a pending stream read", async () => {
     const body = controlledStream();
     const abort = new AbortController();
-    abort.signal.addEventListener("abort", () => body.close(), { once: true });
-    const { api } = apiWithResponse(new Response(body.stream));
-    const onMessages = vi.fn();
-    const done = api.subscribeTripChat(
-      "token",
-      "trip",
-      onMessages,
-      abort.signal,
+    abort.signal.addEventListener(
+      "abort",
+      () => body.error(new DOMException("Aborted", "AbortError")),
+      { once: true },
     );
+    const { api } = apiWithResponse(new Response(body.stream));
+    const done = api.subscribeTripChat("token", "trip", vi.fn(), abort.signal);
 
     await body.waitForPull(1);
-    body.enqueue("event: messages\n\ndata: first\n\n");
-    await body.waitForPull(2);
-    expect(onMessages).toHaveBeenCalledOnce();
-
     abort.abort();
-    await expect(done).resolves.toBeUndefined();
-    expect(onMessages).toHaveBeenCalledOnce();
+
+    await expect(done).rejects.toMatchObject({ name: "AbortError" });
   });
 
   // The parser currently only splits on LF; CRLF support needs a production fix.
@@ -241,7 +261,7 @@ describe("subscribeNotifications", () => {
     expect(onNotifications).not.toHaveBeenCalled();
 
     body.enqueue(
-      "cations\n\ndata: one\n\nevent: notifications\n\ndata: two\n\nevent: ping\n\n: keepalive\n\n",
+      "cations\ndata: one\n\nevent: notifications\ndata: two\n\nevent: ping\n\n: keepalive\n\n",
     );
     body.close();
     await done;
