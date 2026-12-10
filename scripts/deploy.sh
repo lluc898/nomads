@@ -52,9 +52,9 @@ deploy_mobile() {
 }
 
 case "$TARGET" in
-  web) deploy_web ;;
+  web) deploy_web; "$ROOT/scripts/e2e-after-deploy.sh" ;;
   mobile) deploy_mobile ;;
-  all) deploy_web && deploy_mobile ;;
+  all) deploy_web; deploy_mobile; "$ROOT/scripts/e2e-after-deploy.sh" ;;
   *)
     echo "Uso: $0 [web|mobile|all]" >&2
     exit 1
