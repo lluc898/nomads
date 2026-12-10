@@ -2,6 +2,7 @@ import {
   messages,
   notifications,
   tripLinks,
+  getTripDetail,
   joinTrip,
   TripUnavailableError,
   tripParticipants,
@@ -153,6 +154,20 @@ describe("GET /api/trips", () => {
 });
 
 describe("GET /api/trips/[slug] disponibilidad por fecha", () => {
+  it("calcula returnDateIsPast en la lectura inicial sin consulta duplicada", async () => {
+    const database = world.database();
+    const selectSpy = vi.spyOn(database, "select");
+    try {
+      const result = await getTripDetail(database, tripIds.public.slug);
+
+      expect(result?.returnDateIsPast).toBe(false);
+      // Viaje, imagen, creador, origen, destino, integrantes y enlaces.
+      expect(selectSpy).toHaveBeenCalledTimes(7);
+    } finally {
+      selectSpy.mockRestore();
+    }
+  });
+
   it.each([
     ["fecha futura", "2099-06-05", false],
     ["fecha pasada", sql`(now() at time zone 'Europe/Madrid')::date - 1`, true],
