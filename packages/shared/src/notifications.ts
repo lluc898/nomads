@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { translate, type SupportedLocale, type TranslationKey } from "./i18n";
+
 export const notificationTypeSchema = z.enum([
   "join_request",
   "join_accepted",
@@ -48,3 +50,49 @@ export type NotificationType = z.infer<typeof notificationTypeSchema>;
 export type TripNotificationPreferences = z.infer<
   typeof tripNotificationPreferencesSchema
 >;
+
+const notificationBodyKeys: Record<NotificationType, TranslationKey> = {
+  join_request: "notificationJoinRequest",
+  join_accepted: "notificationJoinAccepted",
+  join_rejected: "notificationJoinRejected",
+  participant_joined: "notificationParticipantJoined",
+  chat_message: "notificationChatMessage",
+};
+
+export function notificationBodyKey(type: NotificationType): TranslationKey {
+  return notificationBodyKeys[type];
+}
+
+export function notificationTitleKey(type: NotificationType): TranslationKey {
+  return type === "chat_message" ? "newChatMessage" : "tripNotification";
+}
+
+type NotificationTextInput = Pick<
+  AppNotification,
+  "type" | "actorName" | "tripTitle" | "preview"
+>;
+
+type TranslateNotificationText = (
+  key: TranslationKey,
+  values?: Record<string, string | number>,
+) => string;
+
+export function notificationText(
+  input: NotificationTextInput,
+  t: TranslateNotificationText,
+) {
+  return t(notificationBodyKey(input.type), {
+    actor: input.actorName ?? t("aTraveler"),
+    trip: input.tripTitle,
+    preview: input.preview ?? "",
+  });
+}
+
+export function notificationTextForLocale(
+  locale: SupportedLocale,
+  input: NotificationTextInput,
+) {
+  return notificationText(input, (key, values) =>
+    translate(locale, key, values),
+  );
+}
