@@ -5,14 +5,8 @@ import type {
   TripFilters,
 } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { HomeSearch } from "@/components/home-search";
@@ -20,6 +14,7 @@ import { TripCard } from "@/components/trip-card";
 import { TripFiltersModal } from "@/components/trip-filters-modal";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
+import { appendUniqueTrips } from "@/lib/search-results";
 import {
   countActiveTripFilters,
   type TripFilterDraft,
@@ -56,6 +51,13 @@ export default function SearchResultsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const renderTrip = useCallback(
+    ({ item }: { item: TripCardData }) => (
+      <TripCard trip={item} locale={locale} />
+    ),
+    [locale],
+  );
+
   useEffect(() => {
     if (!search) return;
     let active = true;
@@ -83,6 +85,60 @@ export default function SearchResultsScreen() {
     };
   }, [applied, locale, reloadKey, search, t]);
 
+  const dateLabel = search ? formatDates(search, locale) : "";
+  const activeFilters = countActiveTripFilters(applied.draft);
+
+  const applyFilters = useCallback((next: typeof applied) => {
+    setFiltering(false);
+    setLoading(true);
+    setError(null);
+    setLoadingMore(false);
+    setLoadMoreError(null);
+    setApplied({ draft: next.draft, filters: next.filters });
+  }, []);
+
+  const retrySearch = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadKey((current) => current + 1);
+  }, []);
+
+  const submitEditedSearch = useCallback(
+    (nextSearch: TripSearchSelection) => {
+      setLoading(true);
+      setError(null);
+      setSearch(nextSearch);
+      setEditing(false);
+      router.setParams(serializeTripSearch(nextSearch));
+    },
+    [router],
+  );
+
+  const loadMore = useCallback(() => {
+    if (!search || !nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setLoadMoreError(null);
+    const requested = generation.current;
+    api
+      .listTrips({
+        ...tripQuery(search, applied.filters, locale),
+        cursor: nextCursor,
+        includeTotal: false,
+      })
+      .then((page) => {
+        if (requested !== generation.current) return;
+        setTrips((current) => appendUniqueTrips(current, page.items));
+        setNextCursor(page.nextCursor);
+      })
+      .catch((caught: unknown) => {
+        if (requested !== generation.current) return;
+        setLoadMoreError(
+          caught instanceof Error ? caught.message : t("searchError"),
+        );
+      })
+      .finally(() => setLoadingMore(false));
+  }, [applied.filters, locale, loadingMore, nextCursor, search, t]);
+
   if (!search) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-slate-50 px-6">
@@ -100,17 +156,105 @@ export default function SearchResultsScreen() {
     );
   }
 
-  const dateLabel = formatDates(search, locale);
-  const activeFilters = countActiveTripFilters(applied.draft);
+  const listHeader = (
+    <View>
+      {editing ? (
+        <View className="mb-6">
+          <HomeSearch
+            key={`${search.origin.id}-${search.destination.id}-${dateLabel}`}
+            initialValue={search}
+            loading={loading}
+            onSubmit={submitEditedSearch}
+          />
+        </View>
+      ) : null}
 
-  function applyFilters(next: typeof applied) {
-    setFiltering(false);
-    setLoading(true);
-    setError(null);
-    setLoadingMore(false);
-    setLoadMoreError(null);
-    setApplied({ draft: next.draft, filters: next.filters });
-  }
+      {!loading && !error ? (
+        <View className="mb-4 flex-row items-end justify-between">
+          <View>
+            <Text className="text-xl font-extrabold text-slate-950">
+              {t("availableTrips")}
+            </Text>
+            <Text className="mt-1 text-sm text-slate-500">
+              {t("resultsFound", { count: total ?? trips.length })}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      {loading ? <SearchSkeleton /> : null}
+
+      {error && !loading ? (
+        <View className="rounded-2xl border border-red-200 bg-white p-5">
+          <Text className="text-lg font-extrabold text-slate-950">
+            {t("searchError")}
+          </Text>
+          <Text className="mt-2 leading-6 text-slate-600">{error}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={retrySearch}
+            className="mt-4 min-h-12 items-center justify-center rounded-xl bg-brand-500 px-5"
+          >
+            <Text className="font-bold text-white">{t("retry")}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {!loading && !error && !trips.length ? (
+        <View className="rounded-3xl border border-slate-200 bg-white p-6">
+          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
+            <Feather aria-hidden name="search" size={26} color="#0857C9" />
+          </View>
+          <Text className="mt-5 text-xl font-extrabold text-slate-950">
+            {t(activeFilters ? "noTripsFilters" : "noTripsRoute")}
+          </Text>
+          <Text className="mt-2 leading-6 text-slate-600">
+            {t(activeFilters ? "noTripsFiltersHelp" : "noTripsHelp")}
+          </Text>
+          {activeFilters ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => applyFilters({ draft: {}, filters: {} })}
+              className="mt-5 min-h-12 items-center justify-center rounded-xl bg-brand-500 px-5"
+            >
+              <Text className="font-bold text-white">{t("filterClear")}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setEditing(true)}
+            className="mt-5 min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-brand-50 px-5"
+          >
+            <Text className="font-bold text-brand-600">
+              {t("modifySearch")}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const listFooter = (
+    <View>
+      {!loading && !error && nextCursor ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={loadingMore}
+          onPress={loadMore}
+          className="min-h-12 items-center justify-center rounded-full border border-blue-200 bg-white px-6 active:bg-brand-50 disabled:opacity-60"
+        >
+          <Text className="font-bold text-brand-600">
+            {loadingMore ? `${t("loadMoreTrips")}…` : t("loadMoreTrips")}
+          </Text>
+        </Pressable>
+      ) : null}
+      {loadMoreError ? (
+        <Text className="mt-3 text-center text-sm font-semibold text-red-700">
+          {loadMoreError}
+        </Text>
+      ) : null}
+    </View>
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
@@ -193,7 +337,14 @@ export default function SearchResultsScreen() {
         />
       ) : null}
 
-      <ScrollView
+      <FlatList
+        data={!loading && !error ? trips : []}
+        keyExtractor={(trip) => trip.id}
+        renderItem={renderTrip}
+        ListHeaderComponent={listHeader}
+        ListFooterComponent={listFooter}
+        initialNumToRender={6}
+        windowSize={7}
         contentContainerClassName="px-5 pb-10 pt-5"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -208,137 +359,7 @@ export default function SearchResultsScreen() {
             }}
           />
         }
-      >
-        {editing ? (
-          <View className="mb-6">
-            <HomeSearch
-              key={`${search.origin.id}-${search.destination.id}-${dateLabel}`}
-              initialValue={search}
-              loading={loading}
-              onSubmit={(nextSearch) => {
-                setLoading(true);
-                setError(null);
-                setSearch(nextSearch);
-                setEditing(false);
-                router.setParams(serializeTripSearch(nextSearch));
-              }}
-            />
-          </View>
-        ) : null}
-
-        {!loading && !error ? (
-          <View className="mb-4 flex-row items-end justify-between">
-            <View>
-              <Text className="text-xl font-extrabold text-slate-950">
-                {t("availableTrips")}
-              </Text>
-              <Text className="mt-1 text-sm text-slate-500">
-                {t("resultsFound", { count: total ?? trips.length })}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-
-        {loading ? <SearchSkeleton /> : null}
-
-        {error && !loading ? (
-          <View className="rounded-2xl border border-red-200 bg-white p-5">
-            <Text className="text-lg font-extrabold text-slate-950">
-              {t("searchError")}
-            </Text>
-            <Text className="mt-2 leading-6 text-slate-600">{error}</Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setLoading(true);
-                setError(null);
-                setReloadKey((current) => current + 1);
-              }}
-              className="mt-4 min-h-12 items-center justify-center rounded-xl bg-brand-500 px-5"
-            >
-              <Text className="font-bold text-white">{t("retry")}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {!loading && !error && !trips.length ? (
-          <View className="rounded-3xl border border-slate-200 bg-white p-6">
-            <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-50">
-              <Feather aria-hidden name="search" size={26} color="#0857C9" />
-            </View>
-            <Text className="mt-5 text-xl font-extrabold text-slate-950">
-              {t(activeFilters ? "noTripsFilters" : "noTripsRoute")}
-            </Text>
-            <Text className="mt-2 leading-6 text-slate-600">
-              {t(activeFilters ? "noTripsFiltersHelp" : "noTripsHelp")}
-            </Text>
-            {activeFilters ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => applyFilters({ draft: {}, filters: {} })}
-                className="mt-5 min-h-12 items-center justify-center rounded-xl bg-brand-500 px-5"
-              >
-                <Text className="font-bold text-white">{t("filterClear")}</Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setEditing(true)}
-              className="mt-5 min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-brand-50 px-5"
-            >
-              <Text className="font-bold text-brand-600">
-                {t("modifySearch")}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {!loading && !error
-          ? trips.map((trip) => (
-              <TripCard key={trip.id} trip={trip} locale={locale} />
-            ))
-          : null}
-
-        {!loading && !error && nextCursor ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={loadingMore}
-            onPress={() => {
-              setLoadingMore(true);
-              setLoadMoreError(null);
-              const requested = generation.current;
-              api
-                .listTrips({
-                  ...tripQuery(search, applied.filters, locale),
-                  cursor: nextCursor,
-                  includeTotal: false,
-                })
-                .then((page) => {
-                  if (requested !== generation.current) return;
-                  setTrips((current) => [...current, ...page.items]);
-                  setNextCursor(page.nextCursor);
-                })
-                .catch((caught: unknown) => {
-                  if (requested !== generation.current) return;
-                  setLoadMoreError(
-                    caught instanceof Error ? caught.message : t("searchError"),
-                  );
-                })
-                .finally(() => setLoadingMore(false));
-            }}
-            className="min-h-12 items-center justify-center rounded-full border border-blue-200 bg-white px-6 active:bg-brand-50 disabled:opacity-60"
-          >
-            <Text className="font-bold text-brand-600">
-              {loadingMore ? `${t("loadMoreTrips")}…` : t("loadMoreTrips")}
-            </Text>
-          </Pressable>
-        ) : null}
-        {loadMoreError ? (
-          <Text className="mt-3 text-center text-sm font-semibold text-red-700">
-            {loadMoreError}
-          </Text>
-        ) : null}
-      </ScrollView>
+      />
     </SafeAreaView>
   );
 }
