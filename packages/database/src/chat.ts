@@ -29,6 +29,9 @@ export class TripChatUnavailableError extends Error {}
 export class TripChatCursorError extends Error {}
 
 const MAX_MESSAGES_PER_MINUTE = 20;
+// Relee el último minuto para recuperar mensajes cuya transacción confirmó tarde;
+// el cliente deduplica los mensajes que ya recibió.
+const CHAT_MESSAGE_CURSOR_OVERLAP_SECONDS = 60;
 const chatSubscribers = new Map<string, Set<() => void>>();
 let chatListener: ReturnType<Database["$client"]["listen"]> | null = null;
 
@@ -175,12 +178,12 @@ export async function listTripMessages(
       .where(
         and(
           eq(messages.conversationId, conversation.id),
-          sql`(${messages.createdAt}, ${messages.id}) > (
-            select cursor.created_at, cursor.id
+          sql`${messages.createdAt} >= (
+            select cursor.created_at
             from ${messages} cursor
             where cursor.id = ${after}
               and cursor.conversation_id = ${conversation.id}
-          )`,
+          ) - ${CHAT_MESSAGE_CURSOR_OVERLAP_SECONDS} * interval '1 second'`,
           // Quien abandonó el viaje no ve nada posterior a su salida.
           // La fecha permanece en SQL para conservar la precisión de PostgreSQL.
           trip.leftParticipantId
@@ -191,10 +194,10 @@ export async function listTripMessages(
             : undefined,
         ),
       )
-      .orderBy(messages.createdAt, messages.id)
+      .orderBy(desc(messages.createdAt), desc(messages.id))
       .limit(100);
 
-    return rows.map((row) => toChatMessage(row, userId));
+    return rows.reverse().map((row) => toChatMessage(row, userId));
   }
 
   const rows = await database
