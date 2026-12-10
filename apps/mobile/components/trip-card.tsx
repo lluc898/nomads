@@ -7,6 +7,7 @@ import {
   type TripCard as TripCardData,
 } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
+import { memo } from "react";
 import {
   Image,
   Linking,
@@ -22,7 +23,7 @@ const tones = {
   forest: "bg-emerald-700",
 };
 
-export function TripCard({
+export const TripCard = memo(function TripCard({
   trip,
   locale = "es",
 }: {
@@ -132,4 +133,4 @@ export function TripCard({
       </View>
     </Pressable>
   );
-}
+});
