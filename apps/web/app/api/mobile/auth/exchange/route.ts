@@ -2,7 +2,10 @@ import {
   deleteExpiredMobileAuthData,
   exchangeMobileAuthCode,
 } from "@viajeroshub/database";
-import { mobileAuthExchangeSchema } from "@viajeroshub/shared";
+import {
+  mobileAuthExchangeResponseSchema,
+  mobileAuthExchangeSchema,
+} from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
 import { readJsonBody } from "@/lib/http/read-body";
@@ -59,5 +62,10 @@ export async function POST(request: Request) {
     console.warn("Mobile auth cleanup failed", error),
   );
 
-  return Response.json({ token, expiresInDays: MOBILE_SESSION_DAYS });
+  return Response.json(
+    mobileAuthExchangeResponseSchema.parse({
+      token,
+      expiresInDays: MOBILE_SESSION_DAYS,
+    }),
+  );
 }

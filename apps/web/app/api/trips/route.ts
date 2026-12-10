@@ -11,6 +11,7 @@ import {
   searchTripParamsSchema,
   tripFilterNames,
   tripFiltersSchema,
+  tripCardPageSchema,
 } from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
@@ -84,7 +85,7 @@ export async function GET(request: Request) {
     limit: parseTripLimit(url.searchParams.get("limit")),
     includeTotal: hasSearch && url.searchParams.get("includeTotal") !== "false",
   });
-  return Response.json(page, {
+  return Response.json(tripCardPageSchema.parse(page), {
     headers: {
       "Cache-Control": mine
         ? "private, no-store"

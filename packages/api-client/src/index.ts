@@ -14,9 +14,11 @@ import {
   tripJoinResultSchema,
   tripLifecycleResultSchema,
   tripJoinReviewSchema,
+  tripJoinReviewResultSchema,
   tripNotificationPreferencesSchema,
   tripConversationCenterSchema,
   tripChatSchema,
+  mobileAuthExchangeResponseSchema,
   usernameAvailabilitySchema,
   type CreateTripInput,
   type ChatMessage,
@@ -273,6 +275,7 @@ export function createApiClient({
         },
       );
       if (!response.ok) throw await apiError(response);
+      return tripJoinReviewResultSchema.parse(await response.json());
     },
 
     async listNotifications(token: string): Promise<NotificationCenter> {
@@ -400,11 +403,8 @@ export function createApiClient({
         body: JSON.stringify({ code, verifier }),
       });
       if (!response.ok) throw await apiError(response);
-      const payload = (await response.json()) as { token?: unknown };
-      if (typeof payload.token !== "string") {
-        throw new Error("La respuesta de acceso no es válida.");
-      }
-      return payload.token;
+      return mobileAuthExchangeResponseSchema.parse(await response.json())
+        .token;
     },
 
     async getMobileProfile(token: string): Promise<MobileProfile> {

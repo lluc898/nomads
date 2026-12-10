@@ -1,5 +1,8 @@
 import { isUsernameAvailable } from "@viajeroshub/database";
-import { usernameSchema, type UsernameAvailability } from "@viajeroshub/shared";
+import {
+  usernameAvailabilitySchema,
+  usernameSchema,
+} from "@viajeroshub/shared";
 
 import { getDatabase } from "@/lib/database";
 import {
@@ -31,9 +34,9 @@ export async function GET(request: Request, { params }: RouteContext) {
     return Response.json({ available: false, valid: false }, { status: 400 });
   }
 
-  const availability: UsernameAvailability = {
+  const availability = usernameAvailabilitySchema.parse({
     available: await isUsernameAvailable(getDatabase(), result.data),
-  };
+  });
 
   return Response.json({
     ...availability,
