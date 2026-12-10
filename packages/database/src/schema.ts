@@ -179,14 +179,6 @@ export const airports = pgTable(
   ],
 );
 
-export const geoPlaces = pgTable("geo_places", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: varchar("name", { length: 160 }).notNull(),
-  type: varchar("type", { length: 32 }).notNull(),
-  countryCode: varchar("country_code", { length: 2 }).notNull(),
-  parentId: uuid("parent_id"),
-});
-
 export const trips = pgTable(
   "trips",
   {
@@ -196,10 +188,6 @@ export const trips = pgTable(
       .notNull(),
     title: varchar("title", { length: 160 }).notNull(),
     slug: varchar("slug", { length: 180 }).notNull().unique(),
-    originPlaceId: uuid("origin_place_id").references(() => geoPlaces.id),
-    destinationPlaceId: uuid("destination_place_id").references(
-      () => geoPlaces.id,
-    ),
     originCountryCode: varchar("origin_country_code", { length: 2 }).references(
       () => countries.code,
     ),

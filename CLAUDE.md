@@ -70,7 +70,6 @@ Tablas mínimas:
 - `messages`
 - `affiliate_clicks`
 - `affiliate_rules`
-- `geo_places`
 - `reports`
 
 Campos clave de `trips`:
@@ -81,8 +80,11 @@ Campos clave de `trips`:
   creatorId: uuid
   title: string
   slug: string
-  originPlaceId: uuid | null
-  destinationPlaceId: uuid | null
+  originCountryCode: string | null
+  originAirportId: int | null
+  destinationCountryCode: string | null
+  destinationAirportId: int | null
+  destinationAnywhere: boolean
   departureDate: date | null
   returnDate: date | null
   flexibleMonth: date | null
@@ -94,6 +96,8 @@ Campos clave de `trips`:
   description: text
 }
 ```
+
+El origen y destino se representan con códigos de país, aeropuertos y `destinationAnywhere`.
 
 ## Búsqueda
 
