@@ -9,6 +9,7 @@ import {
 
 import { getDatabase } from "@/lib/database";
 import { readJsonBody } from "@/lib/http/read-body";
+import { noStore, unauthorized } from "@/lib/http/responses";
 import { authenticatedUserId } from "@/lib/request-auth";
 
 export async function GET(request: Request) {
@@ -28,12 +29,4 @@ export async function PATCH(request: Request) {
     return Response.json({ message: "Solicitud no válida." }, { status: 400 });
   await markUserNotificationsRead(getDatabase(), userId, parsed.data);
   return new Response(null, { status: 204, headers: noStore().headers });
-}
-
-function unauthorized() {
-  return Response.json({ message: "No autorizado." }, { status: 401 });
-}
-
-function noStore() {
-  return { headers: { "Cache-Control": "private, no-store" } };
 }

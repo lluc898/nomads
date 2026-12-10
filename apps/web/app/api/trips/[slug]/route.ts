@@ -1,9 +1,8 @@
 import { getTripDetail } from "@viajeroshub/database";
 import { isSupportedLocale, tripDetailSchema } from "@viajeroshub/shared";
 
-import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
-import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import { authenticatedUserId } from "@/lib/request-auth";
 import { createTripLinkAccess } from "@/lib/trip-link-access";
 
 export async function GET(
@@ -65,11 +64,4 @@ export async function GET(
     }),
     { headers: { "Cache-Control": "private, no-store" } },
   );
-}
-
-async function authenticatedUserId(request: Request) {
-  if (getBearerToken(request)) {
-    return (await requireMobileAuth(request))?.user.id ?? null;
-  }
-  return (await auth())?.user?.id ?? null;
 }

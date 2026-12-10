@@ -5,9 +5,8 @@ import {
   TripChatNotFoundError,
 } from "@viajeroshub/database";
 
-import { auth } from "@/auth";
 import { getDatabase } from "@/lib/database";
-import { getBearerToken, requireMobileAuth } from "@/lib/mobile-auth";
+import { authenticatedUserId } from "@/lib/request-auth";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -95,11 +94,4 @@ export async function GET(
       "X-Accel-Buffering": "no",
     },
   });
-}
-
-async function authenticatedUserId(request: Request) {
-  if (getBearerToken(request)) {
-    return (await requireMobileAuth(request))?.user.id ?? null;
-  }
-  return (await auth())?.user?.id ?? null;
 }
