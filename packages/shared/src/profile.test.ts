@@ -5,6 +5,7 @@ import {
   normalizeInstagramUrl,
   profileInputSchema,
   publicProfileSchema,
+  usernameAvailabilitySchema,
   usernameSchema,
 } from "./profile";
 
@@ -17,6 +18,23 @@ describe("usernameSchema", () => {
     expect(usernameSchema.safeParse("lluc bosch").success).toBe(false);
     expect(usernameSchema.safeParse("lluc-bosch").success).toBe(false);
     expect(usernameSchema.safeParse("@ab").success).toBe(false);
+  });
+});
+
+describe("usernameAvailabilitySchema", () => {
+  it("validates available and taken responses", () => {
+    expect(usernameAvailabilitySchema.parse({ available: true })).toEqual({
+      available: true,
+    });
+    expect(usernameAvailabilitySchema.parse({ available: false })).toEqual({
+      available: false,
+    });
+  });
+
+  it("rejects malformed responses", () => {
+    expect(
+      usernameAvailabilitySchema.safeParse({ available: "yes" }).success,
+    ).toBe(false);
   });
 });
 
