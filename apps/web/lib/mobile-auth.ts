@@ -38,7 +38,7 @@ function expoOrigin(url: URL) {
  * - MOBILE_AUTH_DEV_RETURN_URLS: lista separada por comas de orígenes exactos
  *   `exp://host[:puerto]` o `exps://host[:puerto]`.
  * - EXPO_TUNNEL_FILE: el archivo con la URL del túnel de Expo que ya usa /expo;
- *   solo cuenta el host exacto que contiene.
+ *   solo cuenta el host exacto que contiene, con `exp://` y `exps://`.
  * Si no hay ninguna de las dos, solo se acepta la app oficial.
  */
 export function getMobileDevReturnOrigins(
@@ -59,7 +59,11 @@ export function getMobileDevReturnOrigins(
       const tunnel = readFileSync(env.EXPO_TUNNEL_FILE, "utf8")
         .trim()
         .match(EXPO_TUNNEL_URL);
-      if (tunnel?.[1]) origins.push(`exp://${tunnel[1]}`);
+      // El túnel se sirve por HTTPS y Linking.createURL de Expo Go genera
+      // `exps://` en ese caso, así que se aceptan ambos esquemas para el mismo
+      // host exacto.
+      if (tunnel?.[1])
+        origins.push(`exp://${tunnel[1]}`, `exps://${tunnel[1]}`);
     } catch {
       // Sin túnel disponible no se acepta ninguno.
     }

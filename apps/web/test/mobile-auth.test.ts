@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   getMobileDevReturnOrigins,
@@ -80,6 +80,7 @@ describe("getMobileDevReturnOrigins", () => {
       writeFileSync(file, "https://abc-123.on.expo.app\n");
       expect(getMobileDevReturnOrigins({ EXPO_TUNNEL_FILE: file })).toEqual([
         "exp://abc-123.on.expo.app",
+        "exps://abc-123.on.expo.app",
       ]);
       writeFileSync(file, "https://example.com");
       expect(getMobileDevReturnOrigins({ EXPO_TUNNEL_FILE: file })).toEqual([]);
@@ -91,5 +92,53 @@ describe("getMobileDevReturnOrigins", () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Expo Go con el túnel HTTPS de pruebas", () => {
+  // Linking.createURL de Expo Go devuelve `exps://` cuando el servidor de
+  // desarrollo se sirve por HTTPS, como el túnel boltexpo.dev (issue #118).
+  const host = "viajeroshub-b3427f4329.boltexpo.dev";
+  const expoGoReturn = `exps://${host}/--/auth/callback`;
+  let origins: string[];
+
+  beforeAll(() => {
+    const directory = mkdtempSync(join(tmpdir(), "tunnel-"));
+    try {
+      const file = join(directory, "tunnel-url");
+      writeFileSync(file, `https://${host}\n`);
+      origins = getMobileDevReturnOrigins({ EXPO_TUNNEL_FILE: file });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("acepta el returnTo exps:// y el exp:// del túnel actual", () => {
+    expect(getSafeMobileReturnUrl(expoGoReturn, origins)?.toString()).toBe(
+      expoGoReturn,
+    );
+    expect(
+      getSafeMobileReturnUrl(`exp://${host}/--/auth/callback`, origins),
+    ).not.toBeNull();
+  });
+
+  it.each([
+    `exps://otro.boltexpo.dev/--/auth/callback`,
+    `exps://${host}:443/--/auth/callback`,
+    `exps://${host}.example.com/--/auth/callback`,
+    `exps://${host}/--/otra/ruta`,
+    `exps://${host}/--/auth/callback?code=x`,
+    `exps://${host}/--/auth/callback#x`,
+    `exps://usuario@${host}/--/auth/callback`,
+    `https://${host}/--/auth/callback`,
+  ])("sigue rechazando %s", (value) => {
+    expect(getSafeMobileReturnUrl(value, origins)).toBeNull();
+  });
+
+  it("no acepta exps:// de un origen no configurado", () => {
+    expect(getSafeMobileReturnUrl(expoGoReturn, [])).toBeNull();
+    expect(
+      getSafeMobileReturnUrl(expoGoReturn, ["exp://192.168.1.200:8081"]),
+    ).toBeNull();
   });
 });
