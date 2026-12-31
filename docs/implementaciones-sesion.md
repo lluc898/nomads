@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Fichas de filtros activos en la búsqueda (issue #122)
+
+- Web y móvil muestran cada filtro activo con su valor y una acción accesible para quitarlo. Cada extremo de un rango se puede quitar de forma independiente.
+- En web las fichas siguen visibles con el panel plegado y enlazan a la búsqueda sin el parámetro elegido. En móvil se deslizan horizontalmente y al quitar un filtro se reaplica el borrador conservando el origen, el destino y las fechas.
+
 ## Carga incremental del chat (issue #77)
 
 - `GET /api/trips/[slug]/messages?after=<id>` valida UUID y comprueba que el cursor exista en la conversación autorizada. Un cursor inválido responde 400 con `{ code: "invalid_cursor" }`; la consulta incremental compara `(created_at, id)` dentro de PostgreSQL, conserva el límite de salida del miembro y devuelve hasta 100 filas en orden ascendente.

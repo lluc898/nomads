@@ -16,6 +16,20 @@ export const filterUrlNames: Record<TripFilterName, string> = {
   includeExpired: "expirados",
 };
 
+export function searchFilterRemovalHref(
+  params: Record<string, string | string[] | undefined>,
+  filter: TripFilterName,
+) {
+  const query = new URLSearchParams();
+  for (const [name, raw] of Object.entries(params)) {
+    if (name === filterUrlNames[filter] || raw === undefined) continue;
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      query.append(name, value);
+    }
+  }
+  return query.size ? `/buscar?${query}` : "/buscar";
+}
+
 /**
  * Separa los filtros de la URL: `values` usa los nombres de la API y
  * `urlParams` los de la página. Ignora los vacíos y se queda con el primero si

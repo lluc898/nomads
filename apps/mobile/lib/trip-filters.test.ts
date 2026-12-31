@@ -1,12 +1,8 @@
 import { createApiClient } from "@viajeroshub/api-client";
-import { tripFilterNames } from "@viajeroshub/shared";
+import { removeTripFilter, tripFilterNames } from "@viajeroshub/shared";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  countActiveTripFilters,
-  parseTripFilterDraft,
-  type TripFilterDraft,
-} from "./trip-filters";
+import { parseTripFilterDraft, type TripFilterDraft } from "./trip-filters";
 
 const everything: TripFilterDraft = {
   minBudget: "100",
@@ -67,14 +63,18 @@ describe("filtros de búsqueda", () => {
     });
   });
 
-  it("cuenta solo los filtros activos", () => {
-    expect(countActiveTripFilters({})).toBe(0);
-    expect(countActiveTripFilters(parsed(everything).draft)).toBe(7);
-    expect(
-      countActiveTripFilters(
-        parsed({ minBudget: "", includeExpired: "true" }).draft,
-      ),
-    ).toBe(1);
+  it("conserva los demás filtros al quitar un límite desde los resultados", async () => {
+    const { draft } = parsed(everything);
+    const next = parsed(removeTripFilter(draft, "minBudget"));
+
+    expect(await requestedParams(next.filters)).toEqual({
+      maxBudget: "900.5",
+      minParticipants: "1",
+      maxParticipants: "4",
+      minAvailableSpots: "2",
+      unlimitedCapacity: "true",
+      includeExpired: "true",
+    });
   });
 
   it.each<[TripFilterDraft, "number" | "range"]>([

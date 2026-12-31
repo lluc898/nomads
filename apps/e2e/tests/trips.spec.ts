@@ -1,5 +1,41 @@
 import { expect, t, test } from "./fixtures";
 
+test.describe("filtros activos sin JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("cada chip quita solo su filtro y conserva la búsqueda", async ({
+    page,
+  }) => {
+    const search =
+      "origen=country%3AES&destino=anywhere&departureDate=2028-05-04&returnDate=2028-05-09";
+    await page.goto(`/buscar?${search}&precioMin=100&expirados=true`);
+
+    const price = page.getByRole("link", {
+      name: t("filterRemove", {
+        name: `${t("filterPrice")} (${t("filterMin")}) 100`,
+      }),
+    });
+    const expired = page.getByRole("link", {
+      name: t("filterRemove", { name: t("filterIncludeExpired") }),
+    });
+
+    await expect(price).toBeVisible();
+    await expect(expired).toBeVisible();
+    const priceTarget = await price.boundingBox();
+    expect(priceTarget?.width).toBeGreaterThanOrEqual(44);
+    expect(priceTarget?.height).toBeGreaterThanOrEqual(44);
+
+    await price.click();
+    await expect(page).toHaveURL(`/buscar?${search}&expirados=true`);
+    await expect(price).toHaveCount(0);
+    await expect(expired).toBeVisible();
+
+    await expired.click();
+    await expect(page).toHaveURL(`/buscar?${search}`);
+    await expect(expired).toHaveCount(0);
+  });
+});
+
 test("buscar muestra viajes o el estado vacío", async ({ page }) => {
   await page.goto("/buscar");
 
