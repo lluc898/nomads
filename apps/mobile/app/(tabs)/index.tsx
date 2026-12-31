@@ -110,8 +110,8 @@ export default function HomeScreen() {
           <HomeSearch />
         </View>
 
-        <View className="px-5 pb-5 pt-8">
-          <View>
+        <View className="flex-row items-end gap-3 px-5 pb-5 pt-8">
+          <View className="flex-1">
             <Text className="text-xs font-bold uppercase tracking-widest text-brand-600">
               {t("ideas")}
             </Text>
@@ -119,6 +119,18 @@ export default function HomeScreen() {
               {t("featured")}
             </Text>
           </View>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() =>
+              router.push({
+                pathname: "/search-results",
+                params: { mode: "explore" },
+              })
+            }
+            className="min-h-11 justify-center rounded-lg px-2 active:bg-brand-50"
+          >
+            <Text className="font-bold text-brand-600">{t("viewAll")}</Text>
+          </Pressable>
         </View>
 
         <View>

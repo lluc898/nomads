@@ -12,7 +12,7 @@ import type {
   TripFilters,
 } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -33,6 +33,7 @@ import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
 import {
   parseTripSearch,
   serializeTripSearch,
+  type TripSearch,
   type TripSearchSelection,
 } from "@/lib/trip-search";
 
@@ -40,11 +41,9 @@ export default function SearchResultsScreen() {
   const params = useLocalSearchParams();
   const router = useRouter();
   const { locale, t } = useI18n();
-  const initialSearch = useMemo(() => parseTripSearch(params), [params]);
-  const [search, setSearch] = useState<TripSearchSelection | null>(
-    initialSearch,
-  );
+  const [search, setSearch] = useState(() => parseTripSearch(params));
   const [editing, setEditing] = useState(false);
+  const listRef = useRef<FlatList<TripCardData>>(null);
   const [applied, setApplied] = useState<{
     draft: TripFilterDraft;
     filters: TripFilters;
@@ -96,7 +95,6 @@ export default function SearchResultsScreen() {
     };
   }, [applied, locale, reloadKey, search, t]);
 
-  const dateLabel = search ? formatDates(search, locale) : "";
   const chips = getTripFilterChips(applied.filters, locale);
   const activeFilters = chips.length;
 
@@ -114,6 +112,11 @@ export default function SearchResultsScreen() {
     if (next.success) applyFilters(next);
   }
 
+  function openSearchEditor() {
+    setEditing(true);
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }
+
   const retrySearch = useCallback(() => {
     setLoading(true);
     setError(null);
@@ -124,9 +127,9 @@ export default function SearchResultsScreen() {
     (nextSearch: TripSearchSelection) => {
       setLoading(true);
       setError(null);
-      setSearch(nextSearch);
+      setSearch({ mode: "search", selection: nextSearch });
       setEditing(false);
-      router.setParams(serializeTripSearch(nextSearch));
+      router.setParams({ mode: "search", ...serializeTripSearch(nextSearch) });
     },
     [router],
   );
@@ -173,13 +176,16 @@ export default function SearchResultsScreen() {
     );
   }
 
+  const selection = search.mode === "search" ? search.selection : null;
+  const emptyTitle = selection ? "noTripsRoute" : "noTripsYet";
+  const emptyMessage = selection ? "noTripsHelp" : "noTripsYetHelp";
+
   const listHeader = (
     <View>
       {editing ? (
         <View className="mb-6">
           <HomeSearch
-            key={`${search.origin.id}-${search.destination.id}-${dateLabel}`}
-            initialValue={search}
+            initialValue={selection}
             loading={loading}
             onSubmit={submitEditedSearch}
           />
@@ -192,9 +198,11 @@ export default function SearchResultsScreen() {
             <Text className="text-xl font-extrabold text-slate-950">
               {t("availableTrips")}
             </Text>
-            <Text className="mt-1 text-sm text-slate-500">
-              {t("resultsFound", { count: total ?? trips.length })}
-            </Text>
+            {total !== null || selection ? (
+              <Text className="mt-1 text-sm text-slate-500">
+                {t("resultsFound", { count: total ?? trips.length })}
+              </Text>
+            ) : null}
           </View>
         </View>
       ) : null}
@@ -223,10 +231,10 @@ export default function SearchResultsScreen() {
             <Feather aria-hidden name="search" size={26} color="#0857C9" />
           </View>
           <Text className="mt-5 text-xl font-extrabold text-slate-950">
-            {t(activeFilters ? "noTripsFilters" : "noTripsRoute")}
+            {t(activeFilters ? "noTripsFilters" : emptyTitle)}
           </Text>
           <Text className="mt-2 leading-6 text-slate-600">
-            {t(activeFilters ? "noTripsFiltersHelp" : "noTripsHelp")}
+            {t(activeFilters ? "noTripsFiltersHelp" : emptyMessage)}
           </Text>
           {activeFilters ? (
             <Pressable
@@ -239,7 +247,7 @@ export default function SearchResultsScreen() {
           ) : null}
           <Pressable
             accessibilityRole="button"
-            onPress={() => setEditing(true)}
+            onPress={openSearchEditor}
             className="mt-5 min-h-12 items-center justify-center rounded-xl border border-blue-200 bg-brand-50 px-5"
           >
             <Text className="font-bold text-brand-600">
@@ -307,16 +315,19 @@ export default function SearchResultsScreen() {
                 className="text-lg font-extrabold text-slate-950"
                 numberOfLines={1}
               >
-                {search.origin.name} → {search.destination.name}
+                {selection
+                  ? `${selection.origin.name} → ${selection.destination.name}`
+                  : t("allTrips")}
               </Text>
-              <Text className="mt-1 text-sm font-semibold text-slate-600">
-                {dateLabel}
-              </Text>
+              {selection ? (
+                <Text className="mt-1 text-sm font-semibold text-slate-600">
+                  {formatDates(selection, locale)}
+                </Text>
+              ) : null}
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t("modifySearch")}
-              onPress={() => setEditing((current) => !current)}
+              onPress={editing ? () => setEditing(false) : openSearchEditor}
               className="min-h-11 items-center justify-center rounded-xl bg-white px-4 shadow-sm active:bg-slate-100"
             >
               <Text className="font-bold text-brand-600">
@@ -378,6 +389,7 @@ export default function SearchResultsScreen() {
       ) : null}
 
       <FlatList
+        ref={listRef}
         data={!loading && !error ? trips : []}
         keyExtractor={(trip) => trip.id}
         renderItem={renderTrip}
@@ -405,22 +417,24 @@ export default function SearchResultsScreen() {
 }
 
 function tripQuery(
-  search: TripSearchSelection,
+  search: TripSearch,
   filters: TripFilters,
   locale: SupportedLocale,
 ) {
+  const query = { ...filters, locale, limit: 10 };
+  if (search.mode === "explore") return query;
+
+  const { origin, destination, dates } = search.selection;
   return {
-    origin: search.origin.id,
-    destination: search.destination.id,
-    ...(search.dates.dateMode === "exact"
+    ...query,
+    origin: origin.id,
+    destination: destination.id,
+    ...(dates.dateMode === "exact"
       ? {
-          departureDate: search.dates.departureDate,
-          returnDate: search.dates.returnDate,
+          departureDate: dates.departureDate,
+          returnDate: dates.returnDate,
         }
-      : { flexibleMonth: search.dates.flexibleMonth }),
-    ...filters,
-    locale,
-    limit: 10,
+      : { flexibleMonth: dates.flexibleMonth }),
   };
 }
 
