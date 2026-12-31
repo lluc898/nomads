@@ -1,12 +1,9 @@
-import {
-  apiErrorCodeFrom,
-  apiErrorText,
-  type TripCard as TripCardData,
-} from "@viajeroshub/shared";
+import type { TripCard as TripCardData } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -27,6 +24,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { TripCard } from "@/components/trip-card";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { loadFeaturedTrips } from "@/lib/featured-trips";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
 
@@ -39,24 +37,22 @@ export default function HomeScreen() {
   const { locale, t } = useI18n();
   const [featuredTrips, setFeaturedTrips] = useState<TripCardData[]>([]);
   const [loadingTrips, setLoadingTrips] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [tripsError, setTripsError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
-    api
-      .listTrips({ locale, limit: 3 })
-      .then((page) => {
-        if (active) setFeaturedTrips(page.items);
-      })
-      .catch((error: unknown) => {
-        if (active)
-          setTripsError(
-            apiErrorText(t, apiErrorCodeFrom(error), t("searchError")),
-          );
+    void loadFeaturedTrips(api.listTrips, locale, t)
+      .then(({ trips, error }) => {
+        if (!active) return;
+        if (trips !== null) setFeaturedTrips(trips);
+        setTripsError(error);
       })
       .finally(() => {
-        if (active) setLoadingTrips(false);
+        if (!active) return;
+        setLoadingTrips(false);
+        setRefreshing(false);
       });
     return () => {
       active = false;
@@ -71,6 +67,16 @@ export default function HomeScreen() {
         contentContainerStyle={{ paddingBottom: tabBarInset }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor="#0B6EFD"
+            onRefresh={() => {
+              setRefreshing(true);
+              setReloadKey((current) => current + 1);
+            }}
+          />
+        }
       >
         <View className="bg-brand-50 px-5 pb-8 pt-3">
           <View className="flex-row items-center justify-between">
