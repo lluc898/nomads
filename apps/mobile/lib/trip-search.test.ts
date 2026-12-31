@@ -30,12 +30,33 @@ const search = {
 };
 
 describe("trip search route params", () => {
-  it("preserves the complete search selection", () => {
-    expect(parseTripSearch(serializeTripSearch(search))).toEqual(search);
+  it("accepts explicit exploration without a route or dates", () => {
+    expect(parseTripSearch({ mode: "explore" })).toEqual({ mode: "explore" });
   });
 
-  it("rejects incomplete or malformed route params", () => {
-    expect(parseTripSearch({ origin: "not-json" })).toBeNull();
+  it("preserves the complete search selection", () => {
+    expect(parseTripSearch(serializeTripSearch(search))).toEqual({
+      mode: "search",
+      selection: search,
+    });
+  });
+
+  it("accepts a normal search submitted from exploration", () => {
+    expect(
+      parseTripSearch({ mode: "search", ...serializeTripSearch(search) }),
+    ).toEqual({ mode: "search", selection: search });
+  });
+
+  it("treats missing or malformed route params as expired searches", () => {
+    expect(parseTripSearch({})).toBeNull();
+    const params = serializeTripSearch(search);
+    expect(parseTripSearch({ ...params, dates: undefined })).toBeNull();
+    expect(parseTripSearch({ ...params, origin: "not-json" })).toBeNull();
+  });
+
+  it("requires a single exact value to enable exploration", () => {
+    expect(parseTripSearch({ mode: ["explore", "explore"] })).toBeNull();
+    expect(parseTripSearch({ mode: "unknown" })).toBeNull();
   });
 });
 

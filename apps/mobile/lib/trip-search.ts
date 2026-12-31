@@ -11,6 +11,9 @@ export type TripSearchSelection = {
   dates: TripDateSelection;
 };
 
+export type TripSearch =
+  { mode: "explore" } | { mode: "search"; selection: TripSearchSelection };
+
 type RouteParams = Record<string, string | string[] | undefined>;
 
 export function serializeTripSearch(search: TripSearchSelection) {
@@ -21,9 +24,9 @@ export function serializeTripSearch(search: TripSearchSelection) {
   };
 }
 
-export function parseTripSearch(
-  params: RouteParams,
-): TripSearchSelection | null {
+export function parseTripSearch(params: RouteParams): TripSearch | null {
+  if (params.mode === "explore") return { mode: "explore" };
+
   const parsedOrigin = travelLocationSchema.safeParse(
     parseJsonParam(params.origin),
   );
@@ -40,9 +43,12 @@ export function parseTripSearch(
   )
     return null;
   return {
-    origin: parsedOrigin.data,
-    destination: parsedDestination.data,
-    dates: parsedDates.data,
+    mode: "search",
+    selection: {
+      origin: parsedOrigin.data,
+      destination: parsedDestination.data,
+      dates: parsedDates.data,
+    },
   };
 }
 

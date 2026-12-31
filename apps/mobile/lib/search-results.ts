@@ -1,4 +1,15 @@
-import type { TripCard } from "@viajeroshub/shared";
+import type { SupportedLocale, TripCard } from "@viajeroshub/shared";
+
+export const allTripsLabels = {
+  es: "Todos los viajes",
+  en: "All trips",
+  ca: "Tots els viatges",
+  fr: "Tous les voyages",
+  de: "Alle Reisen",
+  it: "Tutti i viaggi",
+  pt: "Todas as viagens",
+  nl: "Alle reizen",
+} satisfies Record<SupportedLocale, string>;
 
 export function appendUniqueTrips(
   current: TripCard[],
