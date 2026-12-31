@@ -28,7 +28,7 @@ import { TripCard } from "@/components/trip-card";
 import { TripFiltersModal } from "@/components/trip-filters-modal";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
-import { allTripsLabels, appendUniqueTrips } from "@/lib/search-results";
+import { appendUniqueTrips } from "@/lib/search-results";
 import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
 import {
   parseTripSearch,
@@ -317,7 +317,7 @@ export default function SearchResultsScreen() {
               >
                 {selection
                   ? `${selection.origin.name} → ${selection.destination.name}`
-                  : allTripsLabels[locale]}
+                  : t("allTrips")}
               </Text>
               {selection ? (
                 <Text className="mt-1 text-sm font-semibold text-slate-600">
