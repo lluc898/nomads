@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import type { TravelLocation } from "@viajeroshub/shared";
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -39,28 +39,46 @@ export function LocationPicker({
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [results, setResults] = useState<TravelLocation[]>([]);
+  const [attempt, setAttempt] = useState(0);
   const requestId = useRef(0);
+  const canSearch =
+    focused && !value && (Boolean(query.trim()) || includeAnywhere);
+  const search = useMemo(
+    () => (canSearch ? { query, locale, includeAnywhere, attempt } : null),
+    [attempt, canSearch, includeAnywhere, locale, query],
+  );
+  const [response, setResponse] = useState<
+    { search: NonNullable<typeof search> } & (
+      { status: "success"; locations: TravelLocation[] } | { status: "error" }
+    )
+  >();
+  const currentResponse = response?.search === search ? response : undefined;
+  const loading = search !== null && !currentResponse;
+  const error = currentResponse?.status === "error";
+  const results =
+    currentResponse?.status === "success" ? currentResponse.locations : [];
 
   useEffect(() => {
-    if (!focused || value || (!query.trim() && !includeAnywhere)) return;
+    if (!search) return;
     const currentRequest = ++requestId.current;
-    const timeout = setTimeout(() => {
-      api
-        .searchLocations(query, { includeAnywhere, locale })
-        .then((locations) => {
-          if (requestId.current === currentRequest) setResults(locations);
-        })
-        .catch(() => {
-          if (requestId.current === currentRequest) setResults([]);
-        })
-        .finally(() => {
-          if (requestId.current === currentRequest) setLoading(false);
+    const timeout = setTimeout(async () => {
+      try {
+        const locations = await api.searchLocations(search.query, {
+          includeAnywhere: search.includeAnywhere,
+          locale: search.locale,
         });
+        if (requestId.current === currentRequest)
+          setResponse({ search, status: "success", locations });
+      } catch {
+        if (requestId.current === currentRequest)
+          setResponse({ search, status: "error" });
+      }
     }, 220);
-    return () => clearTimeout(timeout);
-  }, [focused, includeAnywhere, locale, query, value]);
+    return () => {
+      requestId.current = currentRequest + 1;
+      clearTimeout(timeout);
+    };
+  }, [search]);
 
   if (value) {
     return (
@@ -112,14 +130,10 @@ export function LocationPicker({
           ref={inputRef}
           accessibilityLabel={label}
           value={query}
-          onFocus={() => {
-            setFocused(true);
-            setLoading(Boolean(query.trim() || includeAnywhere));
-          }}
+          onFocus={() => setFocused(true)}
           onChangeText={(text) => {
             setQuery(text);
             setFocused(true);
-            setLoading(Boolean(text.trim() || includeAnywhere));
           }}
           autoCapitalize="words"
           autoCorrect={false}
@@ -130,9 +144,28 @@ export function LocationPicker({
         {loading ? <ActivityIndicator color="#0B6EFD" /> : null}
       </View>
 
-      {focused && (query.trim() || includeAnywhere) ? (
+      {canSearch ? (
         <View className="mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          {!loading && !results.length ? (
+          {error ? (
+            <View className="items-start px-4 py-2">
+              <Text
+                accessibilityRole="alert"
+                accessibilityLiveRegion="polite"
+                className="text-sm text-red-700"
+              >
+                {t("locationsError")}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAttempt((value) => value + 1)}
+                className="min-h-11 justify-center rounded-lg px-2 active:bg-brand-50"
+              >
+                <Text className="text-sm font-bold text-brand-600">
+                  {t("retry")}
+                </Text>
+              </Pressable>
+            </View>
+          ) : !loading && !results.length ? (
             <Text className="p-4 text-sm text-slate-500">
               {t("noLocations")}
             </Text>
@@ -145,7 +178,6 @@ export function LocationPicker({
                 onPress={() => {
                   onChange(location);
                   setFocused(false);
-                  setResults([]);
                 }}
                 className="flex-row items-center border-b border-slate-100 p-3 active:bg-slate-50"
               >

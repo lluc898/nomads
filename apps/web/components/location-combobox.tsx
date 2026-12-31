@@ -1,7 +1,7 @@
 "use client";
 
 import type { TravelLocation } from "@viajeroshub/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { GlobeIcon, MapPinIcon, PlaneIcon } from "@/components/icons";
 import { useI18n } from "@/components/i18n-provider";
@@ -26,47 +26,63 @@ export function LocationCombobox({
   const { locale, t } = useI18n();
   const [query, setQuery] = useState(initialLabel);
   const [selectedId, setSelectedId] = useState(initialId);
-  const [results, setResults] = useState<TravelLocation[]>([]);
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+  const inputRef = useRef<HTMLInputElement>(null);
   const requestId = useRef(0);
   const listboxId = `${name}-options`;
+  const showPopup = open && !selectedId;
+  const canSearch = showPopup && (Boolean(query.trim()) || includeAnywhere);
+  const search = useMemo(
+    () => (canSearch ? { query, locale, includeAnywhere, attempt } : null),
+    [attempt, canSearch, includeAnywhere, locale, query],
+  );
+  const [response, setResponse] = useState<
+    { search: NonNullable<typeof search> } & (
+      { status: "success"; locations: TravelLocation[] } | { status: "error" }
+    )
+  >();
+  const currentResponse = response?.search === search ? response : undefined;
+  const loading = search !== null && !currentResponse;
+  const error = currentResponse?.status === "error";
+  const results =
+    currentResponse?.status === "success" ? currentResponse.locations : [];
 
   useEffect(() => {
-    if (!open || selectedId) return;
-    if (!query.trim() && !includeAnywhere) return;
+    if (!search) return;
 
     const currentRequest = ++requestId.current;
     const controller = new AbortController();
     const timeout = setTimeout(async () => {
-      setLoading(true);
       try {
-        const search = new URLSearchParams({ q: query, locale });
-        if (includeAnywhere) search.set("includeAnywhere", "true");
-        const response = await fetch(`/api/locations?${search}`, {
+        const params = new URLSearchParams({
+          q: search.query,
+          locale: search.locale,
+        });
+        if (search.includeAnywhere) params.set("includeAnywhere", "true");
+        const response = await fetch(`/api/locations?${params}`, {
           signal: controller.signal,
         });
         if (!response.ok)
           throw new Error("No se han podido buscar ubicaciones.");
         const locations = (await response.json()) as TravelLocation[];
         if (requestId.current === currentRequest) {
-          setResults(locations);
+          setResponse({ search, status: "success", locations });
           setActiveIndex(0);
         }
-      } catch (error) {
-        if (!(error instanceof Error && error.name === "AbortError"))
-          setResults([]);
-      } finally {
-        if (requestId.current === currentRequest) setLoading(false);
+      } catch {
+        if (requestId.current === currentRequest)
+          setResponse({ search, status: "error" });
       }
     }, 220);
 
     return () => {
+      requestId.current = currentRequest + 1;
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [includeAnywhere, locale, open, query, selectedId]);
+  }, [search]);
 
   function choose(location: TravelLocation) {
     setSelectedId(location.id);
@@ -75,7 +91,18 @@ export function LocationCombobox({
   }
 
   return (
-    <div className="relative min-w-0 flex-1 border-b border-slate-200 md:border-r md:border-b-0">
+    <div
+      className="relative min-w-0 flex-1 border-b border-slate-200 md:border-r md:border-b-0"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && showPopup) {
+          inputRef.current?.focus();
+          setOpen(false);
+        }
+      }}
+    >
       <label className="group flex min-h-[68px] items-center gap-3 px-4 py-3 transition focus-within:ring-2 focus-within:ring-[#0B6EFD] focus-within:ring-inset hover:bg-slate-50">
         <span className="text-[#0B6EFD]">
           <MapPinIcon />
@@ -91,28 +118,26 @@ export function LocationCombobox({
             value={selectedId ? query : ""}
           />
           <input
+            ref={inputRef}
             value={query}
             placeholder={placeholder}
             autoComplete="off"
             role="combobox"
-            aria-expanded={open}
-            aria-controls={listboxId}
+            aria-expanded={showPopup}
+            aria-controls={results.length ? listboxId : undefined}
             aria-activedescendant={
-              open && !loading && results[activeIndex]
-                ? `${listboxId}-${activeIndex}`
-                : undefined
+              results[activeIndex] ? `${listboxId}-${activeIndex}` : undefined
             }
             aria-autocomplete="list"
             onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
             onChange={(event) => {
               setSelectedId("");
               setQuery(event.target.value);
-              if (!event.target.value.trim() && !includeAnywhere)
-                setResults([]);
               setOpen(true);
             }}
             onKeyDown={(event) => {
+              const activeLocation = results[activeIndex];
+              if (!results.length) return;
               if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setActiveIndex((index) =>
@@ -121,15 +146,9 @@ export function LocationCombobox({
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
                 setActiveIndex((index) => Math.max(index - 1, 0));
-              } else if (
-                event.key === "Enter" &&
-                open &&
-                results[activeIndex]
-              ) {
+              } else if (event.key === "Enter" && activeLocation) {
                 event.preventDefault();
-                choose(results[activeIndex]);
-              } else if (event.key === "Escape") {
-                setOpen(false);
+                choose(activeLocation);
               }
             }}
             className="mt-0.5 w-full bg-transparent text-[15px] font-semibold text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-500"
@@ -137,24 +156,39 @@ export function LocationCombobox({
         </span>
       </label>
 
-      <p className="sr-only" aria-live="polite">
-        {open
-          ? loading
-            ? t("searchingLocations")
-            : results.length
-              ? t("locationResults", { count: results.length })
-              : query.trim()
-                ? t("noLocations")
-                : ""
-          : ""}
+      <p className="sr-only" role="status" aria-live="polite">
+        {loading
+          ? t("searchingLocations")
+          : error
+            ? t("locationsError")
+            : currentResponse?.status === "success"
+              ? results.length
+                ? t("locationResults", { count: results.length })
+                : t("noLocations")
+              : ""}
       </p>
 
-      {open ? (
+      {showPopup ? (
         <div className="absolute top-[calc(100%+8px)] left-0 z-50 max-h-80 w-full min-w-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl md:w-[420px]">
           {loading ? (
             <p className="px-3 py-4 text-sm text-slate-600">
               {t("searchingLocations")}
             </p>
+          ) : error ? (
+            <div className="px-3 py-2">
+              <p className="text-sm text-red-700">{t("locationsError")}</p>
+              <button
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  inputRef.current?.focus();
+                  setAttempt((value) => value + 1);
+                }}
+                className="mt-1 min-h-11 rounded-lg px-3 text-sm font-bold text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700"
+              >
+                {t("retry")}
+              </button>
+            </div>
           ) : results.length ? (
             <ul id={listboxId} role="listbox" aria-label={label}>
               {results.map((location, index) => (
@@ -193,7 +227,7 @@ export function LocationCombobox({
             </ul>
           ) : (
             <p className="px-3 py-4 text-sm text-slate-600">
-              {query.trim() ? t("noLocations") : t("typeLocation")}
+              {currentResponse ? t("noLocations") : t("typeLocation")}
             </p>
           )}
         </div>
