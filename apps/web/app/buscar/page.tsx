@@ -62,7 +62,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const filters = parsedFilters.success ? parsedFilters.data : {};
   const visibleFilterParams = parsedFilters.success ? filterParams : {};
   const hasFilters = Object.values(filters).some(
-    (value) => value !== undefined,
+    (value) => value !== undefined && value !== false,
   );
   const hasSearch = Boolean(
     searchValues.origin ||
@@ -121,7 +121,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             key={new URLSearchParams(visibleFilterParams).toString()}
             locale={locale}
             values={visibleFilterParams}
+            filters={filters}
             searchParams={searchOnly}
+            currentParams={params}
             invalid={invalidParams}
           />
         </div>

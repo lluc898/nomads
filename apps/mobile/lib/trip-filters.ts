@@ -36,7 +36,3 @@ export function parseTripFilterDraft(input: TripFilterDraft): ParsedDraft {
   ) as TripFilters;
   return { success: true, draft, filters };
 }
-
-export function countActiveTripFilters(draft: TripFilterDraft) {
-  return Object.keys(draft).length;
-}

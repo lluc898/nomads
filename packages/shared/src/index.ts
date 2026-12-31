@@ -9,6 +9,7 @@ export * from "./i18n";
 export * from "./mobile-auth";
 export * from "./notifications";
 export * from "./profile";
+export * from "./trip-filter-chips";
 export * from "./trip-filters";
 export * from "./trips";
 export * from "./validation-errors";

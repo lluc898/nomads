@@ -1,13 +1,26 @@
 import { Feather } from "@expo/vector-icons";
-import { apiErrorCodeFrom, apiErrorText } from "@viajeroshub/shared";
+import {
+  apiErrorCodeFrom,
+  apiErrorText,
+  getTripFilterChips,
+  removeTripFilter,
+} from "@viajeroshub/shared";
 import type {
   SupportedLocale,
   TripCard as TripCardData,
+  TripFilterName,
   TripFilters,
 } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { HomeSearch } from "@/components/home-search";
@@ -16,10 +29,7 @@ import { TripFiltersModal } from "@/components/trip-filters-modal";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
 import { appendUniqueTrips } from "@/lib/search-results";
-import {
-  countActiveTripFilters,
-  type TripFilterDraft,
-} from "@/lib/trip-filters";
+import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
 import {
   parseTripSearch,
   serializeTripSearch,
@@ -87,7 +97,8 @@ export default function SearchResultsScreen() {
   }, [applied, locale, reloadKey, search, t]);
 
   const dateLabel = search ? formatDates(search, locale) : "";
-  const activeFilters = countActiveTripFilters(applied.draft);
+  const chips = getTripFilterChips(applied.filters, locale);
+  const activeFilters = chips.length;
 
   const applyFilters = useCallback((next: typeof applied) => {
     setFiltering(false);
@@ -97,6 +108,11 @@ export default function SearchResultsScreen() {
     setLoadMoreError(null);
     setApplied({ draft: next.draft, filters: next.filters });
   }, []);
+
+  function removeFilter(name: TripFilterName) {
+    const next = parseTripFilterDraft(removeTripFilter(applied.draft, name));
+    if (next.success) applyFilters(next);
+  }
 
   const retrySearch = useCallback(() => {
     setLoading(true);
@@ -329,6 +345,29 @@ export default function SearchResultsScreen() {
             </View>
           ) : null}
         </Pressable>
+        {activeFilters > 0 ? (
+          <ScrollView
+            horizontal
+            className="mt-2"
+            contentContainerClassName="items-center gap-2"
+            keyboardShouldPersistTaps="handled"
+          >
+            {chips.map(({ name, label }) => (
+              <Pressable
+                key={name}
+                accessibilityRole="button"
+                accessibilityLabel={t("filterRemove", { name: label })}
+                onPress={() => removeFilter(name)}
+                className="min-h-11 min-w-11 flex-row items-center gap-2 rounded-full border border-blue-200 bg-white px-3 active:bg-brand-50"
+              >
+                <Text className="text-sm font-semibold text-brand-600">
+                  {label}
+                </Text>
+                <Feather aria-hidden name="x" size={16} color="#0857C9" />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
       </View>
       {filtering ? (
         <TripFiltersModal

@@ -1,6 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import { readFilterParams, readSearchParams } from "./search-filter-params";
+import {
+  readFilterParams,
+  readSearchParams,
+  searchFilterRemovalHref,
+} from "./search-filter-params";
+
+describe("enlace para quitar un filtro", () => {
+  it("conserva el otro límite, la búsqueda y los demás parámetros", () => {
+    const href = searchFilterRemovalHref(
+      {
+        origen: "country:ES",
+        origenLabel: "España",
+        destino: "anywhere",
+        departureDate: "2027-06-11",
+        returnDate: "2027-06-16",
+        cursor: "next",
+        precioMin: "100",
+        precioMax: "500",
+        expirados: "true",
+        tag: ["uno", "dos"],
+      },
+      "minBudget",
+    );
+
+    expect(href).toBe(
+      "/buscar?origen=country%3AES&origenLabel=Espa%C3%B1a&destino=anywhere&departureDate=2027-06-11&returnDate=2027-06-16&cursor=next&precioMax=500&expirados=true&tag=uno&tag=dos",
+    );
+    expect(
+      searchFilterRemovalHref({ expirados: "true" }, "includeExpired"),
+    ).toBe("/buscar");
+  });
+});
 
 describe("lectura de parámetros de búsqueda web", () => {
   it("descarta parámetros de búsqueda malformados y conserva los válidos", () => {

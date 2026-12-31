@@ -1,7 +1,15 @@
-import { translate, type SupportedLocale } from "@viajeroshub/shared";
+import {
+  getTripFilterChips,
+  translate,
+  type SupportedLocale,
+  type TripFilters,
+} from "@viajeroshub/shared";
 import Link from "next/link";
 
-import { filterUrlNames } from "@/lib/search-filter-params";
+import {
+  filterUrlNames,
+  searchFilterRemovalHref,
+} from "@/lib/search-filter-params";
 
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD]";
@@ -12,21 +20,26 @@ const checkboxClass =
 export function SearchFilters({
   locale,
   values,
+  filters,
   searchParams,
+  currentParams,
   invalid,
 }: {
   locale: SupportedLocale;
   /** Filtros actuales con sus nombres de URL. */
   values: Record<string, string>;
+  filters: TripFilters;
   /** Búsqueda de origen, destino y fechas que hay que conservar. */
   searchParams: Record<string, string>;
+  currentParams: Record<string, string | string[] | undefined>;
   invalid: boolean;
 }) {
   const t = (
     key: Parameters<typeof translate>[1],
     params?: Record<string, string | number>,
   ) => translate(locale, key, params);
-  const active = Object.keys(values).length;
+  const chips = getTripFilterChips(filters, locale);
+  const active = chips.length;
   const clearQuery = new URLSearchParams(searchParams).toString();
 
   function range(
@@ -67,9 +80,9 @@ export function SearchFilters({
     );
   }
 
-  return (
+  const filterPanel = (
     <details
-      open={active > 0 || invalid}
+      open={invalid}
       className="mt-4 rounded-2xl border border-slate-200 bg-white shadow-sm"
     >
       <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 font-bold text-[#0857C9]">
@@ -166,5 +179,29 @@ export function SearchFilters({
         </div>
       </form>
     </details>
+  );
+
+  return (
+    <>
+      {filterPanel}
+      {active > 0 ? (
+        <ul role="list" className="mt-2 flex flex-wrap gap-2">
+          {chips.map(({ name, label }) => (
+            <li key={name} className="min-w-0">
+              <a
+                href={searchFilterRemovalHref(currentParams, name)}
+                aria-label={t("filterRemove", { name: label })}
+                className="inline-flex min-h-11 min-w-11 items-center gap-2 rounded-full border border-blue-200 bg-white px-3 text-sm font-semibold text-[#0857C9] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD]"
+              >
+                {label}
+                <span aria-hidden="true" className="text-lg leading-none">
+                  ×
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
   );
 }
