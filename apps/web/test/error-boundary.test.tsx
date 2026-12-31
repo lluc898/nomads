@@ -11,7 +11,7 @@ import { I18nProvider } from "@/components/i18n-provider";
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-it("shows the error in the current locale and retries the route on click", async () => {
+it("announces the error in the current locale and retries the route on click", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -29,10 +29,10 @@ it("shows the error in the current locale and retries the route on click", async
       );
     });
 
-    const heading = container.querySelector("h1");
+    const heading = container.querySelector('[role="alert"] h1');
     const homeLink = container.querySelector("a");
     const retry = container.querySelector("button");
-    expect(heading?.textContent).toBe(translate(locale, "searchError"));
+    expect(heading?.textContent).toBe(translate(locale, "unexpectedError"));
     expect(homeLink?.getAttribute("href")).toBe("/");
     expect(homeLink?.textContent).toBe(translate(locale, "backHome"));
     expect(retry?.textContent).toBe(translate(locale, "retry"));

@@ -25,9 +25,11 @@ export default function RouteError({
   return (
     <main className="min-h-screen bg-slate-50 px-5 py-16 sm:py-24">
       <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-8 text-center">
-        <h1 className="text-2xl font-extrabold text-slate-950">
-          {t("searchError")}
-        </h1>
+        <div role="alert">
+          <h1 className="text-2xl font-extrabold text-slate-950">
+            {t("unexpectedError")}
+          </h1>
+        </div>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
