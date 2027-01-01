@@ -283,6 +283,8 @@ const es = {
   usernameReserved: "Ese nombre de usuario está reservado.",
   instagramInvalid: "Introduce un usuario o enlace válido de Instagram.",
   checkingAvailability: "Comprobando disponibilidad…",
+  usernameAvailabilityError:
+    "No hemos podido comprobar el nombre. Inténtalo de nuevo.",
   usernameAvailable: "Nombre de usuario disponible.",
   usernameTaken: "Ese nombre de usuario ya está en uso.",
   viewInstagram: "Ver Instagram ↗",
@@ -704,6 +706,7 @@ const en: Messages = {
   usernameReserved: "That username is reserved.",
   instagramInvalid: "Enter a valid Instagram username or link.",
   checkingAvailability: "Checking availability…",
+  usernameAvailabilityError: "We couldn't check this username. Try again.",
   usernameAvailable: "Username available.",
   usernameTaken: "That username is already in use.",
   viewInstagram: "View Instagram ↗",
@@ -1091,6 +1094,8 @@ const ca: Messages = {
   usernameReserved: "Aquest nom d’usuari està reservat.",
   instagramInvalid: "Introdueix un usuari o enllaç vàlid d’Instagram.",
   checkingAvailability: "Comprovant disponibilitat…",
+  usernameAvailabilityError:
+    "No hem pogut comprovar el nom. Torna-ho a provar.",
   usernameAvailable: "Nom d'usuari disponible.",
   usernameTaken: "Aquest nom d'usuari ja està en ús.",
   viewInstagram: "Veure Instagram ↗",
@@ -1486,6 +1491,7 @@ const fr: Messages = {
   instagramInvalid:
     "Saisissez un nom d’utilisateur ou un lien Instagram valide.",
   checkingAvailability: "Vérification de la disponibilité…",
+  usernameAvailabilityError: "Impossible de vérifier ce nom. Réessayez.",
   usernameAvailable: "Nom d'utilisateur disponible.",
   usernameTaken: "Ce nom d'utilisateur est déjà utilisé.",
   viewInstagram: "Voir Instagram ↗",
@@ -1881,6 +1887,8 @@ const de: Messages = {
   usernameReserved: "Dieser Benutzername ist reserviert.",
   instagramInvalid: "Gib einen gültigen Instagram-Benutzernamen oder Link ein.",
   checkingAvailability: "Verfügbarkeit wird geprüft…",
+  usernameAvailabilityError:
+    "Der Benutzername konnte nicht geprüft werden. Versuch es erneut.",
   usernameAvailable: "Benutzername verfügbar.",
   usernameTaken: "Dieser Benutzername ist bereits vergeben.",
   viewInstagram: "Instagram ansehen ↗",
@@ -2277,6 +2285,8 @@ const it: Messages = {
   usernameReserved: "Questo nome utente è riservato.",
   instagramInvalid: "Inserisci un nome utente o un link Instagram valido.",
   checkingAvailability: "Verifica disponibilità…",
+  usernameAvailabilityError:
+    "Non è stato possibile verificare il nome. Riprova.",
   usernameAvailable: "Nome utente disponibile.",
   usernameTaken: "Questo nome utente è già in uso.",
   viewInstagram: "Vedi Instagram ↗",
@@ -2665,6 +2675,8 @@ const pt: Messages = {
   instagramInvalid:
     "Introduz um nome de utilizador ou link válido do Instagram.",
   checkingAvailability: "A verificar disponibilidade…",
+  usernameAvailabilityError:
+    "Não foi possível verificar o nome. Tenta novamente.",
   usernameAvailable: "Nome de utilizador disponível.",
   usernameTaken: "Esse nome de utilizador já está a ser usado.",
   viewInstagram: "Ver Instagram ↗",
@@ -3055,6 +3067,8 @@ const nl: Messages = {
   usernameReserved: "Deze gebruikersnaam is gereserveerd.",
   instagramInvalid: "Voer een geldige Instagram-gebruikersnaam of link in.",
   checkingAvailability: "Beschikbaarheid controleren…",
+  usernameAvailabilityError:
+    "De gebruikersnaam kon niet worden gecontroleerd. Probeer het opnieuw.",
   usernameAvailable: "Gebruikersnaam beschikbaar.",
   usernameTaken: "Deze gebruikersnaam is al in gebruik.",
   viewInstagram: "Instagram bekijken ↗",

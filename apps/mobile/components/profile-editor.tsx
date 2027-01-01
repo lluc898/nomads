@@ -37,7 +37,8 @@ import { useNotifications } from "@/lib/notifications-context";
 import { getPhotoPermissionAlert } from "../lib/photo-permission-alert";
 import { LanguageSelector } from "@/components/language-selector";
 
-type Availability = "idle" | "checking" | "available" | "taken" | "invalid";
+export type Availability =
+  "idle" | "checking" | "available" | "taken" | "invalid" | "error";
 
 export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   const tabBarInset = useTabBarInset();
@@ -50,6 +51,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   );
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [availability, setAvailability] = useState<Availability>("idle");
+  const [availabilityRetry, setAvailabilityRetry] = useState(0);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [everywhereError, setEverywhereError] = useState(false);
@@ -74,7 +76,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
         .then((available) => setAvailability(available ? "available" : "taken"))
         .catch((error: unknown) => {
           if (!(error instanceof Error && error.name === "AbortError")) {
-            setAvailability("idle");
+            setAvailability("error");
           }
         });
     }, 450);
@@ -82,7 +84,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [username, usernameIsFixed]);
+  }, [availabilityRetry, username, usernameIsFixed]);
 
   const initials = useMemo(() => {
     const source = profile?.name || username || "V";
@@ -156,7 +158,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
       });
       return;
     }
-    if (!usernameIsFixed && availability !== "available") {
+    if (!usernameIsFixed && shouldBlockUsernameSave(availability)) {
       setFieldErrors({ username: [t("usernameChooseAvailable")] });
       return;
     }
@@ -332,7 +334,14 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
                 {t("usernameFixed")}
               </Text>
             ) : (
-              <AvailabilityMessage value={availability} t={t} />
+              <AvailabilityMessage
+                value={availability}
+                t={t}
+                onRetry={() => {
+                  setAvailability("checking");
+                  setAvailabilityRetry((retry) => retry + 1);
+                }}
+              />
             )}
             <FieldError messages={fieldErrors.username} />
 
@@ -487,9 +496,11 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
 function AvailabilityMessage({
   value,
   t,
+  onRetry,
 }: {
   value: Availability;
   t: ReturnType<typeof useI18n>["t"];
+  onRetry: () => void;
 }) {
   if (value === "idle")
     return (
@@ -515,11 +526,35 @@ function AvailabilityMessage({
         {t("usernameTaken")}
       </Text>
     );
+  if (value === "error")
+    return (
+      <View className="mt-2 flex-row flex-wrap items-center gap-x-3 gap-y-1">
+        <Text
+          accessibilityRole="alert"
+          accessibilityLiveRegion="polite"
+          className="text-xs font-semibold text-red-700"
+        >
+          {t("usernameAvailabilityError")}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("retry")}
+          onPress={onRetry}
+          className="min-h-8 justify-center"
+        >
+          <Text className="text-brand-700 text-xs font-bold">{t("retry")}</Text>
+        </Pressable>
+      </View>
+    );
   return (
     <Text className="mt-2 text-xs text-red-700">
       {t("usernameRequirements")}
     </Text>
   );
+}
+
+export function shouldBlockUsernameSave(value: Availability) {
+  return value !== "available" && value !== "error";
 }
 
 function FieldError({ messages }: { messages?: string[] }) {

@@ -12,6 +12,7 @@ import { ProfileEditor } from "../components/profile-editor";
 
 const mocks = vi.hoisted(() => ({
   enablePush: vi.fn(),
+  checkUsernameAvailability: vi.fn(),
   alert: vi.fn(),
   openSettings: vi.fn(),
   photoPermission: { granted: false, canAskAgain: false },
@@ -27,11 +28,11 @@ const mocks = vi.hoisted(() => ({
 let locale: SupportedLocale = "es";
 const t = (key: TranslationKey, values?: Record<string, string | number>) =>
   translate(locale, key, values);
-const profile: MobileProfile = {
+let profile: MobileProfile = {
   id: "f9c975a6-cdef-4b10-8f9a-29c8f05c4b35",
   name: "Ana",
   email: "ana@example.test",
-  image: null,
+  image: "https://example.test/avatar.jpg",
   username: "ana_viaja",
   instagramUrl: null,
   profileComplete: true,
@@ -67,8 +68,12 @@ vi.mock("@/lib/auth-context", () => ({
     signOutEverywhere: mocks.signOutEverywhere,
   }),
 }));
-vi.mock("@/lib/config", () => ({ absoluteMediaUrl: () => null }));
-vi.mock("@/lib/api", () => ({ api: { checkUsernameAvailability: vi.fn() } }));
+vi.mock("@/lib/config", () => ({
+  absoluteMediaUrl: (image: string | null) => image,
+}));
+vi.mock("@/lib/api", () => ({
+  api: { checkUsernameAvailability: mocks.checkUsernameAvailability },
+}));
 vi.mock("@/lib/i18n-context", () => ({ useI18n: () => ({ t, locale }) }));
 vi.mock("@/lib/tab-bar-inset", () => ({ useTabBarInset: () => 0 }));
 vi.mock("@/lib/notifications-context", () => ({
@@ -102,7 +107,18 @@ describe("ProfileEditor push permission row", () => {
     }));
     mocks.alert.mockReset();
     locale = "es";
+    profile = {
+      id: "f9c975a6-cdef-4b10-8f9a-29c8f05c4b35",
+      name: "Ana",
+      email: "ana@example.test",
+      image: null,
+      username: "ana_viaja",
+      instagramUrl: null,
+      profileComplete: true,
+    };
     mocks.enablePush.mockReset().mockResolvedValue(undefined);
+    mocks.checkUsernameAvailability.mockReset();
+    mocks.saveProfile.mockReset().mockResolvedValue(undefined);
     mocks.openSettings.mockReset().mockResolvedValue(undefined);
     root = createRoot({ textComponentTypes: ["Text"] });
     await act(async () => root.render(<ProfileEditor />));
@@ -110,6 +126,7 @@ describe("ProfileEditor push permission row", () => {
 
   afterEach(async () => {
     await act(async () => root.unmount());
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -202,5 +219,58 @@ describe("ProfileEditor push permission row", () => {
       ),
     ).toBe(false);
     expect(mocks.openSettings).not.toHaveBeenCalled();
+  });
+
+  it("shows a retryable availability error and still submits the profile", async () => {
+    vi.useFakeTimers();
+    profile = {
+      ...profile,
+      username: null,
+      image: "https://example.test/avatar.jpg",
+    };
+    mocks.checkUsernameAvailability.mockRejectedValue(new Error("Offline"));
+    await act(async () => root.render(<ProfileEditor />));
+
+    const usernameInput = root.container.queryAll(
+      (node) => node.type === "TextInput",
+    )[0];
+    await act(async () => usernameInput?.props.onChangeText("viajera_nueva"));
+    await act(async () => vi.advanceTimersByTimeAsync(450));
+
+    expect(
+      texts().some((node) =>
+        node.children.includes(t("usernameAvailabilityError")),
+      ),
+    ).toBe(true);
+    expect(
+      texts().some((node) => node.children.includes(t("usernameRequirements"))),
+    ).toBe(false);
+
+    const saveButton = button(t("saveChanges"));
+    await act(async () => saveButton?.props.onPress());
+    expect(mocks.saveProfile).toHaveBeenCalledOnce();
+  });
+
+  it("retries the availability check and updates to available", async () => {
+    vi.useFakeTimers();
+    profile = { ...profile, username: null };
+    mocks.checkUsernameAvailability
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(true);
+    await act(async () => root.render(<ProfileEditor />));
+
+    const usernameInput = root.container.queryAll(
+      (node) => node.type === "TextInput",
+    )[0];
+    await act(async () => usernameInput?.props.onChangeText("viajera_nueva"));
+    await act(async () => vi.advanceTimersByTimeAsync(450));
+    const retry = button(t("retry"));
+    await act(async () => retry?.props.onPress());
+    await act(async () => vi.advanceTimersByTimeAsync(450));
+
+    expect(mocks.checkUsernameAvailability).toHaveBeenCalledTimes(2);
+    expect(
+      texts().some((node) => node.children.includes(t("usernameAvailable"))),
+    ).toBe(true);
   });
 });
