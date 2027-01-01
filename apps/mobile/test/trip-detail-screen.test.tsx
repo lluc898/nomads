@@ -2,6 +2,9 @@ import {
   translate,
   type TranslationKey,
   type TripDetail,
+  type TripJoinResult,
+  type TripJoinReview,
+  type TripJoinReviewResult,
 } from "@viajeroshub/shared";
 import { act } from "react";
 import type { Alert } from "react-native";
@@ -10,11 +13,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TripDetailScreen from "../app/trips/[slug]";
 
-const { alert, archiveTrip, getTrip, leaveTrip } = vi.hoisted(() => ({
+const {
+  alert,
+  announce,
+  archiveTrip,
+  getTrip,
+  joinTrip,
+  leaveTrip,
+  reviewTripJoinRequest,
+} = vi.hoisted(() => ({
   alert: vi.fn<typeof Alert.alert>(),
+  announce: vi.fn(),
   archiveTrip: vi.fn(),
   getTrip: vi.fn<() => Promise<TripDetail>>(),
+  joinTrip: vi.fn<(slug: string) => Promise<TripJoinResult>>(),
   leaveTrip: vi.fn(),
+  reviewTripJoinRequest:
+    vi.fn<
+      (
+        slug: string,
+        requestId: string,
+        action: TripJoinReview["action"],
+      ) => Promise<TripJoinReviewResult>
+    >(),
 }));
 const locale = "ca";
 const t = (key: TranslationKey, values?: Record<string, string | number>) =>
@@ -34,12 +55,14 @@ vi.mock("@expo/vector-icons", () => ({
   MaterialCommunityIcons: "MaterialCommunityIcons",
 }));
 vi.mock("react-native", () => ({
+  AccessibilityInfo: { announceForAccessibilityWithOptions: announce },
   Alert: { alert },
   Image: "Image",
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Linking: {},
   Platform: { OS: "ios" },
   Pressable: "Pressable",
+  RefreshControl: "RefreshControl",
   ScrollView: "ScrollView",
   Share: {},
   StyleSheet: {},
@@ -55,7 +78,13 @@ vi.mock("@/components/content-state", () => ({
   ErrorState: "ErrorState",
 }));
 vi.mock("@/lib/auth-context", () => ({
-  useAuth: () => ({ archiveTrip, getTrip, leaveTrip }),
+  useAuth: () => ({
+    archiveTrip,
+    getTrip,
+    joinTrip,
+    leaveTrip,
+    reviewTripJoinRequest,
+  }),
 }));
 vi.mock("@/lib/config", () => ({ WEB_URL: "https://example.test" }));
 vi.mock("@/lib/i18n-context", () => ({ useI18n: () => ({ locale, t }) }));
@@ -110,6 +139,13 @@ describe("TripDetailScreen", () => {
     return root.container.queryAll((node) => node.type === "Text");
   }
 
+  async function refreshFromScroll() {
+    const tripScroll = root.container.queryAll(
+      (node) => node.type === "ScrollView",
+    )[0];
+    await act(async () => tripScroll?.props.refreshControl.props.onRefresh());
+  }
+
   function joinButtons() {
     return texts().filter(
       (node) =>
@@ -159,6 +195,123 @@ describe("TripDetailScreen", () => {
       expect(buttons[0]?.parent?.props.disabled).toBe(false);
     },
   );
+
+  it("keeps the join success and trip details when the refresh fails", async () => {
+    await renderTrip({});
+    joinTrip.mockResolvedValueOnce({ status: "pending" });
+    getTrip.mockRejectedValueOnce(new Error("Network unavailable"));
+
+    await act(async () => joinButtons()[0]?.parent?.props.onPress());
+
+    expect(joinTrip).toHaveBeenCalledExactlyOnceWith(detail.slug);
+    expect(getTrip).toHaveBeenCalledTimes(2);
+    const renderedTexts = texts();
+    const messages = renderedTexts.map((node) => node.children.join(""));
+    expect(messages).toContain(t("requestSent"));
+    expect(messages).not.toContain(t("unexpectedError"));
+    const success = renderedTexts.find((node) =>
+      node.children.includes(t("requestSent")),
+    );
+    expect(success?.props.accessibilityLiveRegion).toBe("polite");
+    expect(success?.props.accessibilityRole).toBeUndefined();
+    expect(success?.props.className).toContain("text-green-700");
+    expect(announce).toHaveBeenCalledExactlyOnceWith(t("requestSent"), {
+      queue: true,
+    });
+    expect(joinButtons()[0]?.parent?.props.disabled).toBe(false);
+
+    getTrip.mockResolvedValueOnce({
+      ...detail,
+      viewerMembershipStatus: "pending",
+    });
+    await refreshFromScroll();
+
+    expect(getTrip).toHaveBeenCalledTimes(3);
+    const refreshedMessages = texts().map((node) => node.children.join(""));
+    expect(refreshedMessages).toContain(t("requestPending"));
+    expect(refreshedMessages).toContain(t("requestSent"));
+  });
+
+  it("shows a real join failure as an error alert without refreshing", async () => {
+    await renderTrip({});
+    joinTrip.mockRejectedValueOnce({ code: "trip_full" });
+
+    await act(async () => joinButtons()[0]?.parent?.props.onPress());
+
+    const error = texts().find((node) => node.children.includes(t("tripFull")));
+    expect(error?.props.accessibilityRole).toBe("alert");
+    expect(error?.props.accessibilityLiveRegion).toBe("polite");
+    expect(error?.props.className).toContain("text-red-700");
+    expect(announce).toHaveBeenCalledExactlyOnceWith(t("tripFull"), {
+      queue: true,
+    });
+    expect(getTrip).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["accept", "approved", "Sol·licitud acceptada."],
+    ["reject", "rejected", "Sol·licitud rebutjada."],
+  ] as const)(
+    "shows the translated confirmation when the owner chooses %s",
+    async (action, status, message) => {
+      const request = {
+        id: "14abdd13-a143-473f-a9f1-4151d8aa4f35",
+        userId: "2f9eacf4-83d9-4bf8-80db-79720f2a4a89",
+        name: "Aina",
+        username: "aina",
+        image: null,
+        requestedAt: availableAt,
+      };
+      await renderTrip({
+        viewerMembershipStatus: "owner",
+        pendingRequests: [request],
+      });
+      reviewTripJoinRequest.mockResolvedValueOnce({ status });
+      getTrip.mockResolvedValueOnce({
+        ...detail,
+        viewerMembershipStatus: "owner",
+      });
+
+      const reviewButton = texts().find(
+        (node) =>
+          node.parent?.props.accessibilityRole === "button" &&
+          node.children.includes(t(action)),
+      );
+      await act(async () => reviewButton?.parent?.props.onPress());
+
+      expect(reviewTripJoinRequest).toHaveBeenCalledExactlyOnceWith(
+        detail.slug,
+        request.id,
+        action,
+      );
+      expect(texts().map((node) => node.children.join(""))).toContain(message);
+    },
+  );
+
+  it("announces a manual refresh failure and clears it after a successful retry", async () => {
+    await renderTrip({});
+    getTrip.mockRejectedValueOnce(new Error("Network unavailable"));
+
+    await refreshFromScroll();
+
+    const message = t("tripRefreshError");
+    const error = texts().find((node) => node.children.includes(message));
+    expect(error?.props.accessibilityRole).toBe("alert");
+    expect(error?.props.accessibilityLiveRegion).toBe("polite");
+    expect(error?.props.className).toContain("text-red-700");
+    expect(announce).toHaveBeenCalledExactlyOnceWith(message, { queue: true });
+    expect(joinButtons()[0]?.parent?.props.disabled).toBe(false);
+
+    await refreshFromScroll();
+
+    const liveRegion = texts().find(
+      (node) => node.props.accessibilityLiveRegion === "polite",
+    );
+    expect(getTrip).toHaveBeenCalledTimes(3);
+    expect(liveRegion?.children).toHaveLength(0);
+    expect(liveRegion?.props.className).toBe("h-0");
+    expect(liveRegion?.props.accessibilityRole).toBeUndefined();
+  });
 
   it.each([
     ["owner", "closeTrip", "closeTripConfirm"],
