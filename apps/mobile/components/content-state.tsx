@@ -100,7 +100,7 @@ export function EmptyState({
   actions,
 }: {
   title: string;
-  message: string;
+  message?: string;
   actions: { label: string; onPress: () => void }[];
 }) {
   return (
@@ -108,9 +108,11 @@ export function EmptyState({
       <Text className="text-center text-xl font-extrabold text-slate-950">
         {title}
       </Text>
-      <Text className="mt-2 text-center leading-6 text-slate-600">
-        {message}
-      </Text>
+      {message ? (
+        <Text className="mt-2 text-center leading-6 text-slate-600">
+          {message}
+        </Text>
+      ) : null}
       <View className="mt-5 gap-3">
         {actions.map((action, index) => (
           <Pressable

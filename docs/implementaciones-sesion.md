@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Ficha de un viaje inexistente (issue #133)
+
+- El límite `not-found.tsx` de `/viajes/[slug]` muestra la cabecera de visitante y ofrece explorar o crear viajes. La ruta devuelve HTTP 404 y el mensaje usa el idioma del visitante.
+- En móvil, un HTTP 404 o el código `trip_not_found` al cargar la ficha muestra el mismo mensaje y ofrece explorar o volver. Un fallo de red al abrir la ficha permite reintentar.
+
 ## Recarga de la ficha y «Mis viajes» en móvil (issue #130)
 
 - El gesto nativo de tirar hacia abajo actualiza las solicitudes y plazas en la ficha y recarga el listado en «Mis viajes». El contenido sigue visible durante la consulta. Si falla, ambas pantallas conservan los datos y muestran su aviso de error.
