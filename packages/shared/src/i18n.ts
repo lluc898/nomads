@@ -226,6 +226,10 @@ const es = {
   reject: "Rechazar",
   joinedSuccess: "Te has unido al viaje.",
   requestSent: "Solicitud enviada.",
+  requestAccepted: "Solicitud aceptada.",
+  requestRejectedSuccess: "Solicitud rechazada.",
+  tripRefreshError:
+    "No hemos podido actualizar la ficha del viaje. Inténtalo de nuevo.",
   tripEndedNotice: "Este viaje ya ha terminado",
   tripClosed: "Viaje finalizado",
   tripUnavailable:
@@ -621,6 +625,9 @@ const en: Messages = {
   reject: "Reject",
   joinedSuccess: "You have joined the trip.",
   requestSent: "Request sent.",
+  requestAccepted: "Request accepted.",
+  requestRejectedSuccess: "Request declined.",
+  tripRefreshError: "We could not refresh the trip details. Please try again.",
   tripEndedNotice: "This trip has ended",
   tripClosed: "Trip ended",
   tripUnavailable:
@@ -981,6 +988,10 @@ const ca: Messages = {
   reject: "Rebutjar",
   joinedSuccess: "T'has unit al viatge.",
   requestSent: "Sol·licitud enviada.",
+  requestAccepted: "Sol·licitud acceptada.",
+  requestRejectedSuccess: "Sol·licitud rebutjada.",
+  tripRefreshError:
+    "No hem pogut actualitzar la fitxa del viatge. Torna-ho a provar.",
   tripEndedNotice: "Aquest viatge ja ha acabat",
   tripClosed: "Viatge finalitzat",
   tripUnavailable:
@@ -1345,6 +1356,10 @@ const fr: Messages = {
   reject: "Refuser",
   joinedSuccess: "Vous avez rejoint le voyage.",
   requestSent: "Demande envoyée.",
+  requestAccepted: "Demande acceptée.",
+  requestRejectedSuccess: "Demande refusée.",
+  tripRefreshError:
+    "Nous n’avons pas pu actualiser la fiche du voyage. Réessaie.",
   tripEndedNotice: "Ce voyage est terminé",
   tripClosed: "Voyage terminé",
   tripUnavailable:
@@ -1713,6 +1728,10 @@ const de: Messages = {
   reject: "Ablehnen",
   joinedSuccess: "Du bist der Reise beigetreten.",
   requestSent: "Anfrage gesendet.",
+  requestAccepted: "Anfrage angenommen.",
+  requestRejectedSuccess: "Anfrage abgelehnt.",
+  tripRefreshError:
+    "Die Reisedetails konnten nicht aktualisiert werden. Bitte versuche es erneut.",
   tripEndedNotice: "Diese Reise ist beendet",
   tripClosed: "Reise beendet",
   tripUnavailable:
@@ -2082,6 +2101,10 @@ const it: Messages = {
   reject: "Rifiuta",
   joinedSuccess: "Ti sei unito al viaggio.",
   requestSent: "Richiesta inviata.",
+  requestAccepted: "Richiesta accettata.",
+  requestRejectedSuccess: "Richiesta rifiutata.",
+  tripRefreshError:
+    "Non abbiamo potuto aggiornare i dettagli del viaggio. Riprova.",
   tripEndedNotice: "Questo viaggio è terminato",
   tripClosed: "Viaggio concluso",
   tripUnavailable:
@@ -2439,6 +2462,10 @@ const pt: Messages = {
   reject: "Rejeitar",
   joinedSuccess: "Aderiu à viagem.",
   requestSent: "Pedido enviado.",
+  requestAccepted: "Pedido aceite.",
+  requestRejectedSuccess: "Pedido recusado.",
+  tripRefreshError:
+    "Não conseguimos atualizar os detalhes da viagem. Tenta novamente.",
   tripEndedNotice: "Esta viagem já terminou",
   tripClosed: "Viagem terminada",
   tripUnavailable:
@@ -2800,6 +2827,10 @@ const nl: Messages = {
   reject: "Weigeren",
   joinedSuccess: "Je neemt nu deel aan de reis.",
   requestSent: "Aanvraag verzonden.",
+  requestAccepted: "Aanvraag geaccepteerd.",
+  requestRejectedSuccess: "Aanvraag afgewezen.",
+  tripRefreshError:
+    "We konden de reisdetails niet vernieuwen. Probeer het opnieuw.",
   tripEndedNotice: "Deze reis is afgelopen",
   tripClosed: "Reis beëindigd",
   tripUnavailable:

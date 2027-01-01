@@ -5,7 +5,6 @@ import {
   formatLocalDateTime,
   formatPlaces,
   formatPrice,
-  type SupportedLocale,
   type TripDetail,
 } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -33,17 +32,6 @@ import { useAuth } from "@/lib/auth-context";
 import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { canShowTripJoinAction } from "@/lib/trip-availability";
-
-const reviewSuccessText: Record<SupportedLocale, string> = {
-  es: "Solicitud revisada.",
-  en: "Request reviewed.",
-  ca: "Sol·licitud revisada.",
-  fr: "Demande examinée.",
-  de: "Anfrage geprüft.",
-  it: "Richiesta esaminata.",
-  pt: "Pedido analisado.",
-  nl: "Aanvraag beoordeeld.",
-};
 
 export default function TripDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -104,20 +92,24 @@ export default function TripDetailScreen() {
     timeZone: "UTC",
   });
 
-  async function refreshTrip() {
-    if (!slug) return;
-    try {
-      setTrip(await getTrip(slug, locale));
-    } catch (caught) {
-      console.warn("Trip detail refresh failed", caught);
-    }
+  async function refreshTrip(slug: string) {
+    setTrip(await getTrip(slug, locale));
   }
 
   async function handleRefresh() {
-    if (busy) return;
+    if (!slug || busy) return;
+    const message = t("tripRefreshError");
     setRefreshing(true);
-    await refreshTrip();
-    setRefreshing(false);
+    try {
+      await refreshTrip(slug);
+      setNotice((current) =>
+        current?.kind === "error" && current.text === message ? null : current,
+      );
+    } catch {
+      setNotice({ kind: "error", text: message });
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   async function runTripAction(action: (slug: string) => Promise<string>) {
@@ -136,8 +128,13 @@ export default function TripDetailScreen() {
       return;
     }
 
-    await refreshTrip();
-    setActionPending(false);
+    try {
+      await refreshTrip(slug);
+    } catch (caught) {
+      console.warn("Trip detail refresh failed", caught);
+    } finally {
+      setActionPending(false);
+    }
   }
 
   function handleJoin() {
@@ -151,8 +148,10 @@ export default function TripDetailScreen() {
 
   function handleReview(requestId: string, action: "accept" | "reject") {
     return runTripAction(async (slug) => {
-      await reviewTripJoinRequest(slug, requestId, action);
-      return reviewSuccessText[locale];
+      const { status } = await reviewTripJoinRequest(slug, requestId, action);
+      return t(
+        status === "approved" ? "requestAccepted" : "requestRejectedSuccess",
+      );
     });
   }
 
@@ -420,7 +419,7 @@ export default function TripDetailScreen() {
                   className={
                     notice
                       ? `mt-3 text-sm font-semibold ${notice.kind === "error" ? "text-red-700" : "text-green-700"}`
-                      : undefined
+                      : "h-0"
                   }
                 >
                   {notice?.text}
