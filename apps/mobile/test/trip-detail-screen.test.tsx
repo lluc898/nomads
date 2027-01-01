@@ -6,7 +6,7 @@ import {
   type TripJoinReview,
   type TripJoinReviewResult,
 } from "@viajeroshub/shared";
-import { act } from "react";
+import { act, type ReactElement } from "react";
 import type { Alert } from "react-native";
 import { createRoot } from "test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +25,7 @@ const {
   alert: vi.fn<typeof Alert.alert>(),
   announce: vi.fn(),
   archiveTrip: vi.fn(),
-  getTrip: vi.fn<() => Promise<TripDetail>>(),
+  getTrip: vi.fn<(slug: string, locale: string) => Promise<TripDetail>>(),
   joinTrip: vi.fn<(slug: string) => Promise<TripJoinResult>>(),
   leaveTrip: vi.fn(),
   reviewTripJoinRequest:
@@ -116,6 +116,15 @@ const detail: TripDetail = {
   pendingRequests: [],
 };
 
+const request = {
+  id: "14abdd13-a143-473f-a9f1-4151d8aa4f35",
+  userId: "2f9eacf4-83d9-4bf8-80db-79720f2a4a89",
+  name: "Aina",
+  username: "aina",
+  image: null,
+  requestedAt: availableAt,
+};
+
 describe("TripDetailScreen", () => {
   let root: ReturnType<typeof createRoot>;
 
@@ -139,11 +148,22 @@ describe("TripDetailScreen", () => {
     return root.container.queryAll((node) => node.type === "Text");
   }
 
-  async function refreshFromScroll() {
-    const tripScroll = root.container.queryAll(
+  function refreshControl() {
+    const [scrollView] = root.container.queryAll(
       (node) => node.type === "ScrollView",
-    )[0];
-    await act(async () => tripScroll?.props.refreshControl.props.onRefresh());
+    );
+    const control = scrollView?.props.refreshControl as ReactElement<{
+      onRefresh: () => Promise<void>;
+      refreshing: boolean;
+      tintColor: string;
+      colors: string[];
+    }>;
+    expect(control?.type).toBe("RefreshControl");
+    return control.props;
+  }
+
+  async function refreshFromScroll() {
+    await act(async () => refreshControl().onRefresh());
   }
 
   function joinButtons() {
@@ -254,14 +274,6 @@ describe("TripDetailScreen", () => {
   ] as const)(
     "shows the translated confirmation when the owner chooses %s",
     async (action, status, message) => {
-      const request = {
-        id: "14abdd13-a143-473f-a9f1-4151d8aa4f35",
-        userId: "2f9eacf4-83d9-4bf8-80db-79720f2a4a89",
-        name: "Aina",
-        username: "aina",
-        image: null,
-        requestedAt: availableAt,
-      };
       await renderTrip({
         viewerMembershipStatus: "owner",
         pendingRequests: [request],
@@ -288,11 +300,65 @@ describe("TripDetailScreen", () => {
     },
   );
 
+  it("loads new requests on pull without replacing the detail or duplicating the fetch", async () => {
+    await renderTrip({ viewerMembershipStatus: "owner" });
+    const refresh = Promise.withResolvers<TripDetail>();
+    getTrip.mockReturnValueOnce(refresh.promise);
+
+    const { onRefresh } = refreshControl();
+    await act(async () => {
+      void onRefresh();
+      void onRefresh();
+    });
+
+    expect(getTrip.mock.calls).toEqual([
+      [detail.slug, locale],
+      [detail.slug, locale],
+    ]);
+    expect(refreshControl()).toMatchObject({
+      refreshing: true,
+      tintColor: "#0B6EFD",
+      colors: ["#0B6EFD"],
+    });
+    expect(
+      texts().some((node) => node.children.includes(t("alreadyMember"))),
+    ).toBe(true);
+    expect(
+      root.container.queryAll((node) => node.type === "DetailSkeleton"),
+    ).toHaveLength(0);
+
+    await act(async () => {
+      refresh.resolve({
+        ...detail,
+        viewerMembershipStatus: "owner",
+        pendingRequests: [request],
+      });
+    });
+
+    expect(refreshControl().refreshing).toBe(false);
+    expect(texts().some((node) => node.children.includes(request.name))).toBe(
+      true,
+    );
+  });
+
   it("announces a manual refresh failure and clears it after a successful retry", async () => {
     await renderTrip({});
     getTrip.mockRejectedValueOnce(new Error("Network unavailable"));
 
     await refreshFromScroll();
+
+    expect(getTrip).toHaveBeenNthCalledWith(2, detail.slug, locale);
+    expect(refreshControl().refreshing).toBe(false);
+    expect(
+      texts().some((node) =>
+        node.children.includes(
+          t("tripTo", { destination: detail.destination }),
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      root.container.queryAll((node) => node.type === "ErrorState"),
+    ).toHaveLength(0);
 
     const message = t("tripRefreshError");
     const error = texts().find((node) => node.children.includes(message));

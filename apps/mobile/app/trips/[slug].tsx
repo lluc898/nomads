@@ -8,7 +8,7 @@ import {
   type TripDetail,
 } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Alert,
@@ -47,6 +47,7 @@ export default function TripDetailScreen() {
     kind: "success" | "error";
     text: string;
   } | null>(null);
+  const operationPending = useRef(false);
   const busy = actionPending || refreshing;
 
   useEffect(() => {
@@ -57,23 +58,15 @@ export default function TripDetailScreen() {
     }
   }, [notice]);
 
-  const loadTrip = useCallback(async () => {
-    if (!slug) return;
-    await Promise.resolve();
-    setError(null);
-    try {
-      setTrip(await getTrip(slug, locale));
-    } catch (caught) {
-      console.warn("Trip detail load failed", caught);
-      setTrip(null);
-      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("loadError")));
-    }
-  }, [getTrip, locale, slug, t]);
+  const loadTrip = useCallback(
+    () => getTrip(slug, locale),
+    [getTrip, locale, slug],
+  );
 
   useEffect(() => {
-    let active = true;
     if (!slug) return;
-    getTrip(slug, locale)
+    let active = true;
+    loadTrip()
       .then((result) => {
         if (active) setTrip(result);
       })
@@ -85,54 +78,70 @@ export default function TripDetailScreen() {
     return () => {
       active = false;
     };
-  }, [getTrip, locale, slug, t]);
+  }, [loadTrip, slug, t]);
 
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: "long",
     timeZone: "UTC",
   });
 
-  async function refreshTrip(slug: string) {
-    setTrip(await getTrip(slug, locale));
+  async function retryTrip() {
+    if (!slug || operationPending.current) return;
+    operationPending.current = true;
+    setError(null);
+    try {
+      setTrip(await loadTrip());
+    } catch (caught) {
+      console.warn("Trip detail load failed", caught);
+      setTrip(null);
+      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("loadError")));
+    } finally {
+      operationPending.current = false;
+    }
   }
 
   async function handleRefresh() {
-    if (!slug || busy) return;
+    if (!slug || operationPending.current) return;
+    operationPending.current = true;
     const message = t("tripRefreshError");
     setRefreshing(true);
     try {
-      await refreshTrip(slug);
+      setTrip(await loadTrip());
       setNotice((current) =>
         current?.kind === "error" && current.text === message ? null : current,
       );
     } catch {
       setNotice({ kind: "error", text: message });
     } finally {
+      operationPending.current = false;
       setRefreshing(false);
     }
   }
 
   async function runTripAction(action: (slug: string) => Promise<string>) {
-    if (!slug || busy) return;
+    if (!slug || operationPending.current) return;
+    operationPending.current = true;
     setActionPending(true);
     setNotice(null);
     try {
-      const text = await action(slug);
-      setNotice({ kind: "success", text });
-    } catch (caught) {
-      setNotice({
-        kind: "error",
-        text: apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
-      });
-      setActionPending(false);
-      return;
-    }
+      try {
+        const text = await action(slug);
+        setNotice({ kind: "success", text });
+      } catch (caught) {
+        setNotice({
+          kind: "error",
+          text: apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
+        });
+        return;
+      }
 
-    try {
-      await refreshTrip(slug);
-    } catch (caught) {
-      console.warn("Trip detail refresh failed", caught);
+      try {
+        setTrip(await loadTrip());
+      } catch (caught) {
+        console.warn("Trip detail refresh failed", caught);
+      }
     } finally {
+      operationPending.current = false;
       setActionPending(false);
     }
   }
@@ -243,7 +252,7 @@ export default function TripDetailScreen() {
             <ErrorState
               title={t("loadError")}
               retryLabel={t("retry")}
-              onRetry={() => void loadTrip()}
+              onRetry={retryTrip}
             />
           </View>
         ) : null}
@@ -259,6 +268,7 @@ export default function TripDetailScreen() {
               <RefreshControl
                 refreshing={refreshing}
                 tintColor="#0B6EFD"
+                colors={["#0B6EFD"]}
                 onRefresh={handleRefresh}
               />
             }

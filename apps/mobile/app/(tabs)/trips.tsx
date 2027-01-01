@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useCallback } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { useCallback, useRef, useState } from "react";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TripCard } from "@/components/trip-card";
@@ -19,6 +19,8 @@ export default function TripsScreen() {
   const router = useRouter();
   const { listMyTrips } = useAuth();
   const { locale, t } = useI18n();
+  const [refreshing, setRefreshing] = useState(false);
+  const refreshPending = useRef(false);
   const {
     items: trips,
     failed,
@@ -28,11 +30,31 @@ export default function TripsScreen() {
     useCallback(() => listMyTrips(locale), [listMyTrips, locale]),
   );
 
+  async function handleRefresh() {
+    if (loading || refreshPending.current) return;
+    refreshPending.current = true;
+    setRefreshing(true);
+    try {
+      await reload();
+    } finally {
+      refreshPending.current = false;
+      setRefreshing(false);
+    }
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={["top"]}>
       <ScrollView
         contentContainerClassName="px-5 pb-10 pt-3"
         contentContainerStyle={{ paddingBottom: tabBarInset }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor="#0B6EFD"
+            colors={["#0B6EFD"]}
+            onRefresh={handleRefresh}
+          />
+        }
       >
         <Text className="text-3xl font-extrabold tracking-tight text-slate-950">
           {t("myTrips")}
