@@ -21,16 +21,24 @@ import {
   ScrollView,
   Text,
   TextInput,
+  type TextInputInstance,
   View,
   type ScrollViewInstance,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { LocationPicker } from "@/components/location-picker";
-import { TravelDatePicker } from "@/components/travel-date-picker";
+import {
+  TravelDatePicker,
+  type TravelDatePickerHandle,
+} from "@/components/travel-date-picker";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
+import {
+  missingTripSearchFields,
+  type TripSearchField,
+} from "@/lib/trip-search";
 
 type EditableLink = TripLinkInput & { key: string };
 
@@ -40,6 +48,9 @@ export default function CreateScreen() {
   const { locale, t } = useI18n();
   const router = useRouter();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const originRef = useRef<TextInputInstance>(null);
+  const destinationRef = useRef<TextInputInstance>(null);
+  const datesRef = useRef<TravelDatePickerHandle>(null);
   const [step, setStep] = useState(0);
   const [origin, setOrigin] = useState<TravelLocation | null>(null);
   const [destination, setDestination] = useState<TravelLocation | null>(null);
@@ -53,6 +64,12 @@ export default function CreateScreen() {
   const [error, setError] = useState<string | null>(null);
   const [errorStep, setErrorStep] = useState<number | null>(null);
   const [showLinkErrors, setShowLinkErrors] = useState(false);
+  const [attemptedRoute, setAttemptedRoute] = useState(false);
+  const missingRouteFields = missingTripSearchFields({
+    origin,
+    destination,
+    dates: dates?.dateMode === "exact" ? dates : null,
+  });
   const titles = [
     t("routeAndDates"),
     t("tripDetails"),
@@ -66,16 +83,17 @@ export default function CreateScreen() {
   function go(next: number) {
     setError(null);
     setErrorStep(null);
+    setAttemptedRoute(false);
     setStep(next);
     scrollRef.current?.scrollTo?.({ y: 0, animated: true });
   }
 
   function advance() {
-    if (
-      step === 0 &&
-      (!origin || !destination || !dates || dates.dateMode !== "exact")
-    ) {
-      setError(t("routeRequired"));
+    if (step === 0 && missingRouteFields.length > 0) {
+      setAttemptedRoute(true);
+      setError(null);
+      const firstMissing = missingRouteFields[0];
+      if (firstMissing) focusRouteField(firstMissing);
       return;
     }
     if (step === 2) {
@@ -90,6 +108,12 @@ export default function CreateScreen() {
       }
     }
     go(Math.min(4, step + 1));
+  }
+
+  function focusRouteField(field: TripSearchField) {
+    if (field === "origin") originRef.current?.focus();
+    else if (field === "destination") destinationRef.current?.focus();
+    else datesRef.current?.open();
   }
 
   async function submit() {
@@ -201,18 +225,43 @@ export default function CreateScreen() {
                 placeholder={t("countryAirport")}
                 value={origin}
                 onChange={setOrigin}
+                inputRef={originRef}
+                invalid={
+                  attemptedRoute && missingRouteFields.includes("origin")
+                }
               />
+              {attemptedRoute && missingRouteFields.includes("origin") ? (
+                <RouteFieldError message={t("searchMissingOrigin")} />
+              ) : null}
               <LocationPicker
                 label={t("to")}
                 placeholder={t("countryAirport")}
                 value={destination}
                 onChange={setDestination}
+                inputRef={destinationRef}
+                invalid={
+                  attemptedRoute && missingRouteFields.includes("destination")
+                }
               />
+              {attemptedRoute && missingRouteFields.includes("destination") ? (
+                <RouteFieldError message={t("searchMissingDestination")} />
+              ) : null}
               <TravelDatePicker
+                ref={datesRef}
                 exactOnly
                 initialValue={dates}
                 onChange={setDates}
+                invalid={attemptedRoute && missingRouteFields.includes("dates")}
               />
+              {attemptedRoute && missingRouteFields.includes("dates") ? (
+                <RouteFieldError
+                  message={
+                    dates?.dateMode === "flexible"
+                      ? t("routeRequired")
+                      : t("searchMissingDates")
+                  }
+                />
+              ) : null}
             </View>
           ) : null}
 
@@ -484,6 +533,18 @@ function FieldLabel({
       className={`text-sm font-bold text-slate-800 ${first ? "" : spacing}`}
     >
       {text}
+    </Text>
+  );
+}
+
+function RouteFieldError({ message }: { message: string }) {
+  return (
+    <Text
+      accessibilityRole="alert"
+      accessibilityLiveRegion="polite"
+      className="-mt-3 text-xs font-semibold text-red-700"
+    >
+      {message}
     </Text>
   );
 }
