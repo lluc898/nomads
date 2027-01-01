@@ -4,10 +4,29 @@ import {
   isSupportedLocale,
   localeForCountry,
   localeFromLanguageHeader,
+  supportedLocales,
   translate,
 } from "./i18n";
+import type { SupportedLocale } from "./i18n";
 
 describe("internationalization", () => {
+  it("provides a load error message in every supported locale", () => {
+    const expected = {
+      es: "No hemos podido cargar este contenido.",
+      en: "We could not load this content.",
+      ca: "No hem pogut carregar aquest contingut.",
+      fr: "Impossible de charger ce contenu.",
+      de: "Dieser Inhalt konnte nicht geladen werden.",
+      it: "Non è stato possibile caricare questo contenuto.",
+      pt: "Não foi possível carregar este conteúdo.",
+      nl: "Deze inhoud kon niet worden geladen.",
+    } satisfies Record<SupportedLocale, string>;
+
+    for (const { code } of supportedLocales) {
+      expect(translate(code, "loadError")).toBe(expected[code]);
+    }
+  });
+
   it("maps countries to their default locale", () => {
     expect(localeForCountry("ES")).toBe("es");
     expect(localeForCountry("US")).toBe("en");
