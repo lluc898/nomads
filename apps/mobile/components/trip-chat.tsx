@@ -43,6 +43,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChatTimeline } from "@/components/chat-timeline";
+import { EmptyState, ErrorState } from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { startSseReconnect } from "@/lib/sse-reconnect";
@@ -87,8 +88,9 @@ export function TripChat({
   const loadQueue = useRef<Promise<void>>(Promise.resolve());
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [chatMuted, setChatMuted] = useState(false);
   const [savingPreference, setSavingPreference] = useState(false);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
@@ -106,7 +108,7 @@ export function TripChat({
     [locale],
   );
 
-  // Latest translator for errors and announcements from the subscription.
+  // Latest translator for announcements from the subscription.
   const tRef = useRef(t);
   useEffect(() => {
     tRef.current = t;
@@ -114,7 +116,9 @@ export function TripChat({
 
   const loadMessages = useCallback(
     (source: ChatMessageLoad = "history") => {
+      const showLoading = source === "history";
       const request = loadQueue.current.then(async () => {
+        if (showLoading) setLoading(true);
         try {
           let loadSource = source;
           const knownMessages = messagesRef.current;
@@ -169,18 +173,11 @@ export function TripChat({
           hasLoadedMessages.current = true;
           messagesRef.current = next;
           setMessages(next);
-          setError(null);
-        } catch (caught) {
-          if (source === "history")
-            setError(
-              apiErrorText(
-                tRef.current,
-                apiErrorCodeFrom(caught),
-                tRef.current("unexpectedError"),
-              ),
-            );
+          setLoadFailed(false);
+        } catch {
+          if (showLoading) setLoadFailed(true);
         } finally {
-          if (source === "history") setLoading(false);
+          if (showLoading) setLoading(false);
         }
       });
       loadQueue.current = request.catch(() => undefined);
@@ -272,11 +269,14 @@ export function TripChat({
     const nextMuted = !chatMuted;
     setSavingPreference(true);
     setChatMuted(nextMuted);
+    setActionError(null);
     try {
       await setTripNotificationPreferences(slug, nextMuted);
     } catch (caught) {
       setChatMuted(!nextMuted);
-      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")));
+      setActionError(
+        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
+      );
     } finally {
       setSavingPreference(false);
     }
@@ -286,7 +286,7 @@ export function TripChat({
     const nextContent = content.trim();
     if (!nextContent || sending) return;
     setSending(true);
-    setError(null);
+    setActionError(null);
     try {
       const message = await sendTripMessage(slug, nextContent);
       const current = messagesRef.current;
@@ -303,7 +303,9 @@ export function TripChat({
       setMessages(next);
       setContent("");
     } catch (caught) {
-      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")));
+      setActionError(
+        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
+      );
     } finally {
       setSending(false);
     }
@@ -392,10 +394,19 @@ export function TripChat({
             t={t}
           />
         ) : (
-          <View className="flex-1 items-center justify-center px-5">
-            <Text className="text-center text-sm text-slate-500">
-              {t("noMessages")}
-            </Text>
+          <View className="flex-1 justify-center">
+            {loadFailed ? (
+              <ErrorState
+                title={t("loadError")}
+                retryLabel={t("retry")}
+                onRetry={() => {
+                  setLoading(true);
+                  void loadMessages();
+                }}
+              />
+            ) : (
+              <EmptyState title={t("noMessages")} actions={[]} />
+            )}
           </View>
         )}
       </ScrollView>
@@ -468,12 +479,12 @@ export function TripChat({
     </View>
   );
 
-  const errorText = error ? (
+  const errorText = actionError ? (
     <Text
       accessibilityRole="alert"
-      className={`text-sm font-semibold text-red-700 ${standalone ? "px-4 pb-2" : "mt-3"}`}
+      className="mt-3 text-sm font-semibold text-red-700"
     >
-      {error}
+      {actionError}
     </Text>
   ) : null;
 
@@ -495,8 +506,8 @@ export function TripChat({
           {muteButton}
         </View>
         {list}
-        {errorText}
         {composer}
+        {errorText}
       </View>
     );
 
@@ -542,12 +553,12 @@ export function TripChat({
         keyboardVerticalOffset={insets.top}
       >
         {list}
-        {errorText}
         <View
           className="border-t border-slate-200 bg-white px-4 pt-3"
           style={{ paddingBottom: 12 + (keyboardVisible ? 0 : insets.bottom) }}
         >
           {composer}
+          {errorText}
         </View>
       </KeyboardAvoidingView>
     </View>
