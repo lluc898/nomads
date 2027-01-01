@@ -15,20 +15,35 @@ import {
 export function useFocusList<T>(fetchItems: () => Promise<T[]>) {
   const owner = useAuth().profile?.id ?? null;
   const [state, setState] = useState<FocusList<T>>(() => emptyFocusList(owner));
-  const latestRequest = useRef(0);
+  const pendingLoad = useRef<{
+    owner: string | null;
+    fetchItems: () => Promise<T[]>;
+    promise: Promise<void>;
+  } | null>(null);
 
-  const reload = useCallback(async () => {
-    const request = ++latestRequest.current;
-    setState((current) => startLoad(current, owner));
-    try {
-      const items = await fetchItems();
-      if (request === latestRequest.current)
-        setState((current) => loadSucceeded(current, owner, items));
-    } catch (caught) {
-      console.warn("List load failed", caught);
-      if (request === latestRequest.current)
-        setState((current) => loadFailed(current, owner));
+  const reload = useCallback(() => {
+    const currentLoad = pendingLoad.current;
+    if (currentLoad?.owner === owner && currentLoad.fetchItems === fetchItems) {
+      return currentLoad.promise;
     }
+
+    setState((current) => startLoad(current, owner));
+    const promise = Promise.resolve().then(async () => {
+      try {
+        const items = await fetchItems();
+        if (pendingLoad.current?.promise === promise)
+          setState((current) => loadSucceeded(current, owner, items));
+      } catch (caught) {
+        console.warn("List load failed", caught);
+        if (pendingLoad.current?.promise === promise)
+          setState((current) => loadFailed(current, owner));
+      } finally {
+        if (pendingLoad.current?.promise === promise)
+          pendingLoad.current = null;
+      }
+    });
+    pendingLoad.current = { owner, fetchItems, promise };
+    return promise;
   }, [fetchItems, owner]);
 
   useFocusEffect(

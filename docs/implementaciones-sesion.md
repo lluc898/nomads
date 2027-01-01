@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Recarga de la ficha y «Mis viajes» en móvil (issue #130)
+
+- El gesto nativo de tirar hacia abajo actualiza las solicitudes y plazas en la ficha y recarga el listado en «Mis viajes». El contenido sigue visible durante la consulta. Si falla, ambas pantallas conservan los datos y muestran su aviso de error.
+- «Mis viajes» comparte la consulta en curso si coinciden una recarga por foco y otra manual para la misma sesión e idioma. Si el usuario cambia, el listado solicita sus propios datos.
+
 ## Espera para volver a unirse a un viaje (issue #127)
 
 - El detalle añade el campo `viewerJoinAvailableAt` con la fecha UTC ISO del fin de la espera de la persona que consulta el viaje. PostgreSQL calcula el plazo a partir de `respondedAt` con los mismos valores que usa al validar una nueva unión. El campo vale `null` cuando la espera ha vencido o no se aplica.
