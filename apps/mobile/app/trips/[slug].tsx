@@ -119,7 +119,7 @@ export default function TripDetailScreen() {
 
   function handleArchiveTrip() {
     Alert.alert(t("closeTrip"), t("closeTripConfirm"), [
-      { text: t("close"), style: "cancel" },
+      { text: t("cancel"), style: "cancel" },
       {
         text: t("closeTrip"),
         style: "destructive",
@@ -147,7 +147,7 @@ export default function TripDetailScreen() {
 
   function handleLeaveTrip() {
     Alert.alert(t("leaveTrip"), t("leaveTripConfirm"), [
-      { text: t("close"), style: "cancel" },
+      { text: t("cancel"), style: "cancel" },
       {
         text: t("leaveTrip"),
         style: "destructive",
