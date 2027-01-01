@@ -192,6 +192,7 @@ export const tripDetailSchema = z.object({
   isFull: z.boolean(),
   canViewPrivateContent: z.boolean(),
   viewerMembershipStatus: tripMembershipStatusSchema,
+  viewerJoinAvailableAt: z.iso.datetime().nullable().default(null),
   creator: z
     .object({
       name: z.string().nullable(),

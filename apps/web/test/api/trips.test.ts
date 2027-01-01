@@ -324,6 +324,8 @@ describe("GET /api/trips/[slug]", () => {
     expect(await response.json()).toMatchObject({
       description: "Descripción public",
       pendingRequests: [],
+      viewerMembershipStatus: "none",
+      viewerJoinAvailableAt: null,
     });
   });
 
@@ -342,6 +344,7 @@ describe("GET /api/trips/[slug]", () => {
         links: [],
         participants: [],
         pendingRequests: [],
+        viewerJoinAvailableAt: null,
       });
     },
   );
@@ -361,6 +364,8 @@ describe("GET /api/trips/[slug]", () => {
       canViewPrivateContent: true,
       description: "Descripción private",
       pendingRequests: [],
+      viewerMembershipStatus: "approved",
+      viewerJoinAvailableAt: null,
     });
     expect(trip.links[0].href.startsWith(`/go/${link!.id}`)).toBe(true);
     expect(JSON.stringify(trip)).not.toContain("example.test/vuelo");
@@ -370,9 +375,63 @@ describe("GET /api/trips/[slug]", () => {
     signInAs("owner");
     expect(await (await get("private")).json()).toMatchObject({
       viewerMembershipStatus: "owner",
+      viewerJoinAvailableAt: null,
       pendingRequests: [{ id: pendingRequestId }],
     });
   });
+
+  it.each([
+    ["left", 60 * 60 * 1000],
+    ["rejected", 7 * 24 * 60 * 60 * 1000],
+  ] as const)(
+    "devuelve el fin de la espera de %s en UTC mientras esté vigente",
+    async (status, waitMs) => {
+      const database = world.database();
+      const respondedAt = new Date(Date.now() - 60_000);
+      await database
+        .update(tripParticipants)
+        .set({ status, respondedAt })
+        .where(eq(tripParticipants.id, pendingRequestId));
+
+      const headers = await bearerFor(database, "pending");
+      expect(await (await get("private", headers)).json()).toMatchObject({
+        viewerMembershipStatus: status,
+        viewerJoinAvailableAt: new Date(
+          respondedAt.getTime() + waitMs,
+        ).toISOString(),
+        canViewPrivateContent: false,
+      });
+
+      await database
+        .update(tripParticipants)
+        .set({ respondedAt: new Date(respondedAt.getTime() - waitMs) })
+        .where(eq(tripParticipants.id, pendingRequestId));
+      expect(await (await get("private", headers)).json()).toMatchObject({
+        viewerMembershipStatus: status,
+        viewerJoinAvailableAt: null,
+      });
+    },
+  );
+
+  it.each([
+    ["rejected", null],
+    ["left", null],
+    ["expired", new Date()],
+  ] as const)(
+    "devuelve null si la espera no se aplica al estado %s y la fecha dada",
+    async (status, respondedAt) => {
+      await world
+        .database()
+        .update(tripParticipants)
+        .set({ status, respondedAt })
+        .where(eq(tripParticipants.id, pendingRequestId));
+      signInAs("pending");
+      expect(await (await get("private")).json()).toMatchObject({
+        viewerMembershipStatus: status,
+        viewerJoinAvailableAt: null,
+      });
+    },
+  );
 });
 
 describe("POST /api/trips/[slug]/join", () => {

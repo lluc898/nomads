@@ -45,6 +45,7 @@ export async function GET(
       isFull: trip.isFull,
       canViewPrivateContent: trip.canViewPrivateContent,
       viewerMembershipStatus: trip.viewerMembershipStatus,
+      viewerJoinAvailableAt: trip.viewerJoinAvailableAt,
       creator: trip.creator
         ? { name: trip.creator.name, username: trip.creator.username }
         : null,

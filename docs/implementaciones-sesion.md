@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Espera para volver a unirse a un viaje (issue #127)
+
+- El detalle añade el campo `viewerJoinAvailableAt` con la fecha UTC ISO del fin de la espera de la persona que consulta el viaje. PostgreSQL calcula el plazo a partir de `respondedAt` con los mismos valores que usa al validar una nueva unión. El campo vale `null` cuando la espera ha vencido o no se aplica.
+- Durante la espera, la ficha web y móvil explica el rechazo o la salida y muestra la fecha en la zona horaria del dispositivo. Tras vencer el plazo, la siguiente carga del detalle recupera el botón habitual si el viaje admite incorporaciones.
+
 ## Edición de ubicaciones en móvil (issue #126)
 
 - «Cambiar» abre y enfoca el campo de búsqueda mientras conserva la ubicación confirmada. El lector de pantalla recibe el foco en el campo identificado como origen o destino.
