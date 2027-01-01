@@ -4,6 +4,7 @@ import { translate } from "@viajeroshub/shared";
 
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
+import { LinkPendingIndicator } from "@/components/pending-indicator";
 import { SiteHeader } from "@/components/site-header";
 import { TripCard } from "@/components/trip-card";
 import { requireCompleteProfilePage } from "@/lib/auth/guards";
@@ -54,6 +55,7 @@ export default async function MyTripsPage() {
                 className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 font-bold text-slate-700 transition hover:bg-slate-50"
               >
                 {t("navExplore")}
+                <LinkPendingIndicator />
               </Link>
             </div>
           </div>

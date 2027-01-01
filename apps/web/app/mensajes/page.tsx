@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { MessagesIcon } from "@/components/icons";
 import { LocalTime } from "@/components/local-time";
+import { LinkPendingIndicator } from "@/components/pending-indicator";
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import { SiteHeader } from "@/components/site-header";
@@ -94,6 +95,7 @@ export default async function MessagesPage() {
                 className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9]"
               >
                 {t("navExplore")}
+                <LinkPendingIndicator />
               </Link>
             </div>
           )}

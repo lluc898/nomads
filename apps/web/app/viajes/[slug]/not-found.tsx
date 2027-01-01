@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ErrorSiteHeader } from "@/components/error-site-header";
 import { useI18n } from "@/components/i18n-provider";
+import { LinkPendingIndicator } from "@/components/pending-indicator";
 
 export default function TripNotFound() {
   const { t } = useI18n();
@@ -22,6 +23,7 @@ export default function TripNotFound() {
               className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0857C9] px-6 font-bold text-white hover:bg-blue-800"
             >
               {t("navExplore")}
+              <LinkPendingIndicator />
             </Link>
             <Link
               href="/crear"

@@ -10,6 +10,23 @@ import {
 import type { SupportedLocale } from "./i18n";
 
 describe("internationalization", () => {
+  it("provides a generic loading label in every supported locale", () => {
+    const expected = {
+      es: "Cargando…",
+      en: "Loading…",
+      ca: "Carregant…",
+      fr: "Chargement…",
+      de: "Wird geladen…",
+      it: "Caricamento…",
+      pt: "A carregar…",
+      nl: "Laden…",
+    } satisfies Record<SupportedLocale, string>;
+
+    for (const { code } of supportedLocales) {
+      expect(translate(code, "loading")).toBe(expected[code]);
+    }
+  });
+
   it("provides the location prompt in every supported locale", () => {
     const expected = {
       es: "Escribe un país, ciudad, IATA o aeropuerto.",

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { DismissableDetails } from "./dismissable-details";
+import { LinkPendingIndicator } from "./pending-indicator";
 
 export function PathAwareLink({
   href,
@@ -30,6 +31,7 @@ export function PathAwareLink({
       className={`${className} ${active ? activeClassName : ""}`}
     >
       {children}
+      {href === "/buscar" ? <LinkPendingIndicator /> : null}
     </Link>
   );
 }
