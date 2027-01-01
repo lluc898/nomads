@@ -179,6 +179,9 @@ describe("/api/notifications/push-token", () => {
     expect(deliveries.map(({ token }) => token)).toEqual([
       "ExponentPushToken[active]",
     ]);
+    expect(
+      deliveries.map(({ notificationId: deliveredId }) => deliveredId),
+    ).toEqual([notificationId]);
   });
 });
 

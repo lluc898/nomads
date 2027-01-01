@@ -322,6 +322,7 @@ export async function getPushDeliveries(
   const actor = alias(users, "push_actor");
   return database
     .select({
+      notificationId: notifications.id,
       token: pushDevices.expoPushToken,
       locale: pushDevices.locale,
       type: notifications.type,

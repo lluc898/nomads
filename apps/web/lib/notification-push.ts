@@ -19,7 +19,11 @@ export async function sendNotificationPushes(
       sound: "default",
       title: translate(locale, notificationTitleKey(delivery.type)),
       body: notificationTextForLocale(locale, delivery),
-      data: { tripSlug: delivery.tripSlug },
+      data: {
+        tripSlug: delivery.tripSlug,
+        type: delivery.type,
+        notificationId: delivery.notificationId,
+      },
       threadId: `trip-${delivery.tripSlug}`,
     };
   });

@@ -1,4 +1,8 @@
-import type { AppNotification } from "@viajeroshub/shared";
+import {
+  notificationTargetPath,
+  pushNotificationDataSchema,
+  type AppNotification,
+} from "@viajeroshub/shared";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -86,6 +90,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [listNotifications, owner, status]);
 
+  const markRead = useCallback(
+    async (notificationId: string) => {
+      setState((current) => markedRead(current, owner, notificationId));
+      await markNotificationRead({ notificationId });
+    },
+    [markNotificationRead, owner],
+  );
+
   useEffect(() => {
     if (status !== "signedIn") return;
     let active = true;
@@ -149,8 +161,15 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse) => {
-      const slug = response.notification.request.content.data?.tripSlug;
-      if (typeof slug === "string") router.push(`/trips/${slug}`);
+      const parsed = pushNotificationDataSchema.safeParse(
+        response.notification.request.content.data,
+      );
+      if (!parsed.success) return;
+      const data = parsed.data;
+      if (data.notificationId) {
+        void markRead(data.notificationId).catch(() => undefined);
+      }
+      router.push(notificationTargetPath(data));
     };
     const subscription =
       Notifications.addNotificationResponseReceivedListener(open);
@@ -158,15 +177,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       if (response) open(response);
     });
     return () => subscription.remove();
-  }, [router]);
-
-  const markRead = useCallback(
-    async (notificationId: string) => {
-      setState((current) => markedRead(current, owner, notificationId));
-      await markNotificationRead({ notificationId });
-    },
-    [markNotificationRead, owner],
-  );
+  }, [markRead, router]);
 
   const markAllRead = useCallback(async () => {
     setState((current) => markedAllRead(current, owner));
