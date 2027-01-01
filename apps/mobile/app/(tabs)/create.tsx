@@ -67,7 +67,7 @@ export default function CreateScreen() {
     setError(null);
     setErrorStep(null);
     setStep(next);
-    scrollRef.current?.scrollTo({ y: 0, animated: true });
+    scrollRef.current?.scrollTo?.({ y: 0, animated: true });
   }
 
   function advance() {
@@ -105,7 +105,7 @@ export default function CreateScreen() {
     setError(null);
     setErrorStep(null);
     try {
-      await createTrip({
+      const trip = await createTrip({
         origin: origin.id as `country:${string}` | `airport:${number}`,
         destination: destination.id as
           `country:${string}` | `airport:${number}`,
@@ -117,7 +117,20 @@ export default function CreateScreen() {
         maxParticipants: maxParticipants ? Number(maxParticipants) : null,
         links: links.map(({ name, type, url }) => ({ name, type, url })),
       });
-      router.replace("/(tabs)/trips");
+      setStep(0);
+      setOrigin(null);
+      setDestination(null);
+      setDates(null);
+      setDescription("");
+      setBudget("");
+      setMaxParticipants("");
+      setVisibility("public");
+      setLinks([]);
+      setShowLinkErrors(false);
+      setError(null);
+      setErrorStep(null);
+      setPending(false);
+      router.replace(`/trips/${trip.slug}?published=1`);
     } catch (caught) {
       console.warn("Trip publication failed", caught);
       const fieldError = createTripErrorStep(caught);

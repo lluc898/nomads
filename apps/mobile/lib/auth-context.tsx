@@ -42,7 +42,7 @@ type AuthContextValue = {
   signOutEverywhere: () => Promise<void>;
   saveProfile: (formData: FormData) => Promise<MobileProfile>;
   refreshProfile: () => Promise<void>;
-  createTrip: (input: CreateTripInput) => Promise<void>;
+  createTrip: (input: CreateTripInput) => ReturnType<typeof api.createTrip>;
   listMyTrips: (locale?: SupportedLocale) => ReturnType<typeof api.listMyTrips>;
   getTrip: (
     slug: string,
@@ -272,7 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createTrip = useCallback(
     async (input: CreateTripInput) => {
       if (!token) throw sessionExpired();
-      await runAuthenticated(() => api.createTrip(token, input));
+      return runAuthenticated(() => api.createTrip(token, input));
     },
     [runAuthenticated, token],
   );

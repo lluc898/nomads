@@ -45,6 +45,10 @@ const {
     >(),
   share: vi.fn<typeof Share.share>(),
 }));
+const publication = vi.hoisted(() => ({
+  value: undefined as string | undefined,
+}));
+
 const locale = "ca";
 const t = (key: TranslationKey, values?: Record<string, string | number>) =>
   translate(locale, key, values);
@@ -56,7 +60,10 @@ const localDateTime = new Intl.DateTimeFormat(locale, {
 
 vi.mock("expo-router", () => ({
   useRouter: () => ({ back, canGoBack, replace }),
-  useLocalSearchParams: () => ({ slug: "palma-paris" }),
+  useLocalSearchParams: () => ({
+    slug: "palma-paris",
+    published: publication.value,
+  }),
 }));
 vi.mock("@expo/vector-icons", () => ({
   Feather: "Feather",
@@ -139,6 +146,7 @@ describe("TripDetailScreen", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    publication.value = undefined;
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     root = createRoot({ textComponentTypes: ["Text"] });
   });
@@ -182,6 +190,20 @@ describe("TripDetailScreen", () => {
   async function refreshFromScroll() {
     await act(async () => refreshControl().onRefresh());
   }
+
+  it("announces the published success when opened with the one-time marker", async () => {
+    publication.value = "1";
+    await renderTrip({});
+
+    const success = texts().find((node) =>
+      node.children.includes(t("tripPublished")),
+    );
+    expect(success?.props.accessibilityLiveRegion).toBe("polite");
+    expect(success?.props.className).toContain("text-green-700");
+    expect(announce).toHaveBeenCalledWith(t("tripPublished"), {
+      queue: true,
+    });
+  });
 
   function joinButtons() {
     return texts().filter(
