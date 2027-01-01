@@ -146,6 +146,8 @@ const destinationImageSchema = z.object({
   licenseUrl: z.url().nullable(),
 });
 
+const tripViewerRoleSchema = z.enum(["owner", "member", "pending"]);
+
 export const tripCardSchema = z.object({
   id: z.uuid(),
   slug: z.string().min(1),
@@ -157,6 +159,7 @@ export const tripCardSchema = z.object({
   currency: z.string().length(3),
   availablePlaces: z.number().int().nonnegative().nullable(),
   visibility: tripVisibilitySchema,
+  viewerRole: tripViewerRoleSchema.optional(),
   tags: z.array(z.string()),
   creator: z.object({
     name: z.string().min(1),
@@ -239,6 +242,7 @@ export const tripLifecycleResultSchema = z.object({
 export type SearchTripsInput = z.infer<typeof searchTripsSchema>;
 export type SearchTripParams = z.infer<typeof searchTripParamsSchema>;
 export type TripDateSelection = z.infer<typeof tripDateSelectionSchema>;
+export type TripViewerRole = z.infer<typeof tripViewerRoleSchema>;
 export type TripCard = z.infer<typeof tripCardSchema>;
 export type TripCardPage = z.infer<typeof tripCardPageSchema>;
 export type TripDetail = z.infer<typeof tripDetailSchema>;

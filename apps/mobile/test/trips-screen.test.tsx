@@ -58,14 +58,19 @@ const initialTrip: TripCard = {
   priceFrom: null,
   currency: "EUR",
   availablePlaces: 3,
-  visibility: "public",
+  visibility: "private",
+  viewerRole: "pending",
   tags: [],
   creator: { name: "Ana", initials: "A" },
   publishedLabel: "Hoy",
   tone: "sea",
   destinationImage: null,
 };
-const updatedTrip: TripCard = { ...initialTrip, availablePlaces: 2 };
+const updatedTrip: TripCard = {
+  ...initialTrip,
+  availablePlaces: 2,
+  viewerRole: "member",
+};
 
 describe("TripsScreen", () => {
   let root: ReturnType<typeof createRoot>;
@@ -115,6 +120,8 @@ describe("TripsScreen", () => {
     expect(listMyTrips).toHaveBeenCalledExactlyOnceWith(locale);
 
     await act(async () => initialLoad.resolve([initialTrip]));
+    const [card] = root.container.queryAll((node) => node.type === "TripCard");
+    expect(card?.props.showViewerRole).toBe(true);
 
     const refresh = Promise.withResolvers<TripCard[]>();
     listMyTrips.mockReturnValueOnce(refresh.promise);

@@ -1,3 +1,5 @@
+import type { TripViewerRole } from "./trips";
+
 export const supportedLocales = [
   { code: "es", label: "Español" },
   { code: "en", label: "English" },
@@ -209,7 +211,9 @@ const es = {
   publishingTrip: "Publicando…",
   myTrips: "Mis viajes",
   myTripsDescription:
-    "Aquí aparecerán los viajes que has creado y aquellos a los que te has unido.",
+    "Aquí verás los viajes que has creado, aquellos a los que te has unido y tus solicitudes pendientes.",
+  tripRoleOwner: "Creado por ti",
+  tripRoleMember: "Miembro",
   participants: "Integrantes",
   owner: "Creador",
   participant: "Integrante",
@@ -608,7 +612,10 @@ const en: Messages = {
   emptyNotificationsHelp: "Updates about your trips will appear here.",
   publishingTrip: "Publishing…",
   myTrips: "My trips",
-  myTripsDescription: "Trips you create and join will appear here.",
+  myTripsDescription:
+    "Trips you create or join and your pending requests will appear here.",
+  tripRoleOwner: "Created by you",
+  tripRoleMember: "Member",
   participants: "Members",
   owner: "Creator",
   participant: "Member",
@@ -972,6 +979,10 @@ const ca: Messages = {
   publishTrip: "Publicar viatge",
   publishingTrip: "Publicant…",
   myTrips: "Els meus viatges",
+  myTripsDescription:
+    "Aquí veuràs els viatges que has creat, aquells als quals t’has unit i les teves sol·licituds pendents.",
+  tripRoleOwner: "Creat per tu",
+  tripRoleMember: "Membre",
   participants: "Integrants",
   owner: "Creador",
   participant: "Integrant",
@@ -1340,6 +1351,10 @@ const fr: Messages = {
   publishTrip: "Publier le voyage",
   publishingTrip: "Publication…",
   myTrips: "Mes voyages",
+  myTripsDescription:
+    "Tu retrouveras ici les voyages que tu as créés ou rejoints et tes demandes en attente.",
+  tripRoleOwner: "Créé par toi",
+  tripRoleMember: "Membre",
   participants: "Participants",
   owner: "Créateur",
   participant: "Participant",
@@ -1712,6 +1727,10 @@ const de: Messages = {
   publishTrip: "Reise veröffentlichen",
   publishingTrip: "Wird veröffentlicht…",
   myTrips: "Meine Reisen",
+  myTripsDescription:
+    "Hier findest du deine erstellten Reisen, Reisen, denen du beigetreten bist, und deine offenen Anfragen.",
+  tripRoleOwner: "Von dir erstellt",
+  tripRoleMember: "Mitglied",
   participants: "Mitglieder",
   owner: "Ersteller",
   participant: "Mitglied",
@@ -2085,6 +2104,10 @@ const it: Messages = {
   publishTrip: "Pubblica viaggio",
   publishingTrip: "Pubblicazione…",
   myTrips: "I miei viaggi",
+  myTripsDescription:
+    "Qui trovi i viaggi che hai creato, quelli a cui partecipi e le tue richieste in attesa.",
+  tripRoleOwner: "Creato da te",
+  tripRoleMember: "Partecipante",
   participants: "Partecipanti",
   owner: "Creatore",
   participant: "Partecipante",
@@ -2446,6 +2469,10 @@ const pt: Messages = {
   publishTrip: "Publicar viagem",
   publishingTrip: "A publicar…",
   myTrips: "As minhas viagens",
+  myTripsDescription:
+    "Aqui encontras as viagens que criaste, aquelas a que aderiste e os teus pedidos pendentes.",
+  tripRoleOwner: "Criada por ti",
+  tripRoleMember: "Membro",
   participants: "Participantes",
   owner: "Criador",
   participant: "Participante",
@@ -2811,6 +2838,10 @@ const nl: Messages = {
   publishTrip: "Reis publiceren",
   publishingTrip: "Publiceren…",
   myTrips: "Mijn reizen",
+  myTripsDescription:
+    "Hier vind je de reizen die je hebt aangemaakt, de reizen waaraan je deelneemt en je openstaande aanvragen.",
+  tripRoleOwner: "Door jou gemaakt",
+  tripRoleMember: "Deelnemer",
   participants: "Deelnemers",
   owner: "Maker",
   participant: "Deelnemer",
@@ -3066,3 +3097,9 @@ export function translate(
 }
 
 export type { TranslationKey };
+
+export const tripViewerRoleLabelKey = {
+  owner: "tripRoleOwner",
+  member: "tripRoleMember",
+  pending: "requestPending",
+} as const satisfies Record<TripViewerRole, TranslationKey>;

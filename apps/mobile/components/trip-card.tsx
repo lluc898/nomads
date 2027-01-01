@@ -3,6 +3,7 @@ import {
   formatPlaces,
   formatPrice,
   translate,
+  tripViewerRoleLabelKey,
   type SupportedLocale,
   type TripCard as TripCardData,
   wikimediaThumbUrl,
@@ -27,9 +28,11 @@ const tones = {
 export const TripCard = memo(function TripCard({
   trip,
   locale = "es",
+  showViewerRole = false,
 }: {
   trip: TripCardData;
   locale?: SupportedLocale;
+  showViewerRole?: boolean;
 }) {
   const router = useRouter();
   const archived = trip.status === "archived";
@@ -37,10 +40,13 @@ export const TripCard = memo(function TripCard({
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
+  const viewerRole = showViewerRole ? trip.viewerRole : undefined;
+  const roleLabel = viewerRole ? t(tripViewerRoleLabelKey[viewerRole]) : null;
+  const tripLabel = t("tripTo", { destination: trip.destination });
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("tripTo", { destination: trip.destination })}
+      accessibilityLabel={roleLabel ? `${tripLabel}. ${roleLabel}` : tripLabel}
       onPress={() => router.push(`/trips/${trip.slug}`)}
       className="mb-4 overflow-hidden rounded-2xl border border-slate-200 bg-white active:opacity-90"
     >
@@ -100,6 +106,17 @@ export const TripCard = memo(function TripCard({
         </Pressable>
       ) : null}
       <View className="p-4">
+        {roleLabel ? (
+          <Text
+            className={`mb-2 self-start rounded-full px-2.5 py-1 text-xs font-semibold ${
+              viewerRole === "pending"
+                ? "bg-amber-100 text-amber-900"
+                : "bg-blue-50 text-blue-800"
+            }`}
+          >
+            {roleLabel}
+          </Text>
+        ) : null}
         <Text className="font-semibold text-slate-700">{trip.dateLabel}</Text>
         {archived ? null : (
           <Text className="mt-2 text-sm text-slate-500">

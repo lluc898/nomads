@@ -2,6 +2,7 @@ import {
   formatPlaces,
   formatPrice,
   translate,
+  tripViewerRoleLabelKey,
   type SupportedLocale,
   type TripCard as TripCardData,
 } from "@viajeroshub/shared";
@@ -19,14 +20,17 @@ const toneClasses = {
 export function TripCard({
   trip,
   locale = "es",
+  showViewerRole = false,
 }: {
   trip: TripCardData;
   locale?: SupportedLocale;
+  showViewerRole?: boolean;
 }) {
   const t = (
     key: Parameters<typeof translate>[1],
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
+  const viewerRole = showViewerRole ? trip.viewerRole : undefined;
   return (
     <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_16px_rgba(15,23,42,.05)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(15,23,42,.12)]">
       <div
@@ -82,6 +86,17 @@ export function TripCard({
         <h3 className="mt-1 text-xl font-bold tracking-[-.025em] text-slate-950">
           {t("tripTo", { destination: trip.destination })}
         </h3>
+        {viewerRole ? (
+          <span
+            className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${
+              viewerRole === "pending"
+                ? "bg-amber-100 text-amber-900"
+                : "bg-blue-50 text-blue-800"
+            }`}
+          >
+            {t(tripViewerRoleLabelKey[viewerRole])}
+          </span>
+        ) : null}
         <div className="mt-4 space-y-2 text-sm text-slate-600">
           <p className="flex items-center gap-2">
             <CalendarIcon className="size-4 text-slate-400" />

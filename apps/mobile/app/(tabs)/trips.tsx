@@ -96,7 +96,12 @@ export default function TripsScreen() {
         ) : null}
         <View className="mt-6">
           {trips?.map((trip) => (
-            <TripCard key={trip.id} trip={trip} locale={locale} />
+            <TripCard
+              key={trip.id}
+              trip={trip}
+              locale={locale}
+              showViewerRole
+            />
           ))}
         </View>
       </ScrollView>
