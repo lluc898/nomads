@@ -10,6 +10,23 @@ import {
 import type { SupportedLocale } from "./i18n";
 
 describe("internationalization", () => {
+  it("provides the location prompt in every supported locale", () => {
+    const expected = {
+      es: "Escribe un país, ciudad, IATA o aeropuerto.",
+      en: "Type a country, city, IATA code or airport.",
+      ca: "Escriu un país, una ciutat, un codi IATA o un aeroport.",
+      fr: "Saisissez un pays, une ville, un code IATA ou un aéroport.",
+      de: "Gib ein Land, eine Stadt, einen IATA-Code oder einen Flughafen ein.",
+      it: "Inserisci un paese, una città, un codice IATA o un aeroporto.",
+      pt: "Introduz um país, uma cidade, um código IATA ou um aeroporto.",
+      nl: "Typ een land, stad, IATA-code of luchthaven.",
+    } satisfies Record<SupportedLocale, string>;
+
+    for (const { code } of supportedLocales) {
+      expect(translate(code, "typeLocation")).toBe(expected[code]);
+    }
+  });
+
   it("provides a load error message in every supported locale", () => {
     const expected = {
       es: "No hemos podido cargar este contenido.",
