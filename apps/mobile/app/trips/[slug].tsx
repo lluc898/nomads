@@ -5,17 +5,20 @@ import {
   formatLocalDateTime,
   formatPlaces,
   formatPrice,
+  type SupportedLocale,
   type TripDetail,
 } from "@viajeroshub/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
+  AccessibilityInfo,
   Alert,
   Image,
   KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   Share,
   StyleSheet,
@@ -31,6 +34,17 @@ import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { canShowTripJoinAction } from "@/lib/trip-availability";
 
+const reviewSuccessText: Record<SupportedLocale, string> = {
+  es: "Solicitud revisada.",
+  en: "Request reviewed.",
+  ca: "Sol·licitud revisada.",
+  fr: "Demande examinée.",
+  de: "Anfrage geprüft.",
+  it: "Richiesta esaminata.",
+  pt: "Pedido analisado.",
+  nl: "Aanvraag beoordeeld.",
+};
+
 export default function TripDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
@@ -39,8 +53,21 @@ export default function TripDetailScreen() {
   const { locale, t } = useI18n();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [actionPending, setActionPending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [notice, setNotice] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
+  const busy = actionPending || refreshing;
+
+  useEffect(() => {
+    if (notice && Platform.OS === "ios") {
+      AccessibilityInfo.announceForAccessibilityWithOptions(notice.text, {
+        queue: true,
+      });
+    }
+  }, [notice]);
 
   const loadTrip = useCallback(async () => {
     if (!slug) return;
@@ -79,42 +106,54 @@ export default function TripDetailScreen() {
 
   async function refreshTrip() {
     if (!slug) return;
-    setTrip(await getTrip(slug, locale));
+    try {
+      setTrip(await getTrip(slug, locale));
+    } catch (caught) {
+      console.warn("Trip detail refresh failed", caught);
+    }
   }
 
-  async function handleJoin() {
-    if (!slug) return;
-    setBusy(true);
+  async function handleRefresh() {
+    if (busy) return;
+    setRefreshing(true);
+    await refreshTrip();
+    setRefreshing(false);
+  }
+
+  async function runTripAction(action: (slug: string) => Promise<string>) {
+    if (!slug || busy) return;
+    setActionPending(true);
     setNotice(null);
     try {
+      const text = await action(slug);
+      setNotice({ kind: "success", text });
+    } catch (caught) {
+      setNotice({
+        kind: "error",
+        text: apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
+      });
+      setActionPending(false);
+      return;
+    }
+
+    await refreshTrip();
+    setActionPending(false);
+  }
+
+  function handleJoin() {
+    return runTripAction(async (slug) => {
       const result = await joinTrip(slug);
-      setNotice(
-        result.status === "pending" ? t("requestSent") : t("joinedSuccess"),
-      );
-      await refreshTrip();
-    } catch (caught) {
-      setNotice(
-        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
-      );
-    } finally {
-      setBusy(false);
-    }
+      return result.status === "pending"
+        ? t("requestSent")
+        : t("joinedSuccess");
+    });
   }
 
-  async function handleReview(requestId: string, action: "accept" | "reject") {
-    if (!slug) return;
-    setBusy(true);
-    setNotice(null);
-    try {
+  function handleReview(requestId: string, action: "accept" | "reject") {
+    return runTripAction(async (slug) => {
       await reviewTripJoinRequest(slug, requestId, action);
-      await refreshTrip();
-    } catch (caught) {
-      setNotice(
-        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
-      );
-    } finally {
-      setBusy(false);
-    }
+      return reviewSuccessText[locale];
+    });
   }
 
   function handleArchiveTrip() {
@@ -128,21 +167,11 @@ export default function TripDetailScreen() {
     ]);
   }
 
-  async function runArchiveTrip() {
-    if (!slug) return;
-    setBusy(true);
-    setNotice(null);
-    try {
+  function runArchiveTrip() {
+    return runTripAction(async (slug) => {
       await archiveTrip(slug);
-      setNotice(t("closeTripSuccess"));
-      await refreshTrip();
-    } catch (caught) {
-      setNotice(
-        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
-      );
-    } finally {
-      setBusy(false);
-    }
+      return t("closeTripSuccess");
+    });
   }
 
   function handleLeaveTrip() {
@@ -156,21 +185,11 @@ export default function TripDetailScreen() {
     ]);
   }
 
-  async function runLeaveTrip() {
-    if (!slug) return;
-    setBusy(true);
-    setNotice(null);
-    try {
+  function runLeaveTrip() {
+    return runTripAction(async (slug) => {
       await leaveTrip(slug);
-      setNotice(t("leaveTripSuccess"));
-      await refreshTrip();
-    } catch (caught) {
-      setNotice(
-        apiErrorText(t, apiErrorCodeFrom(caught), t("unexpectedError")),
-      );
-    } finally {
-      setBusy(false);
-    }
+      return t("leaveTripSuccess");
+    });
   }
 
   const activeMember =
@@ -237,6 +256,13 @@ export default function TripDetailScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerClassName="pb-12"
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                tintColor="#0B6EFD"
+                onRefresh={handleRefresh}
+              />
+            }
           >
             <View
               className={`relative min-h-52 justify-end overflow-hidden px-5 py-6 ${
@@ -386,11 +412,19 @@ export default function TripDetailScreen() {
                     </Text>
                   </Pressable>
                 )}
-                {notice ? (
-                  <Text className="mt-3 text-sm font-semibold text-slate-700">
-                    {notice}
-                  </Text>
-                ) : null}
+                <Text
+                  accessibilityLiveRegion="polite"
+                  accessibilityRole={
+                    notice?.kind === "error" ? "alert" : undefined
+                  }
+                  className={
+                    notice
+                      ? `mt-3 text-sm font-semibold ${notice.kind === "error" ? "text-red-700" : "text-green-700"}`
+                      : undefined
+                  }
+                >
+                  {notice?.text}
+                </Text>
                 {hasChatAccess ? (
                   <Pressable
                     accessibilityRole="button"
