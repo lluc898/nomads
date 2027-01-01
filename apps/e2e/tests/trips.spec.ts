@@ -90,3 +90,22 @@ test("un viaje público se abre desde el listado", async ({ page }) => {
     page.getByRole("heading", { name: t("description") }),
   ).toBeVisible();
 });
+
+test("un viaje inexistente responde con 404 y muestra enlaces útiles", async ({
+  page,
+}) => {
+  const response = await page.goto("/viajes/slug-inexistente");
+
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("banner")).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("heading", { level: 1, name: t("tripNotFound") }),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: t("navExplore") }),
+  ).toHaveAttribute("href", "/buscar");
+  await expect(
+    main.getByRole("link", { name: t("navCreate") }),
+  ).toHaveAttribute("href", "/crear");
+});

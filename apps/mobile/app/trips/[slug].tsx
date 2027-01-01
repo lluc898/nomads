@@ -27,11 +27,22 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/avatar";
-import { DetailSkeleton, ErrorState } from "@/components/content-state";
+import {
+  DetailSkeleton,
+  EmptyState,
+  ErrorState,
+} from "@/components/content-state";
 import { useAuth } from "@/lib/auth-context";
+import { getHttpStatus } from "@/lib/auth-session";
 import { WEB_URL } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { canShowTripJoinAction } from "@/lib/trip-availability";
+
+function isTripNotFound(error: unknown) {
+  return (
+    getHttpStatus(error) === 404 || apiErrorCodeFrom(error) === "trip_not_found"
+  );
+}
 
 export default function TripDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -40,7 +51,7 @@ export default function TripDetailScreen() {
     useAuth();
   const { locale, t } = useI18n();
   const [trip, setTrip] = useState<TripDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<"missing" | "failed" | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState<{
@@ -63,22 +74,33 @@ export default function TripDetailScreen() {
     [getTrip, locale, slug],
   );
 
+  const showMissingTrip = useCallback(() => {
+    setTrip(null);
+    setLoadError("missing");
+  }, []);
+
   useEffect(() => {
     if (!slug) return;
     let active = true;
     loadTrip()
       .then((result) => {
-        if (active) setTrip(result);
+        if (!active) return;
+        setTrip(result);
+        setLoadError(null);
       })
       .catch((caught) => {
+        if (!active) return;
+        if (isTripNotFound(caught)) {
+          showMissingTrip();
+          return;
+        }
         console.warn("Trip detail load failed", caught);
-        if (active)
-          setError(apiErrorText(t, apiErrorCodeFrom(caught), t("loadError")));
+        setLoadError("failed");
       });
     return () => {
       active = false;
     };
-  }, [loadTrip, slug, t]);
+  }, [loadTrip, showMissingTrip, slug]);
 
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: "long",
@@ -88,13 +110,17 @@ export default function TripDetailScreen() {
   async function retryTrip() {
     if (!slug || operationPending.current) return;
     operationPending.current = true;
-    setError(null);
+    setLoadError(null);
     try {
       setTrip(await loadTrip());
     } catch (caught) {
+      if (isTripNotFound(caught)) {
+        showMissingTrip();
+        return;
+      }
       console.warn("Trip detail load failed", caught);
       setTrip(null);
-      setError(apiErrorText(t, apiErrorCodeFrom(caught), t("loadError")));
+      setLoadError("failed");
     } finally {
       operationPending.current = false;
     }
@@ -110,8 +136,9 @@ export default function TripDetailScreen() {
       setNotice((current) =>
         current?.kind === "error" && current.text === message ? null : current,
       );
-    } catch {
-      setNotice({ kind: "error", text: message });
+    } catch (caught) {
+      if (isTripNotFound(caught)) showMissingTrip();
+      else setNotice({ kind: "error", text: message });
     } finally {
       operationPending.current = false;
       setRefreshing(false);
@@ -138,7 +165,8 @@ export default function TripDetailScreen() {
       try {
         setTrip(await loadTrip());
       } catch (caught) {
-        console.warn("Trip detail refresh failed", caught);
+        if (isTripNotFound(caught)) showMissingTrip();
+        else console.warn("Trip detail refresh failed", caught);
       }
     } finally {
       operationPending.current = false;
@@ -210,6 +238,11 @@ export default function TripDetailScreen() {
     trip?.viewerMembershipStatus === "left" ||
     trip?.viewerMembershipStatus === "expired";
 
+  function handleBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
+  }
+
   async function handleShare() {
     if (!trip) return;
     const title = t("tripTo", { destination: trip.destination });
@@ -227,7 +260,7 @@ export default function TripDetailScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("back")}
-          onPress={() => router.back()}
+          onPress={handleBack}
           className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:opacity-70"
         >
           <Feather aria-hidden name="chevron-left" size={22} color="#0F172A" />
@@ -235,23 +268,40 @@ export default function TripDetailScreen() {
         <Text className="ml-3 text-lg font-extrabold text-slate-950">
           {t("tripDetails")}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("shareTrip")}
-          onPress={handleShare}
-          className="ml-auto h-11 w-11 items-center justify-center rounded-full bg-brand-50 active:opacity-70"
-        >
-          <Feather aria-hidden name="share" size={22} color="#0857C9" />
-        </Pressable>
+        {loadError !== "missing" ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("shareTrip")}
+            onPress={handleShare}
+            className="ml-auto h-11 w-11 items-center justify-center rounded-full bg-brand-50 active:opacity-70"
+          >
+            <Feather aria-hidden name="share" size={22} color="#0857C9" />
+          </Pressable>
+        ) : null}
       </View>
 
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {!trip && !error ? <DetailSkeleton /> : null}
+        {!trip && !loadError ? <DetailSkeleton /> : null}
 
-        {error ? (
+        {loadError === "missing" ? (
+          <View className="flex-1 justify-center px-5">
+            <EmptyState
+              title={t("tripNotFound")}
+              actions={[
+                {
+                  label: t("explore"),
+                  onPress: () => router.replace("/(tabs)"),
+                },
+                { label: t("back"), onPress: handleBack },
+              ]}
+            />
+          </View>
+        ) : null}
+
+        {loadError === "failed" ? (
           <View className="flex-1 justify-center px-5">
             <ErrorState
               title={t("loadError")}

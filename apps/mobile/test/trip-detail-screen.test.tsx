@@ -17,18 +17,24 @@ const {
   alert,
   announce,
   archiveTrip,
+  back,
+  canGoBack,
   getTrip,
   joinTrip,
   leaveTrip,
+  replace,
   reviewTripJoinRequest,
   share,
 } = vi.hoisted(() => ({
   alert: vi.fn<typeof Alert.alert>(),
   announce: vi.fn(),
   archiveTrip: vi.fn(),
+  back: vi.fn(),
+  canGoBack: vi.fn<() => boolean>(),
   getTrip: vi.fn<(slug: string, locale: string) => Promise<TripDetail>>(),
   joinTrip: vi.fn<(slug: string) => Promise<TripJoinResult>>(),
   leaveTrip: vi.fn(),
+  replace: vi.fn(),
   reviewTripJoinRequest:
     vi.fn<
       (
@@ -49,7 +55,7 @@ const localDateTime = new Intl.DateTimeFormat(locale, {
 }).format(new Date(availableAt));
 
 vi.mock("expo-router", () => ({
-  useRouter: () => ({}),
+  useRouter: () => ({ back, canGoBack, replace }),
   useLocalSearchParams: () => ({ slug: "palma-paris" }),
 }));
 vi.mock("@expo/vector-icons", () => ({
@@ -75,10 +81,10 @@ vi.mock("react-native-safe-area-context", () => ({
   SafeAreaView: "SafeAreaView",
 }));
 vi.mock("@/components/avatar", () => ({ Avatar: "Avatar" }));
-vi.mock("@/components/content-state", () => ({
-  DetailSkeleton: "DetailSkeleton",
-  ErrorState: "ErrorState",
-}));
+vi.mock(
+  "@/components/content-state",
+  () => import("../components/content-state"),
+);
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({
     archiveTrip,
@@ -88,6 +94,7 @@ vi.mock("@/lib/auth-context", () => ({
     reviewTripJoinRequest,
   }),
 }));
+vi.mock("@/lib/auth-session", () => import("../lib/auth-session"));
 vi.mock("@/lib/config", () => ({ WEB_URL: "https://example.test" }));
 vi.mock("@/lib/i18n-context", () => ({ useI18n: () => ({ locale, t }) }));
 vi.mock("@/lib/trip-availability", () => import("../lib/trip-availability"));
@@ -150,6 +157,14 @@ describe("TripDetailScreen", () => {
     return root.container.queryAll((node) => node.type === "Text");
   }
 
+  function buttonWithText(label: string) {
+    return texts().find(
+      (node) =>
+        node.parent?.props.accessibilityRole === "button" &&
+        node.children.includes(label),
+    )?.parent;
+  }
+
   function refreshControl() {
     const [scrollView] = root.container.queryAll(
       (node) => node.type === "ScrollView",
@@ -177,6 +192,78 @@ describe("TripDetailScreen", () => {
         ),
     );
   }
+
+  it.each([
+    ["HTTP status", { status: 404 }],
+    ["API code", { code: "trip_not_found" }],
+  ])(
+    "offers exploration and back without retry for a missing trip (%s)",
+    async (_, fields) => {
+      getTrip.mockRejectedValueOnce(
+        Object.assign(new Error("Missing trip"), fields),
+      );
+      await act(async () => root.render(<TripDetailScreen />));
+
+      expect(texts().map((node) => node.children.join(""))).toContain(
+        "Aquest viatge no existeix o ja no està disponible",
+      );
+      expect(buttonWithText(t("retry"))).toBeUndefined();
+      const explore = buttonWithText(t("explore"));
+      const backButton = buttonWithText(t("back"));
+      expect(explore).toBeDefined();
+      expect(backButton).toBeDefined();
+
+      await act(async () => explore?.props.onPress());
+      expect(replace).toHaveBeenCalledExactlyOnceWith("/(tabs)");
+
+      canGoBack.mockReturnValueOnce(true);
+      await act(async () => backButton?.props.onPress());
+      expect(back).toHaveBeenCalledOnce();
+
+      canGoBack.mockReturnValueOnce(false);
+      await act(async () => backButton?.props.onPress());
+      expect(replace).toHaveBeenCalledTimes(2);
+      expect(replace).toHaveBeenLastCalledWith("/(tabs)");
+    },
+  );
+
+  it("shows a retryable error after a network failure and loads on retry", async () => {
+    getTrip.mockRejectedValueOnce(new TypeError("Network request failed"));
+    getTrip.mockResolvedValueOnce(detail);
+    await act(async () => root.render(<TripDetailScreen />));
+
+    expect(
+      texts().find((node) => node.children.includes(t("loadError")))?.parent
+        ?.props.accessibilityRole,
+    ).toBe("alert");
+    const retry = buttonWithText(t("retry"));
+    expect(retry).toBeDefined();
+    expect(buttonWithText(t("explore"))).toBeUndefined();
+
+    await act(async () => retry?.props.onPress());
+    expect(getTrip).toHaveBeenCalledTimes(2);
+    expect(buttonWithText(t("retry"))).toBeUndefined();
+    expect(texts().map((node) => node.children.join(""))).toContain(
+      t("tripTo", { destination: detail.destination }),
+    );
+  });
+
+  it("shows the missing trip state if a loaded trip disappears on refresh", async () => {
+    await renderTrip({});
+    getTrip.mockRejectedValueOnce(
+      Object.assign(new Error("Missing trip"), { status: 404 }),
+    );
+
+    await refreshFromScroll();
+
+    expect(texts().map((node) => node.children.join(""))).toContain(
+      t("tripNotFound"),
+    );
+    expect(buttonWithText(t("retry"))).toBeUndefined();
+    expect(
+      root.container.queryAll((node) => node.type === "ScrollView"),
+    ).toHaveLength(0);
+  });
 
   it("shows a translated alert when native sharing fails", async () => {
     await renderTrip({});
