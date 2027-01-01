@@ -145,4 +145,15 @@ describe("push notification navigation", () => {
       }),
     ).toMatchObject({ type: "chat_message" });
   });
+
+  it("falls back to the trip page when a payload has unknown optional fields", () => {
+    const data = pushNotificationDataSchema.parse({
+      tripSlug: "mallorca-paris",
+      type: "future_notification_type",
+      notificationId: "not-a-uuid",
+    });
+
+    expect(data).toEqual({ tripSlug: "mallorca-paris" });
+    expect(notificationTargetPath(data)).toBe("/trips/mallorca-paris");
+  });
 });

@@ -15,7 +15,8 @@ const mocks = vi.hoisted(() => ({
   listNotifications: vi.fn(),
   markNotificationRead: vi.fn(),
   registerPushToken: vi.fn(),
-  routerPush: vi.fn(),
+  router: { push: vi.fn() },
+  status: "signedIn" as "signedIn" | "signedOut",
   subscribeNotifications: vi.fn(),
 }));
 
@@ -49,13 +50,13 @@ vi.mock("expo-notifications", () => ({
 }));
 vi.mock("expo-secure-store", () => ({ setItemAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
-  useRouter: () => ({ push: mocks.routerPush }),
+  useRouter: () => mocks.router,
 }));
 vi.mock("react-native", () => ({ Platform: { OS: "ios" }, Text: "Text" }));
 vi.mock("@/lib/auth-context", () => ({
   useAuth: () => ({
-    status: "signedIn",
-    profile: { id: "owner-id" },
+    status: mocks.status,
+    profile: mocks.status === "signedIn" ? { id: "owner-id" } : null,
     listNotifications: mocks.listNotifications,
     markNotificationRead: mocks.markNotificationRead,
     subscribeNotifications: mocks.subscribeNotifications,
@@ -89,7 +90,8 @@ describe("NotificationsProvider push responses", () => {
     }));
     mocks.listNotifications.mockReset().mockResolvedValue(notificationCenter);
     mocks.markNotificationRead.mockReset().mockResolvedValue(undefined);
-    mocks.routerPush.mockReset();
+    mocks.router.push.mockReset();
+    mocks.status = "signedIn";
     mocks.subscribeNotifications.mockReset();
     root = createRoot({ textComponentTypes: ["Text"] });
   });
@@ -122,13 +124,14 @@ describe("NotificationsProvider push responses", () => {
                 notificationId: notificationCenter.notifications[0]!.id,
               },
             },
+            identifier: "response-1",
           },
         },
       });
       await Promise.resolve();
     });
 
-    expect(mocks.routerPush).toHaveBeenCalledExactlyOnceWith(
+    expect(mocks.router.push).toHaveBeenCalledExactlyOnceWith(
       "/messages/mallorca-paris",
     );
     expect(mocks.markNotificationRead).toHaveBeenCalledExactlyOnceWith({
@@ -139,5 +142,60 @@ describe("NotificationsProvider push responses", () => {
         (node) => node.type === "Text" && node.children.includes("Unread: 0"),
       ),
     ).toHaveLength(1);
+  });
+
+  it("routes once before sign-in and marks the pending notification read after sign-in", async () => {
+    mocks.status = "signedOut";
+    await act(async () => {
+      root.render(
+        <NotificationsProvider>
+          <UnreadCount />
+        </NotificationsProvider>,
+      );
+      await Promise.resolve();
+    });
+
+    const listener = mocks.addNotificationResponseReceivedListener.mock
+      .calls[0]?.[0] as (response: unknown) => void;
+    const response = {
+      notification: {
+        request: {
+          identifier: "cold-start-response",
+          content: {
+            data: {
+              tripSlug: "mallorca-paris",
+              type: "chat_message",
+              notificationId: notificationCenter.notifications[0]!.id,
+            },
+          },
+        },
+      },
+    };
+
+    await act(async () => {
+      listener(response);
+      listener(response);
+    });
+    expect(mocks.router.push).toHaveBeenCalledExactlyOnceWith(
+      "/messages/mallorca-paris",
+    );
+    expect(mocks.markNotificationRead).not.toHaveBeenCalled();
+
+    mocks.status = "signedIn";
+    await act(async () => {
+      root.render(
+        <NotificationsProvider>
+          <UnreadCount />
+        </NotificationsProvider>,
+      );
+      await Promise.resolve();
+    });
+
+    expect(mocks.router.push).toHaveBeenCalledExactlyOnceWith(
+      "/messages/mallorca-paris",
+    );
+    expect(mocks.markNotificationRead).toHaveBeenCalledExactlyOnceWith({
+      notificationId: notificationCenter.notifications[0]!.id,
+    });
   });
 });

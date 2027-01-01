@@ -12,8 +12,8 @@ export const notificationTypeSchema = z.enum([
 
 export const pushNotificationDataSchema = z.object({
   tripSlug: z.string().min(1),
-  type: notificationTypeSchema.optional(),
-  notificationId: z.uuid().optional(),
+  type: notificationTypeSchema.optional().catch(undefined),
+  notificationId: z.uuid().optional().catch(undefined),
 });
 
 export const notificationSchema = z.object({
