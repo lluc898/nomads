@@ -74,6 +74,8 @@ export function TripChat({
   const nearBottom = useRef(true);
   const forceScroll = useRef(false);
   const initialScrollDone = useRef(false);
+  // Avoid animating before the system preference is available.
+  const reduceMotion = useRef(true);
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessageCount, updateNewMessageCount] = useReducer(
@@ -186,6 +188,26 @@ export function TripChat({
     },
     [getTripChat, slug],
   );
+
+  useEffect(() => {
+    let shouldApplyInitialPreference = true;
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (enabled) => {
+        shouldApplyInitialPreference = false;
+        reduceMotion.current = enabled;
+      },
+    );
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (shouldApplyInitialPreference) reduceMotion.current = enabled;
+      })
+      .catch(() => undefined);
+    return () => {
+      shouldApplyInitialPreference = false;
+      subscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     void loadMessages();
@@ -313,7 +335,7 @@ export function TripChat({
     }
     if (forceScroll.current || nearBottom.current) {
       forceScroll.current = false;
-      scrollRef.current?.scrollToEnd({ animated: true });
+      scrollRef.current?.scrollToEnd({ animated: !reduceMotion.current });
     }
   }
 
