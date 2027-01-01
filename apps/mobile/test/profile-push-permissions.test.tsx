@@ -1,6 +1,7 @@
 import {
   translate,
   type MobileProfile,
+  type SupportedLocale,
   type TranslationKey,
 } from "@viajeroshub/shared";
 import { act } from "react";
@@ -11,7 +12,10 @@ import { ProfileEditor } from "../components/profile-editor";
 
 const mocks = vi.hoisted(() => ({
   enablePush: vi.fn(),
+  alert: vi.fn(),
   openSettings: vi.fn(),
+  photoPermission: { granted: false, canAskAgain: false },
+  requestPhotoPermission: vi.fn(),
   permission: {
     status: "undetermined" as "granted" | "denied" | "undetermined",
     canAskAgain: true,
@@ -20,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   signOutEverywhere: vi.fn(),
 }));
-const locale = "es";
+let locale: SupportedLocale = "es";
 const t = (key: TranslationKey, values?: Record<string, string | number>) =>
   translate(locale, key, values);
 const profile: MobileProfile = {
@@ -35,10 +39,13 @@ const profile: MobileProfile = {
 
 vi.mock("@expo/vector-icons", () => ({ Feather: "Feather" }));
 vi.mock("expo-file-system", () => ({ File: class FileMock {} }));
-vi.mock("expo-image-picker", () => ({}));
+vi.mock("expo-image-picker", () => ({
+  requestMediaLibraryPermissionsAsync: mocks.requestPhotoPermission,
+  launchImageLibraryAsync: vi.fn(),
+}));
 vi.mock("react-native", () => ({
   ActivityIndicator: "ActivityIndicator",
-  Alert: { alert: vi.fn() },
+  Alert: { alert: mocks.alert },
   Image: "Image",
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Linking: { openSettings: mocks.openSettings },
@@ -88,6 +95,13 @@ describe("ProfileEditor push permission row", () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     mocks.permission.status = "undetermined";
     mocks.permission.canAskAgain = true;
+    mocks.photoPermission.granted = false;
+    mocks.photoPermission.canAskAgain = false;
+    mocks.requestPhotoPermission.mockReset().mockImplementation(async () => ({
+      ...mocks.photoPermission,
+    }));
+    mocks.alert.mockReset();
+    locale = "es";
     mocks.enablePush.mockReset().mockResolvedValue(undefined);
     mocks.openSettings.mockReset().mockResolvedValue(undefined);
     root = createRoot({ textComponentTypes: ["Text"] });
@@ -109,6 +123,12 @@ describe("ProfileEditor push permission row", () => {
         node.parent?.props.accessibilityRole === "button" &&
         node.children.includes(label),
     )?.parent;
+  }
+
+  function labeledPressable(label: string) {
+    return root.container
+      .queryAll((node) => node.type === "Pressable")
+      .find((node) => node.props.accessibilityLabel === label);
   }
 
   it("offers the request action while the system can still ask", async () => {
@@ -145,5 +165,42 @@ describe("ProfileEditor push permission row", () => {
     ).toBe(true);
     expect(button(t("enablePushNotifications"))).toBeUndefined();
     expect(button(t("openNotificationSettings"))).toBeUndefined();
+  });
+
+  it("shows the translated photo permission alert and opens settings when it cannot ask again", async () => {
+    locale = "en";
+    mocks.photoPermission.canAskAgain = false;
+    await act(async () => root.render(<ProfileEditor />));
+    const changePhoto = labeledPressable(t("changePhoto"));
+    await act(async () => changePhoto?.props.onPress());
+
+    expect(mocks.alert).toHaveBeenCalledOnce();
+    const [title, message, buttons] = mocks.alert.mock.calls[0] ?? [];
+    expect(title).toBe(t("photoPermissionTitle"));
+    expect(message).toBe(t("photoPermissionMessage"));
+    expect(buttons?.map((item: { text: string }) => item.text)).toEqual([
+      t("cancel"),
+      t("openNotificationSettings"),
+    ]);
+    await act(async () => buttons?.[1]?.onPress?.());
+    expect(mocks.openSettings).toHaveBeenCalledOnce();
+  });
+
+  it("does not offer settings while the photo permission can still be requested", async () => {
+    mocks.photoPermission.canAskAgain = true;
+    const changePhoto = labeledPressable(t("changePhoto"));
+    await act(async () => changePhoto?.props.onPress());
+
+    const buttons = mocks.alert.mock.calls[0]?.[2] ?? [];
+    expect(buttons.map((item: { text: string }) => item.text)).toEqual([
+      t("cancel"),
+      t("close"),
+    ]);
+    expect(
+      buttons.some(
+        (item: { text: string }) => item.text === t("openNotificationSettings"),
+      ),
+    ).toBe(false);
+    expect(mocks.openSettings).not.toHaveBeenCalled();
   });
 });

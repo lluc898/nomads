@@ -34,6 +34,7 @@ import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
 import { getPushPermissionAction } from "@/lib/push-permission";
 import { useNotifications } from "@/lib/notifications-context";
+import { getPhotoPermissionAlert } from "../lib/photo-permission-alert";
 import { LanguageSelector } from "@/components/language-selector";
 
 type Availability = "idle" | "checking" | "available" | "taken" | "invalid";
@@ -111,10 +112,19 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   async function pickPhoto() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(
-        "Permiso necesario",
-        "Permite el acceso a tus fotos para elegir un avatar.",
-      );
+      const notice = getPhotoPermissionAlert(t, permission.canAskAgain);
+      Alert.alert(notice.title, notice.message, [
+        { text: t("cancel"), style: "cancel" },
+        {
+          text:
+            notice.action === "openSettings"
+              ? t("openNotificationSettings")
+              : t("close"),
+          ...(notice.action === "openSettings"
+            ? { onPress: () => void Linking.openSettings() }
+            : {}),
+        },
+      ]);
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
