@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { I18nProvider } from "@/components/i18n-provider";
@@ -10,14 +10,12 @@ describe("NotificationBell", () => {
   let events: EventTarget;
 
   beforeEach(() => {
+    events = new EventTarget();
     vi.stubGlobal(
       "EventSource",
-      class extends EventTarget {
-        constructor() {
-          super();
-          events = this;
-        }
-
+      class {
+        addEventListener = events.addEventListener.bind(events);
+        removeEventListener = events.removeEventListener.bind(events);
         close = vi.fn();
       },
     );
@@ -62,7 +60,7 @@ describe("NotificationBell", () => {
       name: "Notificaciones, 3 sin leer",
     });
 
-    fireEvent(events, new Event("notifications"));
+    events.dispatchEvent(new Event("notifications"));
 
     expect(await screen.findByRole("link", { name: "Notificaciones" })).toBe(
       link,
