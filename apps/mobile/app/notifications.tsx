@@ -25,11 +25,12 @@ type ReviewOutcome =
   | { kind: "success"; action: "accept" | "reject" }
   | { kind: "error"; code: unknown };
 
-const nonActionableReviewCodes = new Set([
+const terminalReviewCodes = new Set([
   "request_not_found",
-  "trip_unavailable",
-  "trip_full",
+  "trip_owner_required",
 ]);
+
+const acceptUnavailableReviewCodes = new Set(["trip_unavailable", "trip_full"]);
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -170,10 +171,14 @@ export default function NotificationsScreen() {
                   reviewOutcome?.kind === "error"
                     ? reviewOutcome.code
                     : undefined;
-                const reviewIsNonActionable =
+                const reviewIsTerminal =
                   reviewOutcome?.kind === "error" &&
                   typeof reviewOutcome.code === "string" &&
-                  nonActionableReviewCodes.has(reviewOutcome.code);
+                  terminalReviewCodes.has(reviewOutcome.code);
+                const acceptIsUnavailable =
+                  reviewOutcome?.kind === "error" &&
+                  typeof reviewOutcome.code === "string" &&
+                  acceptUnavailableReviewCodes.has(reviewOutcome.code);
                 const text = notificationText(notification, t);
                 const date = dateFormatter.format(
                   new Date(notification.createdAt),
@@ -262,28 +267,30 @@ export default function NotificationsScreen() {
                             </Text>
                           ) : null}
                           {reviewOutcome?.kind !== "success" &&
-                          !reviewIsNonActionable ? (
+                          !reviewIsTerminal ? (
                             <View className="mt-3 flex-row gap-2">
-                              <Pressable
-                                accessibilityRole="button"
-                                accessibilityState={{
-                                  disabled: busy === notification.id,
-                                }}
-                                disabled={busy === notification.id}
-                                onPress={() =>
-                                  void review(
-                                    notification.id,
-                                    notification.tripSlug,
-                                    notification.requestId!,
-                                    "accept",
-                                  )
-                                }
-                                className="min-h-11 flex-1 items-center justify-center rounded-xl bg-brand-500 disabled:opacity-50"
-                              >
-                                <Text className="font-bold text-white">
-                                  {t("accept")}
-                                </Text>
-                              </Pressable>
+                              {!acceptIsUnavailable ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityState={{
+                                    disabled: busy === notification.id,
+                                  }}
+                                  disabled={busy === notification.id}
+                                  onPress={() =>
+                                    void review(
+                                      notification.id,
+                                      notification.tripSlug,
+                                      notification.requestId!,
+                                      "accept",
+                                    )
+                                  }
+                                  className="min-h-11 flex-1 items-center justify-center rounded-xl bg-brand-500 disabled:opacity-50"
+                                >
+                                  <Text className="font-bold text-white">
+                                    {t("accept")}
+                                  </Text>
+                                </Pressable>
+                              ) : null}
                               <Pressable
                                 accessibilityRole="button"
                                 accessibilityState={{

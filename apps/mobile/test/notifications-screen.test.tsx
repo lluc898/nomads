@@ -100,18 +100,23 @@ describe("NotificationsScreen review feedback", () => {
     return acceptText?.parent;
   }
 
+  function rejectButton() {
+    const rejectText = textNodes(t("reject"))[0];
+    return rejectText?.parent;
+  }
+
   it("shows a translated alert and hides buttons when the request is no longer actionable", async () => {
     reviewTripJoinRequest.mockRejectedValueOnce(
       Object.assign(new Error("request no longer pending"), {
-        status: 409,
-        code: "trip_full",
+        status: 404,
+        code: "request_not_found",
       }),
     );
     await renderScreen();
 
     await act(async () => acceptButton()?.props.onPress());
 
-    const [alert] = textNodes(t("tripFull"));
+    const [alert] = textNodes(t("apiErrorRequestNotFound"));
     expect(alert?.props).toMatchObject({
       accessibilityRole: "alert",
       accessibilityLiveRegion: "polite",
@@ -121,6 +126,33 @@ describe("NotificationsScreen review feedback", () => {
       notification.tripSlug,
       notification.requestId,
       "accept",
+    );
+  });
+
+  it("keeps Reject available after accept fails because the trip is full", async () => {
+    reviewTripJoinRequest
+      .mockRejectedValueOnce(
+        Object.assign(new Error("trip full"), {
+          status: 409,
+          code: "trip_full",
+        }),
+      )
+      .mockResolvedValueOnce({ status: "rejected" });
+    await renderScreen();
+
+    await act(async () => acceptButton()?.props.onPress());
+
+    expect(textNodes(t("tripFull"))).toHaveLength(1);
+    expect(reviewButtons()).toHaveLength(1);
+    await act(async () => rejectButton()?.props.onPress());
+
+    expect(textNodes(t("requestRejectedSuccess"))).toHaveLength(1);
+    expect(reviewButtons()).toHaveLength(0);
+    expect(reviewTripJoinRequest).toHaveBeenNthCalledWith(
+      2,
+      notification.tripSlug,
+      notification.requestId,
+      "reject",
     );
   });
 

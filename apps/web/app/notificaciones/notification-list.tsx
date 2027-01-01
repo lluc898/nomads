@@ -20,11 +20,12 @@ type ReviewOutcome =
   | { kind: "success"; action: "accept" | "reject" }
   | { kind: "error"; code: unknown };
 
-const nonActionableReviewCodes = new Set([
+const terminalReviewCodes = new Set([
   "request_not_found",
-  "trip_unavailable",
-  "trip_full",
+  "trip_owner_required",
 ]);
+
+const acceptUnavailableReviewCodes = new Set(["trip_unavailable", "trip_full"]);
 
 export function NotificationList({
   title,
@@ -132,10 +133,14 @@ export function NotificationList({
             const reviewOutcome = reviewOutcomes[notification.id];
             const reviewErrorCode =
               reviewOutcome?.kind === "error" ? reviewOutcome.code : undefined;
-            const reviewIsNonActionable =
+            const reviewIsTerminal =
               reviewOutcome?.kind === "error" &&
               typeof reviewOutcome.code === "string" &&
-              nonActionableReviewCodes.has(reviewOutcome.code);
+              terminalReviewCodes.has(reviewOutcome.code);
+            const acceptIsUnavailable =
+              reviewOutcome?.kind === "error" &&
+              typeof reviewOutcome.code === "string" &&
+              acceptUnavailableReviewCodes.has(reviewOutcome.code);
             const href =
               notification.type === "chat_message"
                 ? `/mensajes/${notification.tripSlug}`
@@ -220,16 +225,20 @@ export function NotificationList({
                         </p>
                       ) : null}
                       {reviewOutcome?.kind !== "success" &&
-                      !reviewIsNonActionable ? (
+                      !reviewIsTerminal ? (
                         <div className="mt-4 flex gap-2">
-                          <button
-                            disabled={busy === notification.id}
-                            onClick={() => void review(notification, "accept")}
-                            type="button"
-                            className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
-                          >
-                            {t("accept")}
-                          </button>
+                          {!acceptIsUnavailable ? (
+                            <button
+                              disabled={busy === notification.id}
+                              onClick={() =>
+                                void review(notification, "accept")
+                              }
+                              type="button"
+                              className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
+                            >
+                              {t("accept")}
+                            </button>
+                          ) : null}
                           <button
                             disabled={busy === notification.id}
                             onClick={() => void review(notification, "reject")}

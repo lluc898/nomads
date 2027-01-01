@@ -48,7 +48,6 @@ afterEach(() => {
 describe("NotificationList review feedback", () => {
   it.each([
     [404, "request_not_found", "No se ha encontrado la solicitud."],
-    [409, "trip_full", "Viaje completo"],
   ] as const)(
     "shows a non-actionable API error for %i and removes the review buttons",
     async (status, code, message) => {
@@ -65,6 +64,31 @@ describe("NotificationList review feedback", () => {
       expect(screen.queryByRole("button", { name: "Rechazar" })).toBeNull();
     },
   );
+
+  it("keeps Reject available after accept fails because the trip is full", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ ok: true }))
+        .mockResolvedValueOnce(
+          Response.json({ code: "trip_full" }, { status: 409 }),
+        ),
+    );
+    renderList();
+
+    fireEvent.click(screen.getByRole("button", { name: "Aceptar" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Viaje completo",
+    );
+    expect(screen.queryByRole("button", { name: "Aceptar" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Rechazar" }));
+
+    expect((await screen.findByRole("status")).textContent).toContain(
+      "Solicitud rechazada.",
+    );
+  });
 
   it("keeps the buttons for a transient server error so the person can retry", async () => {
     vi.stubGlobal(
