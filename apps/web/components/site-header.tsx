@@ -15,13 +15,19 @@ import { NotificationBell } from "./notification-bell";
 import { LinkPendingIndicator } from "./pending-indicator";
 import { PathAwareAccountDetails, PathAwareLink } from "./primary-navigation";
 import { UserAvatar } from "./user-avatar";
+import { SiteHeaderPlaceholder } from "./site-header-placeholder";
 
 async function signOutAction() {
   "use server";
   await signOut({ redirectTo: "/" });
 }
 
-export async function SiteHeader() {
+export async function SiteHeader({
+  loadingPlaceholder = false,
+}: {
+  loadingPlaceholder?: boolean;
+} = {}) {
+  if (loadingPlaceholder) return <SiteHeaderPlaceholder />;
   const [session, locale] = await Promise.all([
     getSession(),
     getRequestLocale(),
