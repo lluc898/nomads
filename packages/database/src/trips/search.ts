@@ -6,6 +6,7 @@ import {
   type TripCard,
   type TripCardPage,
   type TripFilters,
+  type TripViewerRole,
 } from "@viajeroshub/shared";
 import {
   and,
@@ -18,6 +19,7 @@ import {
   isNull,
   lt,
   lte,
+  ne,
   not,
   or,
   sql,
@@ -74,6 +76,22 @@ export async function findTripCardPage(
   const destinationCountry = alias(countries, "destination_country");
   const originAirport = alias(airports, "origin_airport");
   const destinationAirport = alias(airports, "destination_airport");
+  const viewerParticipation = alias(tripParticipants, "viewer_participation");
+  const viewerIsOwner = input.userId
+    ? eq(trips.creatorId, input.userId)
+    : undefined;
+  const viewerJoin = input.userId
+    ? and(
+        eq(viewerParticipation.tripId, trips.id),
+        eq(viewerParticipation.userId, input.userId),
+        inArray(
+          viewerParticipation.status,
+          input.includeInactive
+            ? ["approved", "pending", "expired"]
+            : ["approved", "pending"],
+        ),
+      )
+    : undefined;
   const baseConditions: SQL[] = [
     input.includeInactive || input.includeExpired
       ? inArray(trips.status, ["published", "archived"])
@@ -95,7 +113,12 @@ export async function findTripCardPage(
     (input.minAvailableSpots ?? 0) > 0;
   const hasSpecificDestination =
     input.destination !== undefined && input.destination !== "anywhere";
-  addNonMemberFilterConditions(baseConditions, input);
+  addNonMemberFilterConditions(
+    baseConditions,
+    input,
+    viewerIsOwner &&
+      or(viewerIsOwner, ne(viewerParticipation.status, "pending")),
+  );
   addLocationCondition(baseConditions, input.origin, "origin");
   if (input.destination && input.destination !== "anywhere")
     addLocationCondition(baseConditions, input.destination, "destination");
@@ -118,21 +141,9 @@ export async function findTripCardPage(
     baseConditions.push(lte(trips.departureDate, end));
     baseConditions.push(gte(trips.returnDate, start));
   }
-  if (input.userId) {
+  if (viewerIsOwner) {
     baseConditions.push(
-      or(
-        eq(trips.creatorId, input.userId),
-        sql`exists (
-          select 1 from ${tripParticipants}
-          where ${tripParticipants.tripId} = ${trips.id}
-            and ${tripParticipants.userId} = ${input.userId}
-            and ${tripParticipants.status} ${
-              input.includeInactive
-                ? sql`in ('approved', 'expired')`
-                : sql`= 'approved'`
-            }
-        )`,
-      )!,
+      or(viewerIsOwner, isNotNull(viewerParticipation.tripId))!,
     );
   }
 
@@ -213,6 +224,13 @@ export async function findTripCardPage(
     departureDate: trips.departureDate,
     returnDate: trips.returnDate,
     visibility: trips.visibility,
+    ...(viewerIsOwner && {
+      viewerRole: sql<TripViewerRole>`case
+        when ${viewerIsOwner} then 'owner'
+        when ${viewerParticipation.status} = 'pending' then 'pending'
+        else 'member'
+      end`,
+    }),
     budget: trips.budget,
     currency: trips.currency,
     maxParticipants: trips.maxParticipants,
@@ -239,22 +257,23 @@ export async function findTripCardPage(
     destinationMunicipality: destinationAirport.municipality,
     destinationAirportCode: destinationAirport.iataCode,
   };
-  const rowsBaseQuery = () =>
-    database
-      .select(rowSelection)
-      .from(trips)
-      .innerJoin(users, eq(users.id, trips.creatorId))
-      .leftJoin(originCountry, eq(originCountry.code, trips.originCountryCode))
-      .leftJoin(
-        destinationCountry,
-        eq(destinationCountry.code, trips.destinationCountryCode),
-      )
-      .leftJoin(originAirport, eq(originAirport.id, trips.originAirportId))
-      .leftJoin(
-        destinationAirport,
-        eq(destinationAirport.id, trips.destinationAirportId),
-      );
-  const rows = await rowsBaseQuery()
+  const rowsQuery = database
+    .select(rowSelection)
+    .from(trips)
+    .innerJoin(users, eq(users.id, trips.creatorId))
+    .leftJoin(originCountry, eq(originCountry.code, trips.originCountryCode))
+    .leftJoin(
+      destinationCountry,
+      eq(destinationCountry.code, trips.destinationCountryCode),
+    )
+    .leftJoin(originAirport, eq(originAirport.id, trips.originAirportId))
+    .leftJoin(
+      destinationAirport,
+      eq(destinationAirport.id, trips.destinationAirportId),
+    )
+    .$dynamic();
+  if (viewerJoin) rowsQuery.leftJoin(viewerParticipation, viewerJoin);
+  const rows = await rowsQuery
     .where(and(...conditions))
     .orderBy(desc(trips.createdAt), desc(trips.id))
     .limit(limit + 1);
@@ -265,6 +284,7 @@ export async function findTripCardPage(
   const nextCursor =
     hasMore && lastRow ? formatTripCursor(lastRow.createdAt, lastRow.id) : null;
   const totalQuery = database.select({ value: count() }).from(trips).$dynamic();
+  if (viewerJoin) totalQuery.leftJoin(viewerParticipation, viewerJoin);
   if (memberCounts)
     totalQuery.leftJoin(memberCounts, eq(memberCounts.tripId, trips.id));
   const total = input.includeTotal
@@ -279,10 +299,11 @@ export async function findTripCardPage(
     origin: locationLabel(row, "origin", locale),
     destination: locationLabel(row, "destination", locale),
     dateLabel: formatDateRange(row.departureDate!, row.returnDate!, locale),
-    // El presupuesto de un viaje privado solo se muestra al filtrar por
-    // `userId`, que limita el listado a sus viajes como creador o integrante.
     priceFrom:
-      row.budget === null || (row.visibility === "private" && !input.userId)
+      row.budget === null ||
+      (row.visibility === "private" &&
+        row.viewerRole !== "owner" &&
+        row.viewerRole !== "member")
         ? null
         : Number(row.budget),
     currency: row.currency,
@@ -294,6 +315,7 @@ export async function findTripCardPage(
             0,
           ),
     visibility: row.visibility,
+    ...(row.viewerRole && { viewerRole: row.viewerRole }),
     tags: [],
     creator: creatorLabel(row.creatorName, row.creatorUsername),
     publishedLabel: relativeDate(row.createdAt, locale),
@@ -320,15 +342,15 @@ export async function findTripCardPage(
 
 function addNonMemberFilterConditions(
   conditions: SQL[],
-  filters: TripFilters & { userId?: string },
+  filters: TripFilters,
+  canViewPrivateBudget?: SQL,
 ) {
   // El importe se compara tal cual, sin convertir divisas.
   if (filters.minBudget !== undefined || filters.maxBudget !== undefined) {
     // Solo entran los presupuestos que quien busca puede ver: si no, filtrar
-    // permitiría deducir el de un viaje privado. Con `userId` el listado ya se
-    // limita a sus viajes.
+    // permitiría deducir el de un viaje privado.
     conditions.push(isNotNull(trips.budget));
-    if (!filters.userId) conditions.push(eq(trips.visibility, "public"));
+    conditions.push(or(eq(trips.visibility, "public"), canViewPrivateBudget)!);
     if (filters.minBudget !== undefined)
       conditions.push(sql`${trips.budget} >= ${filters.minBudget}`);
     if (filters.maxBudget !== undefined)

@@ -28,7 +28,12 @@ export default async function MyTripsPage() {
         {trips.length ? (
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {trips.map((trip) => (
-              <TripCard key={trip.id} trip={trip} locale={locale} />
+              <TripCard
+                key={trip.id}
+                trip={trip}
+                locale={locale}
+                showViewerRole
+              />
             ))}
           </div>
         ) : (

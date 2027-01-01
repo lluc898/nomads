@@ -1,4 +1,5 @@
 import {
+  findTripCards,
   messages,
   notifications,
   tripLinks,
@@ -72,13 +73,78 @@ const newTrip = {
 const createRequest = (body: unknown, headers?: Record<string, string>) =>
   apiRequest("/api/trips", { method: "POST", body, headers });
 
+describe("findTripCards para Mis viajes", () => {
+  it("incluye la solicitud pendiente sin ocupar plaza ni revelar el presupuesto privado", async () => {
+    const database = world.database();
+    await database
+      .update(trips)
+      .set({ maxParticipants: 4 })
+      .where(eq(trips.id, tripIds.private.id));
+
+    expect(
+      await findTripCards(database, { userId: people.pending.id }),
+    ).toEqual([
+      expect.objectContaining({
+        id: tripIds.private.id,
+        viewerRole: "pending",
+        availablePlaces: 2,
+        priceFrom: null,
+      }),
+    ]);
+  });
+
+  it("incluye la antigua membresía solo si se piden viajes inactivos", async () => {
+    const database = world.database();
+    await database
+      .update(trips)
+      .set({ status: "archived", maxParticipants: 4 })
+      .where(eq(trips.id, tripIds.private.id));
+    await database
+      .update(tripParticipants)
+      .set({ status: "expired" })
+      .where(eq(tripParticipants.id, pendingRequestId));
+
+    const input = { userId: people.pending.id };
+    expect(await findTripCards(database, input)).toEqual([]);
+    expect(
+      await findTripCards(database, { ...input, includeInactive: true }),
+    ).toEqual([
+      expect.objectContaining({
+        id: tripIds.private.id,
+        viewerRole: "member",
+        availablePlaces: 1,
+        priceFrom: 500,
+      }),
+    ]);
+  });
+
+  it("excluye las solicitudes rechazadas y los viajes abandonados", async () => {
+    const database = world.database();
+    await database.insert(tripParticipants).values([
+      {
+        tripId: tripIds.private.id,
+        userId: people.outsider.id,
+        status: "rejected",
+      },
+      {
+        tripId: tripIds.public.id,
+        userId: people.outsider.id,
+        status: "left",
+      },
+    ]);
+
+    expect(
+      await findTripCards(database, {
+        userId: people.outsider.id,
+        includeInactive: true,
+      }),
+    ).toEqual([]);
+  });
+});
+
 describe("GET /api/trips", () => {
   const mine = (headers?: Record<string, string>) =>
     list(apiRequest("/api/trips?mine=true", { headers }));
-  const slugs = async (response: Response) =>
-    ((await response.json()) as { items: { slug: string }[] }).items
-      .map((item) => item.slug)
-      .sort();
 
   it("lista los viajes publicados sin sesión", async () => {
     const response = await list(apiRequest("/api/trips"));
@@ -88,6 +154,9 @@ describe("GET /api/trips", () => {
       "viaje-privado",
       "viaje-publico",
     ]);
+    for (const card of page.items) {
+      expect(card).not.toHaveProperty("viewerRole");
+    }
   });
 
   const prices = async (response: Response) =>
@@ -106,31 +175,50 @@ describe("GET /api/trips", () => {
     });
   });
 
-  it.each(["owner", "member"] as const)(
-    "mine=true da el presupuesto privado a %s",
-    async (who) => {
-      signInAs(who);
-      expect(await prices(await mine())).toMatchObject({
-        "viaje-privado": 500,
-      });
-    },
-  );
-
   it("exige sesión para mine=true", async () => {
     expect((await mine()).status).toBe(401);
   });
 
-  it("mine=true no incluye viajes ajenos ni solicitudes pendientes", async () => {
+  it("mine=true no incluye viajes ajenos", async () => {
     signInAs("outsider");
-    expect(await slugs(await mine())).toEqual([]);
-    signInAs("pending");
-    expect(await slugs(await mine())).toEqual([]);
+    const page = tripCardPageSchema.parse(await (await mine()).json());
+    expect(page.items).toEqual([]);
   });
 
-  it("mine=true devuelve los viajes propios con sesión móvil", async () => {
-    const response = await mine(await bearerFor(world.database(), "member"));
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await slugs(response)).toEqual(["viaje-privado", "viaje-publico"]);
+  it.each(["owner", "member", "pending"] as const)(
+    "mine=true devuelve las tarjetas de %s con sesión móvil",
+    async (viewerRole) => {
+      const response = await mine(
+        await bearerFor(world.database(), viewerRole),
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      const { items } = tripCardPageSchema.parse(await response.json());
+      const expectedSlugs =
+        viewerRole === "pending"
+          ? ["viaje-privado"]
+          : ["viaje-privado", "viaje-publico"];
+      expect(items.map(({ slug }) => slug).sort()).toEqual(expectedSlugs);
+      expect(items).toEqual(
+        expectedSlugs.map(() =>
+          expect.objectContaining({
+            viewerRole,
+            priceFrom: viewerRole === "pending" ? null : 500,
+          }),
+        ),
+      );
+    },
+  );
+
+  it("mine=true no permite filtrar por el presupuesto privado de una solicitud pendiente", async () => {
+    signInAs("pending");
+    const response = await list(
+      apiRequest("/api/trips?mine=true&maxBudget=500"),
+    );
+    expect(response.status).toBe(200);
+    const { items, total } = tripCardPageSchema.parse(await response.json());
+    expect(items).toEqual([]);
+    expect(total).toBe(0);
   });
 
   it.each([
