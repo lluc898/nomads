@@ -48,6 +48,7 @@ vi.mock("@/lib/i18n-context", () => ({
   useI18n: () => ({ locale, t }),
 }));
 vi.mock("@/lib/tab-bar-inset", () => ({ useTabBarInset: () => 0 }));
+vi.mock("@/lib/trip-search", () => import("../lib/trip-search"));
 
 const origin: TravelLocation = {
   id: "country:ES",
@@ -168,5 +169,24 @@ describe("CreateScreen", () => {
       ),
     ).toBe(true);
     expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("marks and announces the missing destination when advancing from the route step", async () => {
+    const pickers = root.container.queryAll(
+      (node) => node.type === "LocationPicker",
+    );
+    const focusDestination = vi.fn();
+    pickers[1]?.props.inputRef &&
+      (pickers[1].props.inputRef.current = { focus: focusDestination });
+    await act(async () => pickers[0]?.props.onChange(origin));
+    await pressText(t("next"));
+
+    expect(pickers[1]?.props.invalid).toBe(true);
+    expect(focusDestination).toHaveBeenCalledOnce();
+    const message = textNodes().find((node) =>
+      node.children.includes(t("searchMissingDestination")),
+    );
+    expect(message?.props.accessibilityRole).toBe("alert");
+    expect(message?.props.accessibilityLiveRegion).toBe("polite");
   });
 });
