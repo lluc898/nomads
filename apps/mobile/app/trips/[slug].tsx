@@ -45,7 +45,10 @@ function isTripNotFound(error: unknown) {
 }
 
 export default function TripDetailScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { slug, published } = useLocalSearchParams<{
+    slug: string;
+    published?: string;
+  }>();
   const router = useRouter();
   const { getTrip, joinTrip, reviewTripJoinRequest, archiveTrip, leaveTrip } =
     useAuth();
@@ -57,7 +60,9 @@ export default function TripDetailScreen() {
   const [notice, setNotice] = useState<{
     kind: "success" | "error";
     text: string;
-  } | null>(null);
+  } | null>(() =>
+    published === "1" ? { kind: "success", text: t("tripPublished") } : null,
+  );
   const operationPending = useRef(false);
   const busy = actionPending || refreshing;
 

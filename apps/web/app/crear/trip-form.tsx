@@ -142,7 +142,7 @@ export function CreateTripForm() {
         maxParticipants: maxParticipants ? Number(maxParticipants) : null,
         links: links.map(({ name, type, url }) => ({ name, type, url })),
       });
-      if (!result.ok) {
+      if (!result.ok || !result.slug) {
         const firstValidationCode = Object.values(result.errors ?? {})
           .flat()
           .at(0);
@@ -157,8 +157,7 @@ export function CreateTripForm() {
         setPending(false);
         return;
       }
-      router.push("/mis-viajes?created=1");
-      router.refresh();
+      router.push(`/viajes/${result.slug}?published=1`);
     } catch {
       setError(t("publishError"));
       setPending(false);

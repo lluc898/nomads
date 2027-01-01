@@ -19,11 +19,14 @@ import { getRequestLocale } from "@/lib/i18n/request-locale";
 
 import { TripMembership } from "./trip-membership";
 import { ShareTripButton } from "./share-trip-button";
+import { TripPublishedNotice } from "./trip-published-notice";
 
 export default async function TripDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ published?: string }>;
 }) {
   const locale = await getRequestLocale();
   const t = (
@@ -38,6 +41,7 @@ export default async function TripDetailPage({
     session?.user?.id,
   );
   if (!trip) notFound();
+  const isPublishedNow = (await searchParams).published === "1";
   const hasChatAccess =
     trip.viewerMembershipStatus === "owner" ||
     trip.viewerMembershipStatus === "approved" ||
@@ -109,6 +113,9 @@ export default async function TripDetailPage({
               manualCopyLabel={t("copyThisLink")}
             />
           </div>
+          {isPublishedNow ? (
+            <TripPublishedNotice slug={trip.slug} text={t("tripPublished")} />
+          ) : null}
           <h1
             className={`mt-4 text-3xl font-extrabold tracking-tight md:text-4xl ${
               trip.destinationImage ? "text-white" : "text-slate-950"
