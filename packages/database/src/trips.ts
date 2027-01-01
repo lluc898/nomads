@@ -7,7 +7,7 @@ export {
 export { canUserAccessTrip, canViewTripContent } from "./trips/access";
 export { joinTrip, leaveTrip, reviewTripJoinRequest } from "./trips/membership";
 export { findTripCards, findTripCardPage } from "./trips/search";
-export { getTripDetail } from "./trips/detail";
+export { getTripDetail, hasViewableTripWithSlug } from "./trips/detail";
 export {
   InvalidTripLocationError,
   TripAlreadyArchivedError,

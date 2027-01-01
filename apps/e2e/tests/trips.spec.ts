@@ -109,3 +109,15 @@ test("un viaje inexistente responde con 404 y muestra enlaces útiles", async ({
     main.getByRole("link", { name: t("navCreate") }),
   ).toHaveAttribute("href", "/crear");
 });
+
+test("Mis viajes sin sesión responde con una redirección real", async ({
+  page,
+}) => {
+  const initialResponse = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/mis-viajes",
+  );
+  await page.goto("/mis-viajes");
+
+  expect((await initialResponse).status()).toBe(307);
+  await expect(page).toHaveURL(/\/acceso$/);
+});

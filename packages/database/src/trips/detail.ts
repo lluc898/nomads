@@ -13,6 +13,24 @@ import {
   users,
 } from "../schema";
 
+export async function hasViewableTripWithSlug(
+  database: Database,
+  slug: string,
+) {
+  const [trip] = await database
+    .select({ id: trips.id })
+    .from(trips)
+    .where(
+      and(
+        eq(trips.slug, slug),
+        inArray(trips.status, ["published", "archived"]),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(trip);
+}
+
 export async function getTripDetail(
   database: Database,
   slug: string,

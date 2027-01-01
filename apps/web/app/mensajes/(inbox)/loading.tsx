@@ -20,7 +20,7 @@ export default function MessagesLoading() {
           description={
             <SkeletonBlock
               as="span"
-              className="mt-2 inline-block h-7 w-72 max-w-full"
+              className="inline-block h-7 w-72 max-w-full"
             />
           }
         />

@@ -20,6 +20,7 @@ import { getRequestLocale } from "@/lib/i18n/request-locale";
 import { TripMembership } from "./trip-membership";
 import { ShareTripButton } from "./share-trip-button";
 import { TripPublishedNotice } from "./trip-published-notice";
+import { hasViewableTripWithSlug } from "./route-exists";
 
 export default async function TripDetailPage({
   params,
@@ -34,9 +35,11 @@ export default async function TripDetailPage({
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
   const session = await getSession();
+  const { slug } = await params;
+  if (!(await hasViewableTripWithSlug(slug))) notFound();
   const trip = await getTripDetail(
     getDatabase(),
-    (await params).slug,
+    slug,
     locale,
     session?.user?.id,
   );

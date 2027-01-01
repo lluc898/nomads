@@ -5,8 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import SearchLoading from "@/app/buscar/loading";
-import MessagesLoading from "@/app/mensajes/loading";
+import MessagesLoading from "@/app/mensajes/(inbox)/loading";
 import MyTripsLoading from "@/app/mis-viajes/loading";
 import TripLoading from "@/app/viajes/[slug]/loading";
 
@@ -20,7 +19,6 @@ vi.mock("@/components/i18n-provider", () => ({
 }));
 
 const loadingPages = [
-  ["search", SearchLoading],
   ["trip detail", TripLoading],
   ["my trips", MyTripsLoading],
   ["messages", MessagesLoading],
