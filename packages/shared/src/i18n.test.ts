@@ -4,6 +4,7 @@ import {
   isSupportedLocale,
   localeForCountry,
   localeFromLanguageHeader,
+  supportedLocales,
   translate,
 } from "./i18n";
 
@@ -24,5 +25,11 @@ describe("internationalization", () => {
     expect(isSupportedLocale("de")).toBe(true);
     expect(isSupportedLocale("ja")).toBe(false);
     expect(translate("en", "priceFrom", { price: "€450" })).toBe("From €450");
+  });
+
+  it("includes the generic loading announcement in every supported locale", () => {
+    for (const { code } of supportedLocales) {
+      expect(translate(code, "loading").length).toBeGreaterThan(0);
+    }
   });
 });
