@@ -1,5 +1,9 @@
 "use client";
 
+import Form from "next/form";
+import { useFormStatus } from "react-dom";
+
+import { FormPendingIndicator } from "./pending-indicator";
 import { LocationCombobox } from "./location-combobox";
 import { TravelDatePicker } from "./travel-date-picker";
 import { SearchIcon } from "./icons";
@@ -25,7 +29,7 @@ export function SearchForm({
 }) {
   const { t } = useI18n();
   return (
-    <form
+    <Form
       action="/buscar"
       className="rounded-2xl border border-white/60 bg-white shadow-[0_18px_50px_rgba(15,23,42,.18)] md:flex md:items-stretch"
     >
@@ -52,15 +56,26 @@ export function SearchForm({
         initialReturnDate={values.returnDate}
         initialFlexibleMonth={values.flexibleMonth}
       />
-      <div className="p-2.5 md:flex md:items-stretch">
-        <button
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0B6EFD] px-5 font-bold text-white transition hover:bg-[#0857C9] md:w-auto"
-          type="submit"
-        >
-          <SearchIcon className="size-[18px]" />
-          <span className="md:hidden lg:inline">{t("searchTrips")}</span>
-        </button>
-      </div>
-    </form>
+      <SearchSubmitButton />
+    </Form>
+  );
+}
+
+function SearchSubmitButton() {
+  const { pending } = useFormStatus();
+  const { t } = useI18n();
+  return (
+    <div className="p-2.5 md:flex md:items-stretch">
+      <button
+        aria-busy={pending}
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0B6EFD] px-5 font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-70 md:w-auto"
+        disabled={pending}
+        type="submit"
+      >
+        <SearchIcon className="size-[18px]" />
+        <span className="md:hidden lg:inline">{t("searchTrips")}</span>
+        <FormPendingIndicator />
+      </button>
+    </div>
   );
 }

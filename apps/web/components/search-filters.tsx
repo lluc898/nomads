@@ -10,6 +10,7 @@ import {
   filterUrlNames,
   searchFilterRemovalHref,
 } from "@/lib/search-filter-params";
+import { LinkPendingIndicator } from "@/components/pending-indicator";
 
 const inputClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6EFD]";
@@ -174,6 +175,7 @@ export function SearchFilters({
               className="inline-flex min-h-12 items-center justify-center rounded-xl px-4 font-bold text-[#0857C9] hover:bg-[#EAF3FF]"
             >
               {t("filterClear")}
+              <LinkPendingIndicator />
             </Link>
           ) : null}
         </div>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useI18n } from "./i18n-provider";
 import { LanguageSelector } from "./language-selector";
 import { Logo } from "./logo";
+import { LinkPendingIndicator } from "./pending-indicator";
 
 /**
  * Cabecera para el error boundary. No lee la sesión ni la base de datos (a
@@ -26,6 +27,7 @@ export function ErrorSiteHeader() {
             className="rounded-lg px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-950"
           >
             {t("navExplore")}
+            <LinkPendingIndicator />
           </Link>
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1.5">

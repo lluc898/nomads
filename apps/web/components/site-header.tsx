@@ -12,6 +12,7 @@ import { ChevronDownIcon, MenuIcon, MessagesIcon } from "./icons";
 import { LanguageSelector } from "./language-selector";
 import { Logo } from "./logo";
 import { NotificationBell } from "./notification-bell";
+import { LinkPendingIndicator } from "./pending-indicator";
 import { PathAwareAccountDetails, PathAwareLink } from "./primary-navigation";
 import { UserAvatar } from "./user-avatar";
 
@@ -158,6 +159,7 @@ export async function SiteHeader() {
                   className="min-h-11 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100"
                 >
                   {t("navExplore")}
+                  <LinkPendingIndicator />
                 </Link>
                 {session?.user ? (
                   <>

@@ -11,6 +11,7 @@ import {
 } from "@/components/icons";
 import { Logo } from "@/components/logo";
 import { FeaturedTripsCarousel } from "@/components/featured-trips-carousel";
+import { LinkPendingIndicator } from "@/components/pending-indicator";
 import { SearchForm } from "@/components/search-form";
 import { SiteHeader } from "@/components/site-header";
 import { getDatabase } from "@/lib/database";
@@ -81,6 +82,7 @@ export default async function Home() {
                 className="inline-flex min-h-11 items-center rounded-full border border-blue-200 bg-white/70 px-4 text-sm font-semibold text-slate-700 backdrop-blur transition hover:border-[#0B6EFD] hover:text-[#0857C9] lg:min-h-9"
               >
                 {label}
+                <LinkPendingIndicator />
               </Link>
             ))}
           </div>
@@ -106,6 +108,7 @@ export default async function Home() {
               className="hidden items-center gap-2 font-bold text-[#0857C9] md:flex"
             >
               {t("viewAll")} <ArrowRightIcon className="size-4" />
+              <LinkPendingIndicator />
             </Link>
           </div>
           <FeaturedTripsCarousel trips={featuredTrips} locale={locale} />
