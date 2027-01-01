@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import {
   apiErrorCodeFrom,
   apiErrorText,
+  notificationTargetPath,
   notificationText,
 } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
@@ -219,9 +220,10 @@ export default function NotificationsScreen() {
                           if (!notification.isRead)
                             void markRead(notification.id);
                           router.push(
-                            notification.type === "chat_message"
-                              ? `/messages/${notification.tripSlug}`
-                              : `/trips/${notification.tripSlug}`,
+                            notificationTargetPath({
+                              type: notification.type,
+                              tripSlug: notification.tripSlug,
+                            }),
                           );
                         }}
                       >

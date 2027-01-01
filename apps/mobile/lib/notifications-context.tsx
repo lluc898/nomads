@@ -1,4 +1,8 @@
-import type { AppNotification } from "@viajeroshub/shared";
+import {
+  notificationTargetPath,
+  pushNotificationDataSchema,
+  type AppNotification,
+} from "@viajeroshub/shared";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
@@ -10,6 +14,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -86,6 +91,34 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     }
   }, [listNotifications, owner, status]);
 
+  const markRead = useCallback(
+    async (notificationId: string) => {
+      setState((current) => markedRead(current, owner, notificationId));
+      await markNotificationRead({ notificationId });
+    },
+    [markNotificationRead, owner],
+  );
+  const markReadRef = useRef(markRead);
+  markReadRef.current = markRead;
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  const pendingReadIds = useRef(new Set<string>());
+  const markingReadIds = useRef(new Set<string>());
+  const processedResponseIds = useRef(new Set<string>());
+  const flushPendingReadsRef = useRef<() => void>(() => undefined);
+  flushPendingReadsRef.current = () => {
+    if (statusRef.current !== "signedIn") return;
+    for (const notificationId of pendingReadIds.current) {
+      if (markingReadIds.current.has(notificationId)) continue;
+      markingReadIds.current.add(notificationId);
+      void markReadRef
+        .current(notificationId)
+        .then(() => pendingReadIds.current.delete(notificationId))
+        .catch(() => undefined)
+        .finally(() => markingReadIds.current.delete(notificationId));
+    }
+  };
+
   useEffect(() => {
     if (status !== "signedIn") return;
     let active = true;
@@ -148,9 +181,24 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [locale, registerPushToken, status]);
 
   useEffect(() => {
+    if (status === "signedIn") flushPendingReadsRef.current();
+  }, [status]);
+
+  useEffect(() => {
     const open = (response: Notifications.NotificationResponse) => {
-      const slug = response.notification.request.content.data?.tripSlug;
-      if (typeof slug === "string") router.push(`/trips/${slug}`);
+      const responseId = response.notification.request.identifier;
+      if (processedResponseIds.current.has(responseId)) return;
+      processedResponseIds.current.add(responseId);
+      const parsed = pushNotificationDataSchema.safeParse(
+        response.notification.request.content.data,
+      );
+      if (!parsed.success) return;
+      const data = parsed.data;
+      if (data.notificationId) {
+        pendingReadIds.current.add(data.notificationId);
+        flushPendingReadsRef.current();
+      }
+      router.push(notificationTargetPath(data));
     };
     const subscription =
       Notifications.addNotificationResponseReceivedListener(open);
@@ -159,14 +207,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     });
     return () => subscription.remove();
   }, [router]);
-
-  const markRead = useCallback(
-    async (notificationId: string) => {
-      setState((current) => markedRead(current, owner, notificationId));
-      await markNotificationRead({ notificationId });
-    },
-    [markNotificationRead, owner],
-  );
 
   const markAllRead = useCallback(async () => {
     setState((current) => markedAllRead(current, owner));

@@ -4,8 +4,10 @@ import {
   markNotificationsReadSchema,
   notificationBodyKey,
   notificationCenterSchema,
+  notificationTargetPath,
   notificationTextForLocale,
   notificationTitleKey,
+  pushNotificationDataSchema,
   pushTokenInputSchema,
 } from "./notifications";
 
@@ -114,5 +116,44 @@ describe("notification text", () => {
     expect(notificationTitleKey("chat_message")).toBe("newChatMessage");
     expect(notificationTitleKey("join_request")).toBe("tripNotification");
     expect(notificationBodyKey("join_request")).toBe("notificationJoinRequest");
+  });
+});
+
+describe("push notification navigation", () => {
+  it.each([
+    ["chat_message", "/messages/mallorca-paris"],
+    ["join_request", "/trips/mallorca-paris"],
+    [undefined, "/trips/mallorca-paris"],
+  ] as const)(
+    "routes %s payloads to the matching destination",
+    (type, path) => {
+      expect(notificationTargetPath({ type, tripSlug: "mallorca-paris" })).toBe(
+        path,
+      );
+    },
+  );
+
+  it("validates push data while allowing legacy payloads without a type", () => {
+    expect(
+      pushNotificationDataSchema.parse({ tripSlug: "mallorca-paris" }),
+    ).toEqual({ tripSlug: "mallorca-paris" });
+    expect(
+      pushNotificationDataSchema.parse({
+        tripSlug: "mallorca-paris",
+        type: "chat_message",
+        notificationId: "77d8ed2a-cdc0-49c9-a8a0-33f02ea66a63",
+      }),
+    ).toMatchObject({ type: "chat_message" });
+  });
+
+  it("falls back to the trip page when a payload has unknown optional fields", () => {
+    const data = pushNotificationDataSchema.parse({
+      tripSlug: "mallorca-paris",
+      type: "future_notification_type",
+      notificationId: "not-a-uuid",
+    });
+
+    expect(data).toEqual({ tripSlug: "mallorca-paris" });
+    expect(notificationTargetPath(data)).toBe("/trips/mallorca-paris");
   });
 });

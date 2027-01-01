@@ -10,6 +10,12 @@ export const notificationTypeSchema = z.enum([
   "chat_message",
 ]);
 
+export const pushNotificationDataSchema = z.object({
+  tripSlug: z.string().min(1),
+  type: notificationTypeSchema.optional().catch(undefined),
+  notificationId: z.uuid().optional().catch(undefined),
+});
+
 export const notificationSchema = z.object({
   id: z.uuid(),
   type: notificationTypeSchema,
@@ -47,9 +53,18 @@ export const tripNotificationPreferencesSchema = z.object({
 export type AppNotification = z.infer<typeof notificationSchema>;
 export type NotificationCenter = z.infer<typeof notificationCenterSchema>;
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
+export type PushNotificationData = z.infer<typeof pushNotificationDataSchema>;
 export type TripNotificationPreferences = z.infer<
   typeof tripNotificationPreferencesSchema
 >;
+
+export function notificationTargetPath(
+  data: Pick<PushNotificationData, "tripSlug" | "type">,
+) {
+  return data.type === "chat_message"
+    ? `/messages/${data.tripSlug}`
+    : `/trips/${data.tripSlug}`;
+}
 
 const notificationBodyKeys: Record<NotificationType, TranslationKey> = {
   join_request: "notificationJoinRequest",
