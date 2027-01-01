@@ -14,3 +14,41 @@ export function appendUniqueTrips(
     }),
   ];
 }
+
+export function beginSearchGeneration(
+  generation: { current: number },
+  setLoadingMore: (loading: boolean) => void,
+  setLoadMoreError: (error: string | null) => void,
+): number {
+  generation.current += 1;
+  setLoadingMore(false);
+  setLoadMoreError(null);
+  return generation.current;
+}
+
+export async function runForCurrentGeneration<T>({
+  getGeneration,
+  onError,
+  onFinally,
+  onSuccess,
+  request,
+  requestedGeneration,
+}: {
+  getGeneration: () => number;
+  onError: (error: unknown) => void;
+  onFinally: () => void;
+  onSuccess: (value: T) => void;
+  request: () => Promise<T>;
+  requestedGeneration: number;
+}): Promise<void> {
+  try {
+    const value = await request();
+    if (getGeneration() !== requestedGeneration) return;
+    onSuccess(value);
+  } catch (error) {
+    if (getGeneration() !== requestedGeneration) return;
+    onError(error);
+  } finally {
+    if (getGeneration() === requestedGeneration) onFinally();
+  }
+}

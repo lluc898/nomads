@@ -28,7 +28,11 @@ import { TripCard } from "@/components/trip-card";
 import { TripFiltersModal } from "@/components/trip-filters-modal";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
-import { appendUniqueTrips } from "@/lib/search-results";
+import {
+  appendUniqueTrips,
+  beginSearchGeneration,
+  runForCurrentGeneration,
+} from "@/lib/search-results";
 import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
 import {
   parseTripSearch,
@@ -71,7 +75,7 @@ export default function SearchResultsScreen() {
   useEffect(() => {
     if (!search) return;
     let active = true;
-    generation.current += 1;
+    beginSearchGeneration(generation, setLoadingMore, setLoadMoreError);
     api
       .listTrips(tripQuery(search, applied.filters, locale))
       .then((page) => {
@@ -102,8 +106,6 @@ export default function SearchResultsScreen() {
     setFiltering(false);
     setLoading(true);
     setError(null);
-    setLoadingMore(false);
-    setLoadMoreError(null);
     setApplied({ draft: next.draft, filters: next.filters });
   }, []);
 
@@ -139,24 +141,26 @@ export default function SearchResultsScreen() {
     setLoadingMore(true);
     setLoadMoreError(null);
     const requested = generation.current;
-    api
-      .listTrips({
-        ...tripQuery(search, applied.filters, locale),
-        cursor: nextCursor,
-        includeTotal: false,
-      })
-      .then((page) => {
-        if (requested !== generation.current) return;
-        setTrips((current) => appendUniqueTrips(current, page.items));
-        setNextCursor(page.nextCursor);
-      })
-      .catch((caught: unknown) => {
-        if (requested !== generation.current) return;
+    void runForCurrentGeneration({
+      getGeneration: () => generation.current,
+      onError: (caught: unknown) => {
         setLoadMoreError(
           apiErrorText(t, apiErrorCodeFrom(caught), t("searchError")),
         );
-      })
-      .finally(() => setLoadingMore(false));
+      },
+      onFinally: () => setLoadingMore(false),
+      onSuccess: (page) => {
+        setTrips((current) => appendUniqueTrips(current, page.items));
+        setNextCursor(page.nextCursor);
+      },
+      request: () =>
+        api.listTrips({
+          ...tripQuery(search, applied.filters, locale),
+          cursor: nextCursor,
+          includeTotal: false,
+        }),
+      requestedGeneration: requested,
+    });
   }, [applied.filters, locale, loadingMore, nextCursor, search, t]);
 
   if (!search) {
