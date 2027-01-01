@@ -5,17 +5,22 @@ import {
   apiErrorText,
   buildChatTimeline,
   formatSystemMessage,
+  formatNewChatMessages,
+  getNewChatMessages,
   CHAT_MESSAGE_MAX_LENGTH,
   mergeChatMessages,
   formatChatDay,
   translate,
+  updateChatNewMessageCount,
   type ChatMessage,
+  type ChatMessageLoad,
   type SupportedLocale,
 } from "@viajeroshub/shared";
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -70,20 +75,28 @@ export function TripChat({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [newMessageCount, updateNewMessageCount] = useReducer(
+    updateChatNewMessageCount,
+    0,
+  );
   const messagesRef = useRef<HTMLDivElement>(null);
   const nearBottom = useRef(true);
+  const forceScroll = useRef(false);
   const lastMessageId = useRef<string | null>(null);
 
   const loadMessages = useCallback(
-    (quiet = false, full = false) => {
-      if (!quiet) {
+    (source: ChatMessageLoad = "history") => {
+      const showLoading = source === "history";
+      if (showLoading) {
         setLoading(true);
         setLoadFailed(false);
       }
       const request = loadQueue.current.then(async () => {
         try {
+          let loadSource = source;
           const knownMessages = chatMessagesRef.current;
-          const after = !full ? knownMessages.at(-1)?.id : undefined;
+          const after =
+            source === "resync" ? undefined : knownMessages.at(-1)?.id;
           let incoming: ChatMessage[];
           try {
             incoming = await fetchMessages(slug, after);
@@ -99,14 +112,33 @@ export function TripChat({
             )
               throw caught;
             incoming = await fetchMessages(slug);
+            loadSource = "resync";
           }
-          const next = mergeChatMessages(chatMessagesRef.current, incoming);
+          const current = chatMessagesRef.current;
+          const next = mergeChatMessages(current, incoming);
+          const newMessages = getNewChatMessages(current, next);
+          if (
+            loadSource !== "history" &&
+            newMessages.some(
+              (message) => message.isOwn && message.kind === "message",
+            )
+          ) {
+            forceScroll.current = true;
+            nearBottom.current = true;
+            updateNewMessageCount({ type: "reachedBottom" });
+          } else {
+            updateNewMessageCount({
+              type: loadSource,
+              nearBottom: nearBottom.current,
+              newMessages,
+            });
+          }
           chatMessagesRef.current = next;
           setMessages(next);
           setLoadFailed(false);
           setLoadError(null);
         } catch (caught) {
-          if (!quiet) {
+          if (showLoading) {
             setLoadFailed(true);
             setLoadError(
               apiErrorText(
@@ -117,7 +149,7 @@ export function TripChat({
             );
           }
         } finally {
-          if (!quiet) setLoading(false);
+          if (showLoading) setLoading(false);
         }
       });
       loadQueue.current = request.catch(() => undefined);
@@ -129,10 +161,10 @@ export function TripChat({
   useEffect(() => {
     const initialLoad = window.setTimeout(() => void loadMessages(), 0);
     const events = new EventSource(`/api/trips/${slug}/messages/stream`);
-    const refresh = () => void loadMessages(true);
+    const refresh = () => void loadMessages("realtime");
     let opened = false;
     events.onopen = () => {
-      if (opened) void loadMessages(true, true);
+      if (opened) void loadMessages("resync");
       opened = true;
     };
     events.addEventListener("messages", refresh);
@@ -149,14 +181,19 @@ export function TripChat({
   useLayoutEffect(() => {
     const list = messagesRef.current;
     const last = messages.at(-1);
-    if (!list || !last || last.id === lastMessageId.current) return;
+    if (!list || !last) return;
     const firstLoad = lastMessageId.current === null;
+    const lastChanged = last.id !== lastMessageId.current;
     lastMessageId.current = last.id;
-    if (firstLoad || nearBottom.current || last.isOwn) {
+    if (
+      forceScroll.current ||
+      (lastChanged && (firstLoad || nearBottom.current))
+    ) {
       list.scrollTop = list.scrollHeight;
       nearBottom.current = true;
+      forceScroll.current = false;
     }
-    if (!firstLoad && !last.isOwn && last.kind === "message") {
+    if (lastChanged && !firstLoad && !last.isOwn && last.kind === "message") {
       const name =
         last.author.name ??
         (last.author.username
@@ -169,9 +206,22 @@ export function TripChat({
   function handleScroll() {
     const list = messagesRef.current;
     if (!list) return;
+    const wasNearBottom = nearBottom.current;
     nearBottom.current =
-      list.scrollHeight - list.scrollTop - list.clientHeight <
+      list.scrollHeight - list.scrollTop - list.clientHeight <=
       READING_HISTORY_THRESHOLD;
+    if (!wasNearBottom && nearBottom.current) {
+      updateNewMessageCount({ type: "reachedBottom" });
+    }
+  }
+
+  function jumpToLatestMessage() {
+    const list = messagesRef.current;
+    if (!list) return;
+    list.scrollTop = list.scrollHeight;
+    list.focus({ preventScroll: true });
+    nearBottom.current = true;
+    updateNewMessageCount({ type: "reachedBottom" });
   }
 
   async function submit(event: React.FormEvent) {
@@ -196,6 +246,9 @@ export function TripChat({
       const next = mergeChatMessages(chatMessagesRef.current, [
         payload as ChatMessage,
       ]);
+      forceScroll.current = true;
+      nearBottom.current = true;
+      updateNewMessageCount({ type: "reachedBottom" });
       chatMessagesRef.current = next;
       setMessages(next);
       setContent("");
@@ -220,118 +273,130 @@ export function TripChat({
         <p aria-live="polite" className="sr-only">
           {announcement}
         </p>
-        <div
-          ref={messagesRef}
-          onScroll={handleScroll}
-          role="log"
-          aria-label={t("chat")}
-          aria-busy={loading}
-          tabIndex={0}
-          className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-gutter:stable] overflow-y-auto rounded-2xl bg-slate-50 p-4"
-        >
-          {loading ? (
-            <ChatSkeleton label={t("loadingMessages")} />
-          ) : loadFailed && !messages.length ? (
-            <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-              <p className="max-w-sm font-semibold text-slate-700">
-                {loadError ?? t("loadError")}
-              </p>
-              <button
-                type="button"
-                onClick={() => void loadMessages()}
-                className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9]"
-              >
-                {t("retry")}
-              </button>
-            </div>
-          ) : messages.length ? (
-            <ol className="space-y-1">
-              {timeline.map((item) => {
-                if (item.type === "day")
-                  return (
-                    <li key={item.key} className="flex justify-center py-3">
-                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
-                        {formatChatDay(item.day, locale)}
-                      </span>
-                    </li>
-                  );
-                const { message, groupedWithPrevious, showTime } = item;
-                const time = timeFormat.format(new Date(message.createdAt));
-                if (message.kind === "system")
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            ref={messagesRef}
+            onScroll={handleScroll}
+            role="log"
+            aria-label={t("chat")}
+            aria-busy={loading}
+            tabIndex={0}
+            className="min-h-0 flex-1 [scrollbar-width:thin] [scrollbar-gutter:stable] overflow-y-auto rounded-2xl bg-slate-50 p-4"
+          >
+            {loading ? (
+              <ChatSkeleton label={t("loadingMessages")} />
+            ) : loadFailed && !messages.length ? (
+              <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
+                <p className="max-w-sm font-semibold text-slate-700">
+                  {loadError ?? t("loadError")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void loadMessages()}
+                  className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9]"
+                >
+                  {t("retry")}
+                </button>
+              </div>
+            ) : messages.length ? (
+              <ol className="space-y-1">
+                {timeline.map((item) => {
+                  if (item.type === "day")
+                    return (
+                      <li key={item.key} className="flex justify-center py-3">
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">
+                          {formatChatDay(item.day, locale)}
+                        </span>
+                      </li>
+                    );
+                  const { message, groupedWithPrevious, showTime } = item;
+                  const time = timeFormat.format(new Date(message.createdAt));
+                  if (message.kind === "system")
+                    return (
+                      <li
+                        key={item.key}
+                        className="mx-auto w-fit max-w-[85%] rounded-full bg-slate-200/80 px-4 py-2 text-center"
+                      >
+                        <p className="text-sm font-medium text-slate-700">
+                          {formatSystemMessage(
+                            t,
+                            message.systemAction,
+                            message.content,
+                            message.content,
+                          )}
+                        </p>
+                        {showTime ? (
+                          <p className="mt-0.5 text-[11px] text-slate-600">
+                            <time dateTime={message.createdAt}>{time}</time>
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  const authorName =
+                    message.author.name ??
+                    (message.author.username
+                      ? `@${message.author.username}`
+                      : t("aTraveler"));
                   return (
                     <li
                       key={item.key}
-                      className="mx-auto w-fit max-w-[85%] rounded-full bg-slate-200/80 px-4 py-2 text-center"
+                      className={`flex gap-3 ${message.isOwn ? "flex-row-reverse" : ""} ${groupedWithPrevious ? "" : "pt-3"}`}
                     >
-                      <p className="text-sm font-medium text-slate-700">
-                        {formatSystemMessage(
-                          t,
-                          message.systemAction,
-                          message.content,
-                          message.content,
-                        )}
-                      </p>
-                      {showTime ? (
-                        <p className="mt-0.5 text-[11px] text-slate-600">
-                          <time dateTime={message.createdAt}>{time}</time>
+                      {groupedWithPrevious ? (
+                        <span aria-hidden="true" className="w-10 shrink-0" />
+                      ) : (
+                        <UserAvatar
+                          image={message.author.image}
+                          name={message.author.name}
+                          username={message.author.username}
+                          size="sm"
+                        />
+                      )}
+                      <div
+                        className={`max-w-[78%] rounded-2xl px-4 py-2.5 ${
+                          message.isOwn
+                            ? `bg-[#0B6EFD] text-white ${groupedWithPrevious ? "" : "rounded-tr-sm"}`
+                            : `border border-slate-200 bg-white text-slate-800 ${groupedWithPrevious ? "" : "rounded-tl-sm"}`
+                        }`}
+                      >
+                        {!message.isOwn && !groupedWithPrevious ? (
+                          <p className="mb-1 text-xs font-bold text-[#0857C9]">
+                            {authorName}
+                          </p>
+                        ) : null}
+                        <p className="break-words whitespace-pre-wrap">
+                          {message.content}
                         </p>
-                      ) : null}
+                        {showTime ? (
+                          <p
+                            className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-white" : "text-slate-500"}`}
+                          >
+                            <time dateTime={message.createdAt}>{time}</time>
+                          </p>
+                        ) : null}
+                      </div>
                     </li>
                   );
-                const authorName =
-                  message.author.name ??
-                  (message.author.username
-                    ? `@${message.author.username}`
-                    : t("aTraveler"));
-                return (
-                  <li
-                    key={item.key}
-                    className={`flex gap-3 ${message.isOwn ? "flex-row-reverse" : ""} ${groupedWithPrevious ? "" : "pt-3"}`}
-                  >
-                    {groupedWithPrevious ? (
-                      <span aria-hidden="true" className="w-10 shrink-0" />
-                    ) : (
-                      <UserAvatar
-                        image={message.author.image}
-                        name={message.author.name}
-                        username={message.author.username}
-                        size="sm"
-                      />
-                    )}
-                    <div
-                      className={`max-w-[78%] rounded-2xl px-4 py-2.5 ${
-                        message.isOwn
-                          ? `bg-[#0B6EFD] text-white ${groupedWithPrevious ? "" : "rounded-tr-sm"}`
-                          : `border border-slate-200 bg-white text-slate-800 ${groupedWithPrevious ? "" : "rounded-tl-sm"}`
-                      }`}
-                    >
-                      {!message.isOwn && !groupedWithPrevious ? (
-                        <p className="mb-1 text-xs font-bold text-[#0857C9]">
-                          {authorName}
-                        </p>
-                      ) : null}
-                      <p className="break-words whitespace-pre-wrap">
-                        {message.content}
-                      </p>
-                      {showTime ? (
-                        <p
-                          className={`mt-1 text-right text-[11px] ${message.isOwn ? "text-white" : "text-slate-500"}`}
-                        >
-                          <time dateTime={message.createdAt}>{time}</time>
-                        </p>
-                      ) : null}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <div className="flex h-full items-center justify-center">
-              <p className="max-w-sm text-center text-sm text-slate-600">
-                {t("noMessages")}
-              </p>
-            </div>
-          )}
+                })}
+              </ol>
+            ) : (
+              <div className="flex h-full items-center justify-center">
+                <p className="max-w-sm text-center text-sm text-slate-600">
+                  {t("noMessages")}
+                </p>
+              </div>
+            )}
+          </div>
+          {newMessageCount > 0 ? (
+            <button
+              type="button"
+              onClick={jumpToLatestMessage}
+              className="absolute bottom-3 left-1/2 flex min-h-11 w-max max-w-[90%] -translate-x-1/2 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#0857C9] px-4 py-2 text-sm font-bold text-white shadow-md hover:bg-blue-800"
+            >
+              {formatNewChatMessages(newMessageCount, locale)}
+              <span aria-hidden="true">↓</span>
+            </button>
+          ) : null}
         </div>
 
         {sendError ? (

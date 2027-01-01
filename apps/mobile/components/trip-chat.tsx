@@ -4,15 +4,28 @@ import {
   apiErrorCodeFrom,
   apiErrorText,
   CHAT_MESSAGE_MAX_LENGTH,
+  formatNewChatMessages,
   formatParticipants,
+  getNewChatMessages,
+  isIncomingChatMessage,
   mergeChatMessages,
+  updateChatNewMessageCount,
   type ChatMessage,
+  type ChatMessageLoad,
   type TripDetail,
   type TripChat as TripChatPayload,
 } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import {
+  AccessibilityInfo,
   ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
@@ -61,9 +74,16 @@ export function TripChat({
   const nearBottom = useRef(true);
   const forceScroll = useRef(false);
   const initialScrollDone = useRef(false);
+  // Avoid animating before the system preference is available.
+  const reduceMotion = useRef(true);
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessageCount, updateNewMessageCount] = useReducer(
+    updateChatNewMessageCount,
+    0,
+  );
   const messagesRef = useRef<ChatMessage[]>([]);
+  const hasLoadedMessages = useRef(false);
   const loadQueue = useRef<Promise<void>>(Promise.resolve());
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
@@ -86,18 +106,20 @@ export function TripChat({
     [locale],
   );
 
-  // Latest translator for errors set from the long-lived subscription.
+  // Latest translator for errors and announcements from the subscription.
   const tRef = useRef(t);
   useEffect(() => {
     tRef.current = t;
   }, [t]);
 
   const loadMessages = useCallback(
-    (quiet = false, full = false) => {
+    (source: ChatMessageLoad = "history") => {
       const request = loadQueue.current.then(async () => {
         try {
+          let loadSource = source;
           const knownMessages = messagesRef.current;
-          const after = !full ? knownMessages.at(-1)?.id : undefined;
+          const after =
+            source === "resync" ? undefined : knownMessages.at(-1)?.id;
           let result: TripChatPayload;
           try {
             result = await getTripChat(slug, after);
@@ -113,13 +135,43 @@ export function TripChat({
             )
               throw caught;
             result = await getTripChat(slug);
+            loadSource = "resync";
           }
-          const next = mergeChatMessages(messagesRef.current, result.messages);
+          const current = messagesRef.current;
+          const next = mergeChatMessages(current, result.messages);
+          const newMessages = getNewChatMessages(current, next);
+          if (
+            loadSource !== "history" &&
+            newMessages.some(
+              (message) => message.isOwn && message.kind === "message",
+            )
+          ) {
+            forceScroll.current = true;
+            nearBottom.current = true;
+            updateNewMessageCount({ type: "reachedBottom" });
+          } else if (hasLoadedMessages.current) {
+            updateNewMessageCount({
+              type: loadSource,
+              nearBottom: nearBottom.current,
+              newMessages,
+            });
+          }
+          if (loadSource === "realtime" && hasLoadedMessages.current) {
+            for (const message of newMessages.filter(isIncomingChatMessage)) {
+              const { name, username } = message.author;
+              const author =
+                name ?? (username ? `@${username}` : tRef.current("aTraveler"));
+              AccessibilityInfo.announceForAccessibility(
+                tRef.current("newMessageFrom", { name: author }),
+              );
+            }
+          }
+          hasLoadedMessages.current = true;
           messagesRef.current = next;
           setMessages(next);
           setError(null);
         } catch (caught) {
-          if (!quiet)
+          if (source === "history")
             setError(
               apiErrorText(
                 tRef.current,
@@ -128,7 +180,7 @@ export function TripChat({
               ),
             );
         } finally {
-          if (!quiet) setLoading(false);
+          if (source === "history") setLoading(false);
         }
       });
       loadQueue.current = request.catch(() => undefined);
@@ -138,6 +190,26 @@ export function TripChat({
   );
 
   useEffect(() => {
+    let shouldApplyInitialPreference = true;
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (enabled) => {
+        shouldApplyInitialPreference = false;
+        reduceMotion.current = enabled;
+      },
+    );
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (shouldApplyInitialPreference) reduceMotion.current = enabled;
+      })
+      .catch(() => undefined);
+    return () => {
+      shouldApplyInitialPreference = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     void loadMessages();
     let connected = false;
     const controller = new AbortController();
@@ -145,10 +217,10 @@ export function TripChat({
       connect: (onConnected) =>
         subscribeTripChat(
           slug,
-          () => void loadMessages(true),
+          () => void loadMessages("realtime"),
           controller.signal,
           () => {
-            if (connected) void loadMessages(true, true);
+            if (connected) void loadMessages("resync");
             connected = true;
             onConnected();
           },
@@ -217,8 +289,16 @@ export function TripChat({
     setError(null);
     try {
       const message = await sendTripMessage(slug, nextContent);
-      forceScroll.current = true;
-      const next = mergeChatMessages(messagesRef.current, [message]);
+      const current = messagesRef.current;
+      if (current.some(({ id }) => id === message.id)) {
+        // The stream already rendered this message, so its size won't change.
+        scrollRef.current?.scrollToEnd({ animated: false });
+      } else {
+        forceScroll.current = true;
+      }
+      nearBottom.current = true;
+      updateNewMessageCount({ type: "reachedBottom" });
+      const next = mergeChatMessages(current, [message]);
       messagesRef.current = next;
       setMessages(next);
       setContent("");
@@ -231,9 +311,19 @@ export function TripChat({
 
   function handleScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const wasNearBottom = nearBottom.current;
     nearBottom.current =
-      contentSize.height - layoutMeasurement.height - contentOffset.y <
+      contentSize.height - layoutMeasurement.height - contentOffset.y <=
       READING_HISTORY_THRESHOLD;
+    if (!wasNearBottom && nearBottom.current) {
+      updateNewMessageCount({ type: "reachedBottom" });
+    }
+  }
+
+  function jumpToLatestMessage() {
+    scrollRef.current?.scrollToEnd({ animated: false });
+    nearBottom.current = true;
+    updateNewMessageCount({ type: "reachedBottom" });
   }
 
   function handleContentSizeChange() {
@@ -245,7 +335,7 @@ export function TripChat({
     }
     if (forceScroll.current || nearBottom.current) {
       forceScroll.current = false;
-      scrollRef.current?.scrollToEnd({ animated: true });
+      scrollRef.current?.scrollToEnd({ animated: !reduceMotion.current });
     }
   }
 
@@ -276,36 +366,58 @@ export function TripChat({
     ? t("tripTo", { destination: trip.destination })
     : t("chat");
 
+  const newMessagesLabel = formatNewChatMessages(newMessageCount, locale);
+
   const list = (
-    <ScrollView
-      ref={scrollRef}
-      nestedScrollEnabled
-      onScroll={handleScroll}
-      scrollEventThrottle={32}
-      onContentSizeChange={handleContentSizeChange}
-      keyboardShouldPersistTaps="handled"
-      className={standalone ? "flex-1" : "mt-5 flex-1 rounded-2xl bg-slate-50"}
-      contentContainerClassName="grow px-4 py-4"
-    >
-      {loading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color="#0B6EFD" />
+    <View className={standalone ? "relative flex-1" : "relative mt-5 flex-1"}>
+      <ScrollView
+        ref={scrollRef}
+        nestedScrollEnabled
+        onScroll={handleScroll}
+        scrollEventThrottle={32}
+        onContentSizeChange={handleContentSizeChange}
+        keyboardShouldPersistTaps="handled"
+        className={standalone ? "flex-1" : "flex-1 rounded-2xl bg-slate-50"}
+        contentContainerClassName="grow px-4 py-4"
+      >
+        {loading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator color="#0B6EFD" />
+          </View>
+        ) : messages.length ? (
+          <ChatTimeline
+            timeline={timeline}
+            locale={locale}
+            timeFormatter={timeFormatter}
+            t={t}
+          />
+        ) : (
+          <View className="flex-1 items-center justify-center px-5">
+            <Text className="text-center text-sm text-slate-500">
+              {t("noMessages")}
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+      {newMessageCount > 0 ? (
+        <View
+          pointerEvents="box-none"
+          className="absolute bottom-3 left-3 right-3 items-center"
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={newMessagesLabel}
+            onPress={jumpToLatestMessage}
+            className="min-h-11 flex-row items-center justify-center gap-2 rounded-full bg-brand-600 px-4 py-2 shadow-md active:bg-blue-800"
+          >
+            <Text className="shrink text-center text-sm font-bold text-white">
+              {newMessagesLabel}
+            </Text>
+            <Feather aria-hidden name="arrow-down" size={16} color="white" />
+          </Pressable>
         </View>
-      ) : messages.length ? (
-        <ChatTimeline
-          timeline={timeline}
-          locale={locale}
-          timeFormatter={timeFormatter}
-          t={t}
-        />
-      ) : (
-        <View className="flex-1 items-center justify-center px-5">
-          <Text className="text-center text-sm text-slate-500">
-            {t("noMessages")}
-          </Text>
-        </View>
-      )}
-    </ScrollView>
+      ) : null}
+    </View>
   );
 
   const composer = trip?.returnDateIsPast ? (

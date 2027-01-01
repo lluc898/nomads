@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   formatDateRange,
+  formatNewChatMessages,
   formatParticipants,
   formatPlaces,
   formatPrice,
@@ -67,6 +68,7 @@ describe("plural rules without Intl.PluralRules (Hermes)", () => {
     try {
       expect(formatPlaces(1, "es")).toBe("1 plaza disponible");
       expect(formatParticipants(4, "es")).toBe("4 integrantes");
+      expect(formatNewChatMessages(2, "nl")).toBe("2 nieuwe berichten");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -89,6 +91,25 @@ describe("formatParticipants", () => {
     expect(formatParticipants(3, "es")).toBe("3 integrantes");
     expect(formatParticipants(3, "en")).toBe("3 members");
   });
+});
+
+describe("formatNewChatMessages", () => {
+  it.each([
+    ["es", "1 mensaje nuevo", "2 mensajes nuevos"],
+    ["en", "1 new message", "2 new messages"],
+    ["ca", "1 missatge nou", "2 missatges nous"],
+    ["fr", "1 nouveau message", "2 nouveaux messages"],
+    ["de", "1 neue Nachricht", "2 neue Nachrichten"],
+    ["it", "1 nuovo messaggio", "2 nuovi messaggi"],
+    ["pt", "1 nova mensagem", "2 novas mensagens"],
+    ["nl", "1 nieuw bericht", "2 nieuwe berichten"],
+  ] as const)(
+    "uses the complete singular and plural texts in %s",
+    (locale, one, other) => {
+      expect(formatNewChatMessages(1, locale)).toBe(one);
+      expect(formatNewChatMessages(2, locale)).toBe(other);
+    },
+  );
 });
 
 describe("formatDateRange", () => {

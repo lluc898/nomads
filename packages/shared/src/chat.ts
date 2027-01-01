@@ -62,6 +62,36 @@ export function mergeChatMessages(
   );
 }
 
+export type ChatMessageLoad = "history" | "realtime" | "resync";
+
+/** Incremental loads overlap to recover messages that commit out of order. */
+export function getNewChatMessages(
+  previous: ChatMessage[],
+  merged: ChatMessage[],
+): ChatMessage[] {
+  const knownIds = new Set(previous.map((message) => message.id));
+  return merged.filter((message) => !knownIds.has(message.id));
+}
+
+export function isIncomingChatMessage(message: ChatMessage) {
+  return message.kind === "message" && !message.isOwn;
+}
+
+export function updateChatNewMessageCount(
+  count: number,
+  event:
+    | { type: "reachedBottom" }
+    | {
+        type: ChatMessageLoad;
+        nearBottom: boolean;
+        newMessages: ChatMessage[];
+      },
+) {
+  if (event.type === "reachedBottom") return 0;
+  if (event.type !== "realtime" || event.nearBottom) return count;
+  return count + event.newMessages.filter(isIncomingChatMessage).length;
+}
+
 export function formatSystemMessage(
   t: (key: TranslationKey, values?: Record<string, string | number>) => string,
   action: string | null,

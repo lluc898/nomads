@@ -55,6 +55,14 @@ export function formatParticipants(count: number, locale: SupportedLocale) {
   );
 }
 
+export function formatNewChatMessages(count: number, locale: SupportedLocale) {
+  return translate(
+    locale,
+    pluralKey(count, locale, "newChatMessagesOne", "newChatMessagesOther"),
+    { count },
+  );
+}
+
 export function formatLocalDateTime(value: string, locale: SupportedLocale) {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
