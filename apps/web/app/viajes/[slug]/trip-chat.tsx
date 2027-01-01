@@ -413,18 +413,35 @@ export function TripChat({
             {t("chatReadOnly")}
           </p>
         ) : (
-          <form onSubmit={submit} className="mt-3 flex items-end gap-3">
+          <form
+            onSubmit={submit}
+            className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-1"
+          >
             <label className="sr-only" htmlFor="trip-chat-message">
               {t("messagePlaceholder")}
             </label>
             <textarea
               id="trip-chat-message"
+              aria-describedby="trip-chat-keyboard-hint"
               value={content}
               onChange={(event) => setContent(event.target.value)}
+              onKeyDown={(event) => {
+                // Algunos navegadores indican la composición solo con el código 229.
+                if (
+                  event.key !== "Enter" ||
+                  event.shiftKey ||
+                  event.nativeEvent.isComposing ||
+                  event.nativeEvent.keyCode === 229
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }}
               maxLength={CHAT_MESSAGE_MAX_LENGTH}
               rows={2}
               placeholder={t("messagePlaceholder")}
-              className="min-h-12 flex-1 resize-none rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
+              className="min-h-12 resize-none rounded-2xl border border-slate-300 px-4 py-3 text-slate-900 outline-none placeholder:text-slate-500 focus:border-[#0B6EFD] focus:ring-1 focus:ring-[#0B6EFD]"
             />
             <button
               type="submit"
@@ -442,6 +459,12 @@ export function TripChat({
                 <path d="M3.4 2.7 21 11.1a1 1 0 0 1 0 1.8L3.4 21.3a1 1 0 0 1-1.4-1.1l1.4-6.5 9-1.7-9-1.7L2 3.8a1 1 0 0 1 1.4-1.1Z" />
               </svg>
             </button>
+            <p
+              id="trip-chat-keyboard-hint"
+              className="px-1 text-xs text-slate-600"
+            >
+              {t("chatKeyboardHint")}
+            </p>
           </form>
         )}
       </div>
