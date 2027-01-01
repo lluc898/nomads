@@ -31,6 +31,7 @@ import { useI18n } from "@/lib/i18n-context";
 import {
   appendUniqueTrips,
   beginSearchGeneration,
+  canLoadMore,
   runForCurrentGeneration,
 } from "@/lib/search-results";
 import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
@@ -74,29 +75,29 @@ export default function SearchResultsScreen() {
 
   useEffect(() => {
     if (!search) return;
-    let active = true;
-    beginSearchGeneration(generation, setLoadingMore, setLoadMoreError);
-    api
-      .listTrips(tripQuery(search, applied.filters, locale))
-      .then((page) => {
-        if (active) {
-          setTrips(page.items);
-          setNextCursor(page.nextCursor);
-          setTotal(page.total);
-        }
-      })
-      .catch((caught: unknown) => {
-        if (!active) return;
+    const requested = beginSearchGeneration(
+      generation,
+      setLoadingMore,
+      setLoadMoreError,
+      setNextCursor,
+    );
+    void runForCurrentGeneration({
+      getGeneration: () => generation.current,
+      onError: (caught: unknown) => {
         setError(apiErrorText(t, apiErrorCodeFrom(caught), t("searchError")));
-      })
-      .finally(() => {
-        if (!active) return;
+      },
+      onFinally: () => {
         setLoading(false);
         setRefreshing(false);
-      });
-    return () => {
-      active = false;
-    };
+      },
+      onSuccess: (page) => {
+        setTrips(page.items);
+        setNextCursor(page.nextCursor);
+        setTotal(page.total);
+      },
+      request: () => api.listTrips(tripQuery(search, applied.filters, locale)),
+      requestedGeneration: requested,
+    });
   }, [applied, locale, reloadKey, search, t]);
 
   const chips = getTripFilterChips(applied.filters, locale);
@@ -137,7 +138,18 @@ export default function SearchResultsScreen() {
   );
 
   const loadMore = useCallback(() => {
-    if (!search || !nextCursor || loadingMore) return;
+    if (!search || !nextCursor) return;
+    if (
+      !canLoadMore({
+        hasSearch: true,
+        loading,
+        loadingMore,
+        nextCursor,
+        refreshing,
+      })
+    ) {
+      return;
+    }
     setLoadingMore(true);
     setLoadMoreError(null);
     const requested = generation.current;
@@ -161,7 +173,16 @@ export default function SearchResultsScreen() {
         }),
       requestedGeneration: requested,
     });
-  }, [applied.filters, locale, loadingMore, nextCursor, search, t]);
+  }, [
+    applied.filters,
+    locale,
+    loading,
+    loadingMore,
+    nextCursor,
+    refreshing,
+    search,
+    t,
+  ]);
 
   if (!search) {
     return (
@@ -265,7 +286,7 @@ export default function SearchResultsScreen() {
 
   const listFooter = (
     <View>
-      {!loading && !error && nextCursor ? (
+      {!loading && !refreshing && !error && nextCursor ? (
         <Pressable
           accessibilityRole="button"
           disabled={loadingMore}
