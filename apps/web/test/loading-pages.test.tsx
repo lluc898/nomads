@@ -64,4 +64,16 @@ describe("route loading skeletons", () => {
       expect(reducedMotionBlocks.length).toBeGreaterThan(0);
     },
   );
+
+  it("keeps the trip detail skeleton at the real page breakpoint", async () => {
+    await act(async () => root.render(<TripLoading />));
+
+    const detailLayout = Array.from(container.querySelectorAll("section")).find(
+      (section) => section.className.includes("lg:grid-cols-[1fr_20rem]"),
+    );
+    expect(detailLayout?.className).toContain("gap-6");
+    expect(detailLayout?.className).toContain("py-10");
+    expect(detailLayout?.className).not.toContain("md:grid-cols");
+    expect(detailLayout?.querySelector(".space-y-6")).not.toBeNull();
+  });
 });

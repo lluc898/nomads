@@ -1,3 +1,5 @@
+"use client";
+
 import { PageContainer } from "@/components/page-container";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -5,13 +7,21 @@ import {
   LoadingPage,
   SkeletonBlock,
 } from "@/components/loading-skeletons";
+import { useI18n } from "@/components/i18n-provider";
 
 export default function MyTripsLoading() {
+  const { t } = useI18n();
   return (
     <LoadingPage>
       <PageContainer width="wide">
         <PageHeader
-          title={<SkeletonBlock as="span" className="inline-block h-10 w-56" />}
+          eyebrow={t("yourAccount")}
+          title={
+            <SkeletonBlock
+              as="span"
+              className="inline-block h-9 w-56 md:h-10"
+            />
+          }
         />
         <div className="mt-10">
           <CardGridSkeleton />

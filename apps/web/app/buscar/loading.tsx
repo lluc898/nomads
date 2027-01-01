@@ -22,9 +22,11 @@ export default function SearchLoading() {
           </div>
         </div>
       </section>
-      <section className="mx-auto max-w-7xl px-5 py-10 md:py-12">
-        <SkeletonBlock className="mb-6 h-8 w-52" />
-        <CardGridSkeleton />
+      <section className="px-5 py-10 md:py-12">
+        <div className="mx-auto max-w-7xl">
+          <SkeletonBlock className="mb-6 h-8 w-52" />
+          <CardGridSkeleton />
+        </div>
       </section>
     </LoadingPage>
   );

@@ -14,8 +14,8 @@ export default function TripLoading() {
           <SkeletonBlock className="mt-5 h-4 w-full max-w-3xl" />
         </div>
       </section>
-      <section className="mx-auto grid max-w-5xl gap-8 px-5 py-8 md:grid-cols-[minmax(0,1.5fr)_minmax(16rem,0.8fr)]">
-        <div className="space-y-5">
+      <section className="mx-auto grid max-w-5xl gap-6 px-5 py-10 lg:grid-cols-[1fr_20rem]">
+        <div className="space-y-6">
           <SkeletonBlock className="h-64 rounded-3xl" />
           <SkeletonBlock className="h-8 w-56" />
           <SkeletonBlock className="h-24" />
