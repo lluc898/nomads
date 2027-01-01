@@ -112,6 +112,11 @@ function UnreadCount() {
   return <Text>{`Unread: ${unreadCount}`}</Text>;
 }
 
+function NotificationCounts() {
+  const { unreadCount, unreadChatCount } = useNotifications();
+  return <Text>{`Unread: ${unreadCount}; chat: ${unreadChatCount}`}</Text>;
+}
+
 function PushPermissionState() {
   const { pushPermission } = useNotifications();
   return (
@@ -174,6 +179,40 @@ describe("NotificationsProvider push responses", () => {
 
     expect(mocks.getPermissionsAsync).toHaveBeenCalled();
     expect(mocks.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it("keeps the all-notification count and exposes only unread chat messages separately", async () => {
+    mocks.listNotifications.mockResolvedValueOnce({
+      unreadCount: 2,
+      notifications: [
+        { ...notificationCenter.notifications[0]!, isRead: false },
+        {
+          ...notificationCenter.notifications[0]!,
+          id: "join-request",
+          type: "join_request",
+          isRead: false,
+        },
+        {
+          ...notificationCenter.notifications[0]!,
+          id: "read-chat-message",
+          isRead: true,
+        },
+      ],
+    });
+    await act(async () => {
+      root.render(
+        <NotificationsProvider>
+          <NotificationCounts />
+        </NotificationsProvider>,
+      );
+      await Promise.resolve();
+    });
+
+    expect(
+      root.container
+        .queryAll((node) => node.type === "Text")
+        .some((node) => node.children.includes("Unread: 2; chat: 1")),
+    ).toBe(true);
   });
 
   it("refreshes the permission state when the app returns to the foreground", async () => {

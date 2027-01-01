@@ -9,6 +9,7 @@ import {
   markedRead,
   notificationsFor,
   refreshStarted,
+  unreadChatCount,
 } from "./notifications-state";
 
 const unread = { id: "one", isRead: false } as AppNotification;
@@ -56,5 +57,15 @@ describe("notifications state", () => {
     expect(refreshStarted(bea, "ana")).toBe(bea);
     expect(markedRead(bea, "ana", "one")).toBe(bea);
     expect(markedAllRead(bea, "ana")).toBe(bea);
+  });
+
+  it("counts only unread chat messages for the Messages badge", () => {
+    const notifications = [
+      { id: "join", type: "join_request", isRead: false },
+      { id: "chat-unread", type: "chat_message", isRead: false },
+      { id: "chat-read", type: "chat_message", isRead: true },
+    ] as AppNotification[];
+
+    expect(unreadChatCount(notifications)).toBe(1);
   });
 });

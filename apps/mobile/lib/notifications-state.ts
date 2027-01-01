@@ -23,6 +23,14 @@ export function emptyNotifications(owner: string | null): NotificationsState {
   };
 }
 
+/** Count only unread chat notifications for the Messages tab badge. */
+export function unreadChatCount(notifications: AppNotification[]): number {
+  return notifications.filter(
+    (notification) =>
+      notification.type === "chat_message" && !notification.isRead,
+  ).length;
+}
+
 /** What `owner` may see: nothing that was loaded for another one. */
 export function notificationsFor(
   state: NotificationsState,
