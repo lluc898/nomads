@@ -41,3 +41,15 @@ for (const path of ["/crear", "/perfil"]) {
     ).toBeVisible();
   });
 }
+
+for (const path of ["/mis-viajes", "/mensajes"]) {
+  test(`sin sesión, ${path} responde con redirección HTTP a acceso`, async ({
+    request,
+  }) => {
+    const response = await request.get(path, { maxRedirects: 0 });
+
+    expect(response.status()).toBeGreaterThanOrEqual(300);
+    expect(response.status()).toBeLessThan(400);
+    expect(response.headers().location).toContain("/acceso");
+  });
+}

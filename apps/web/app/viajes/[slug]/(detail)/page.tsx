@@ -1,4 +1,3 @@
-import { getTripDetail } from "@viajeroshub/database";
 import { formatPlaces, formatPrice, translate } from "@viajeroshub/shared";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,12 +13,12 @@ import {
 } from "@/components/icons";
 import { SiteHeader } from "@/components/site-header";
 import { UserAvatar } from "@/components/user-avatar";
-import { getDatabase } from "@/lib/database";
 import { getRequestLocale } from "@/lib/i18n/request-locale";
 
-import { TripMembership } from "./trip-membership";
-import { ShareTripButton } from "./share-trip-button";
-import { TripPublishedNotice } from "./trip-published-notice";
+import { getCachedTripDetail } from "../trip-detail-loader";
+import { TripMembership } from "../trip-membership";
+import { ShareTripButton } from "../share-trip-button";
+import { TripPublishedNotice } from "../trip-published-notice";
 
 export default async function TripDetailPage({
   params,
@@ -34,8 +33,7 @@ export default async function TripDetailPage({
     values?: Record<string, string | number>,
   ) => translate(locale, key, values);
   const session = await getSession();
-  const trip = await getTripDetail(
-    getDatabase(),
+  const trip = await getCachedTripDetail(
     (await params).slug,
     locale,
     session?.user?.id,
