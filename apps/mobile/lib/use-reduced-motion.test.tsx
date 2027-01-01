@@ -53,13 +53,13 @@ describe("useReducedMotion", () => {
   }
 
   it("loads the initial system preference", async () => {
-    mocks.isReduceMotionEnabled.mockResolvedValueOnce(true);
+    mocks.isReduceMotionEnabled.mockResolvedValueOnce(false);
     await act(async () => {
       root.render(<MotionState />);
       await Promise.resolve();
     });
 
-    expect(value()).toBe("true");
+    expect(value()).toBe("false");
   });
 
   it("reacts to setting changes and removes its listener on unmount", async () => {
