@@ -63,6 +63,23 @@ export function formatNewChatMessages(count: number, locale: SupportedLocale) {
   );
 }
 
+export function formatNotificationBellLabel(
+  count: number,
+  locale: SupportedLocale,
+) {
+  if (count <= 0) return translate(locale, "notifications");
+  return translate(
+    locale,
+    pluralKey(
+      count,
+      locale,
+      "notificationsUnreadOne",
+      "notificationsUnreadOther",
+    ),
+    { count },
+  );
+}
+
 export function formatLocalDateTime(value: string, locale: SupportedLocale) {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",

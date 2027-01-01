@@ -69,10 +69,7 @@ export async function SiteHeader() {
         <div className="ml-auto hidden items-center gap-1.5 lg:flex">
           <LanguageSelector compact />
           {session?.user ? (
-            <NotificationBell
-              initialUnreadCount={unreadCount}
-              label={t("notifications")}
-            />
+            <NotificationBell initialUnreadCount={unreadCount} />
           ) : null}
           <PathAwareLink
             href="/crear"
@@ -131,10 +128,7 @@ export async function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1 lg:hidden">
           {session?.user ? (
-            <NotificationBell
-              initialUnreadCount={unreadCount}
-              label={t("notifications")}
-            />
+            <NotificationBell initialUnreadCount={unreadCount} />
           ) : null}
           <DismissableDetails className="group relative">
             <summary

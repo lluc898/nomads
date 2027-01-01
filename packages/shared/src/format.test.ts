@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   formatDateRange,
   formatNewChatMessages,
+  formatNotificationBellLabel,
   formatParticipants,
   formatPlaces,
   formatPrice,
@@ -108,6 +109,32 @@ describe("formatNewChatMessages", () => {
     (locale, one, other) => {
       expect(formatNewChatMessages(1, locale)).toBe(one);
       expect(formatNewChatMessages(2, locale)).toBe(other);
+    },
+  );
+});
+
+describe("formatNotificationBellLabel", () => {
+  it.each([
+    ["es", "Notificaciones, 1 sin leer", "Notificaciones, 3 sin leer"],
+    ["en", "Notifications, 1 unread", "Notifications, 3 unread"],
+    ["ca", "Notificacions, 1 sense llegir", "Notificacions, 3 sense llegir"],
+    ["fr", "Notifications, 1 non lue", "Notifications, 3 non lues"],
+    [
+      "de",
+      "Benachrichtigungen, 1 ungelesen",
+      "Benachrichtigungen, 3 ungelesen",
+    ],
+    ["it", "Notifiche, 1 non letta", "Notifiche, 3 non lette"],
+    ["pt", "Notificações, 1 por ler", "Notificações, 3 por ler"],
+    ["nl", "Meldingen, 1 ongelezen", "Meldingen, 3 ongelezen"],
+  ] as const)(
+    "formats zero, one and several unread notifications in %s",
+    (locale, one, other) => {
+      expect(formatNotificationBellLabel(0, locale)).toBe(
+        translate(locale, "notifications"),
+      );
+      expect(formatNotificationBellLabel(1, locale)).toBe(one);
+      expect(formatNotificationBellLabel(3, locale)).toBe(other);
     },
   );
 });

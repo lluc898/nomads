@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { formatNotificationBellLabel } from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
@@ -7,12 +8,12 @@ import { useNotifications } from "@/lib/notifications-context";
 
 export function NotificationBell() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale } = useI18n();
   const { unreadCount } = useNotifications();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("notifications")}
+      accessibilityLabel={formatNotificationBellLabel(unreadCount, locale)}
       onPress={() => router.push("/notifications")}
       className="relative h-11 w-11 items-center justify-center rounded-full bg-white active:bg-slate-100"
     >
