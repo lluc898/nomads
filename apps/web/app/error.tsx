@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition } from "react";
 
+import { ErrorSiteHeader } from "@/components/error-site-header";
 import { useI18n } from "@/components/i18n-provider";
 
 export default function RouteError({
@@ -23,7 +24,8 @@ export default function RouteError({
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-16 sm:py-24">
+    <main className="min-h-screen bg-slate-50 px-5 pt-32 pb-16 sm:pt-40 sm:pb-24">
+      <ErrorSiteHeader />
       <div className="mx-auto max-w-3xl rounded-3xl border border-slate-200 bg-white p-8 text-center">
         <div role="alert">
           <h1 className="text-2xl font-extrabold text-slate-950">

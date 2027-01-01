@@ -30,8 +30,18 @@ it("announces the error in the current locale and retries the route on click", a
     });
 
     const heading = container.querySelector('[role="alert"] h1');
-    const homeLink = container.querySelector("a");
-    const retry = container.querySelector("button");
+    const homeLink = container.querySelector('main > div a[href="/"]');
+    const retry =
+      container.querySelector<HTMLButtonElement>("main > div button");
+    const header = container.querySelector("header");
+    expect(header?.querySelector('a[href="/"]')).not.toBeNull();
+    expect(
+      header
+        ?.querySelector(
+          `nav[aria-label="${translate(locale, "mainNavigation")}"]`,
+        )
+        ?.querySelector('a[href="/buscar"]')?.textContent,
+    ).toBe(translate(locale, "navExplore"));
     expect(heading?.textContent).toBe(translate(locale, "unexpectedError"));
     expect(homeLink?.getAttribute("href")).toBe("/");
     expect(homeLink?.textContent).toBe(translate(locale, "backHome"));
