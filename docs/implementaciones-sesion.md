@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Edición de ubicaciones en móvil (issue #126)
+
+- «Cambiar» abre y enfoca el campo de búsqueda mientras conserva la ubicación confirmada. El lector de pantalla recibe el foco en el campo identificado como origen o destino.
+- El selector espera 180 ms después de perder el foco para permitir que termine un toque sobre una sugerencia. Al elegir una, se cancela ese cierre y se aplica la nueva ubicación. Si no se elige ninguna, reaparece la ubicación confirmada y se cierran las sugerencias.
+
 ## Fichas de filtros activos en la búsqueda (issue #122)
 
 - Web y móvil muestran cada filtro activo con su valor y una acción accesible para quitarlo. Cada extremo de un rango se puede quitar de forma independiente.

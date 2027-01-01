@@ -2,6 +2,7 @@ import { Feather } from "@expo/vector-icons";
 import type { TravelLocation } from "@viajeroshub/shared";
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Pressable,
   Text,
@@ -38,11 +39,11 @@ export function LocationPicker({
 }: LocationPickerProps) {
   const { locale, t } = useI18n();
   const [query, setQuery] = useState("");
-  const [focused, setFocused] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const blurTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
   const requestId = useRef(0);
-  const canSearch =
-    focused && !value && (Boolean(query.trim()) || includeAnywhere);
+  const canSearch = editing && (Boolean(query.trim()) || includeAnywhere);
   const search = useMemo(
     () => (canSearch ? { query, locale, includeAnywhere, attempt } : null),
     [attempt, canSearch, includeAnywhere, locale, query],
@@ -57,6 +58,8 @@ export function LocationPicker({
   const error = currentResponse?.status === "error";
   const results =
     currentResponse?.status === "success" ? currentResponse.locations : [];
+
+  useEffect(() => () => clearTimeout(blurTimeout.current), []);
 
   useEffect(() => {
     if (!search) return;
@@ -80,17 +83,16 @@ export function LocationPicker({
     };
   }, [search]);
 
-  if (value) {
+  if (value && !editing) {
     return (
       <View>
         <Text className="text-sm font-bold text-slate-800">{label}</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${label}: ${value.name}. ${t("change")}`}
+          accessibilityLabel={`${t("change")}. ${label}: ${value.name}`}
           onPress={() => {
-            onChange(null);
             setQuery("");
-            setFocused(true);
+            setEditing(true);
           }}
           className="mt-2 flex-row items-center rounded-xl border border-blue-200 bg-brand-50 p-4"
         >
@@ -128,13 +130,23 @@ export function LocationPicker({
         />
         <TextInput
           ref={inputRef}
+          accessible
           accessibilityLabel={label}
+          autoFocus={Boolean(value)}
           value={query}
-          onFocus={() => setFocused(true)}
-          onChangeText={(text) => {
-            setQuery(text);
-            setFocused(true);
+          onFocus={({ currentTarget }) => {
+            clearTimeout(blurTimeout.current);
+            setEditing(true);
+            if (value && typeof currentTarget !== "number") {
+              AccessibilityInfo.sendAccessibilityEvent(currentTarget, "focus");
+            }
           }}
+          onBlur={() => {
+            clearTimeout(blurTimeout.current);
+            // Keep the suggestions available while a tap completes after blur.
+            blurTimeout.current = setTimeout(() => setEditing(false), 180);
+          }}
+          onChangeText={setQuery}
           autoCapitalize="words"
           autoCorrect={false}
           placeholder={placeholder}
@@ -176,8 +188,10 @@ export function LocationPicker({
                 accessibilityRole="button"
                 accessibilityLabel={`${location.name}, ${location.subtitle}`}
                 onPress={() => {
+                  clearTimeout(blurTimeout.current);
+                  setEditing(false);
+                  setQuery("");
                   onChange(location);
-                  setFocused(false);
                 }}
                 className="flex-row items-center border-b border-slate-100 p-3 active:bg-slate-50"
               >
