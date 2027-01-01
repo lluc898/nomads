@@ -374,6 +374,9 @@ const es = {
   saving: "Guardando…",
   photoTypeError: "Selecciona una imagen JPEG, PNG o WebP.",
   photoSizeError: "La foto no puede superar los 5 MB.",
+  photoPermissionTitle: "Permiso para acceder a las fotos",
+  photoPermissionMessage:
+    "Permite el acceso a tus fotos para elegir una foto de perfil.",
   mainNavigation: "Navegación principal",
   mobileNavigation: "Menú de navegación",
   homeLinkLabel: "ViajerosHub, inicio",
@@ -794,6 +797,9 @@ const en: Messages = {
   saving: "Saving…",
   photoTypeError: "Choose a JPEG, PNG or WebP image.",
   photoSizeError: "The photo can't be larger than 5 MB.",
+  photoPermissionTitle: "Photo access permission",
+  photoPermissionMessage:
+    "Allow access to your photos to choose a profile picture.",
   mainNavigation: "Main navigation",
   mobileNavigation: "Navigation menu",
   homeLinkLabel: "ViajerosHub, home",
@@ -1180,6 +1186,9 @@ const ca: Messages = {
   saving: "Desant…",
   photoTypeError: "Selecciona una imatge JPEG, PNG o WebP.",
   photoSizeError: "La foto no pot superar els 5 MB.",
+  photoPermissionTitle: "Permís per accedir a les fotos",
+  photoPermissionMessage:
+    "Permet l'accés a les teves fotos per triar una foto de perfil.",
   mainNavigation: "Navegació principal",
   mobileNavigation: "Menú de navegació",
   homeLinkLabel: "ViajerosHub, inici",
@@ -1572,6 +1581,9 @@ const fr: Messages = {
   saving: "Enregistrement…",
   photoTypeError: "Choisissez une image JPEG, PNG ou WebP.",
   photoSizeError: "La photo ne peut pas dépasser 5 Mo.",
+  photoPermissionTitle: "Autorisation d'accès aux photos",
+  photoPermissionMessage:
+    "Autorisez l'accès à vos photos pour choisir une photo de profil.",
   mainNavigation: "Navigation principale",
   mobileNavigation: "Menu de navigation",
   homeLinkLabel: "ViajerosHub, accueil",
@@ -1963,6 +1975,9 @@ const de: Messages = {
   saving: "Wird gespeichert…",
   photoTypeError: "Wähle ein JPEG-, PNG- oder WebP-Bild.",
   photoSizeError: "Das Foto darf höchstens 5 MB groß sein.",
+  photoPermissionTitle: "Zugriff auf Fotos erlauben",
+  photoPermissionMessage:
+    "Erlaube den Zugriff auf deine Fotos, um ein Profilbild auszuwählen.",
   mainNavigation: "Hauptnavigation",
   mobileNavigation: "Navigationsmenü",
   homeLinkLabel: "ViajerosHub, Startseite",
@@ -2355,6 +2370,9 @@ const it: Messages = {
   saving: "Salvataggio…",
   photoTypeError: "Seleziona un'immagine JPEG, PNG o WebP.",
   photoSizeError: "La foto non può superare i 5 MB.",
+  photoPermissionTitle: "Autorizzazione per accedere alle foto",
+  photoPermissionMessage:
+    "Consenti l'accesso alle tue foto per scegliere un'immagine del profilo.",
   mainNavigation: "Navigazione principale",
   mobileNavigation: "Menu di navigazione",
   homeLinkLabel: "ViajerosHub, home",
@@ -2740,6 +2758,9 @@ const pt: Messages = {
   saving: "A guardar…",
   photoTypeError: "Seleciona uma imagem JPEG, PNG ou WebP.",
   photoSizeError: "A foto não pode ter mais de 5 MB.",
+  photoPermissionTitle: "Permissão para aceder às fotografias",
+  photoPermissionMessage:
+    "Permite o acesso às tuas fotografias para escolheres uma foto de perfil.",
   mainNavigation: "Navegação principal",
   mobileNavigation: "Menu de navegação",
   homeLinkLabel: "ViajerosHub, início",
@@ -3128,6 +3149,9 @@ const nl: Messages = {
   saving: "Opslaan…",
   photoTypeError: "Kies een JPEG-, PNG- of WebP-afbeelding.",
   photoSizeError: "De foto mag niet groter zijn dan 5 MB.",
+  photoPermissionTitle: "Toestemming voor toegang tot foto's",
+  photoPermissionMessage:
+    "Geef toegang tot je foto's om een profielfoto te kiezen.",
   mainNavigation: "Hoofdnavigatie",
   mobileNavigation: "Navigatiemenu",
   homeLinkLabel: "ViajerosHub, home",
