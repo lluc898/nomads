@@ -7,7 +7,7 @@ import {
   type TripJoinReviewResult,
 } from "@viajeroshub/shared";
 import { act, type ReactElement } from "react";
-import type { Alert } from "react-native";
+import type { Alert, Share } from "react-native";
 import { createRoot } from "test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +21,7 @@ const {
   joinTrip,
   leaveTrip,
   reviewTripJoinRequest,
+  share,
 } = vi.hoisted(() => ({
   alert: vi.fn<typeof Alert.alert>(),
   announce: vi.fn(),
@@ -36,6 +37,7 @@ const {
         action: TripJoinReview["action"],
       ) => Promise<TripJoinReviewResult>
     >(),
+  share: vi.fn<typeof Share.share>(),
 }));
 const locale = "ca";
 const t = (key: TranslationKey, values?: Record<string, string | number>) =>
@@ -64,7 +66,7 @@ vi.mock("react-native", () => ({
   Pressable: "Pressable",
   RefreshControl: "RefreshControl",
   ScrollView: "ScrollView",
-  Share: {},
+  Share: { share },
   StyleSheet: {},
   Text: "Text",
   View: "View",
@@ -175,6 +177,32 @@ describe("TripDetailScreen", () => {
         ),
     );
   }
+
+  it("shows a translated alert when native sharing fails", async () => {
+    await renderTrip({});
+    share.mockRejectedValueOnce(new Error("Share failed"));
+    const [shareButton] = root.container.queryAll(
+      (node) =>
+        node.props.accessibilityRole === "button" &&
+        node.props.accessibilityLabel === t("shareTrip"),
+    );
+    expect(shareButton).toBeDefined();
+
+    await act(async () => shareButton?.props.onPress());
+
+    const title = t("tripTo", { destination: detail.destination });
+    const url = `https://example.test/viajes/${detail.slug}`;
+    expect(share).toHaveBeenCalledExactlyOnceWith({
+      title,
+      message: `${title}\n${url}`,
+      url,
+    });
+    expect(alert).toHaveBeenCalledExactlyOnceWith(
+      "No s’ha pogut compartir el viatge.",
+      undefined,
+      [{ text: t("close") }],
+    );
+  });
 
   it.each([
     ["rejected", "private", "requestRejected"],

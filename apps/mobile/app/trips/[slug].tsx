@@ -214,7 +214,11 @@ export default function TripDetailScreen() {
     if (!trip) return;
     const title = t("tripTo", { destination: trip.destination });
     const url = `${WEB_URL}/viajes/${trip.slug}`;
-    await Share.share({ title, message: `${title}\n${url}`, url });
+    try {
+      await Share.share({ title, message: `${title}\n${url}`, url });
+    } catch {
+      Alert.alert(t("shareTripError"), undefined, [{ text: t("close") }]);
+    }
   }
 
   return (

@@ -176,6 +176,8 @@ const es = {
   tripDetails: "Detalles del viaje",
   shareTrip: "Compartir",
   linkCopied: "Enlace copiado",
+  copyThisLink: "Copia este enlace",
+  shareTripError: "No se ha podido compartir el viaje.",
   description: "Descripción",
   descriptionPlaceholder:
     "Cuenta qué plan tienes, el ritmo del viaje y cualquier detalle útil.",
@@ -579,6 +581,8 @@ const en: Messages = {
   tripDetails: "Trip details",
   shareTrip: "Share",
   linkCopied: "Link copied",
+  copyThisLink: "Copy this link",
+  shareTripError: "Couldn’t share the trip.",
   description: "Description",
   descriptionPlaceholder:
     "Describe your plan, travel pace and any useful details.",
@@ -959,6 +963,8 @@ const ca: Messages = {
   tripDetails: "Detalls del viatge",
   shareTrip: "Compartir",
   linkCopied: "Enllaç copiat",
+  copyThisLink: "Copia aquest enllaç",
+  shareTripError: "No s’ha pogut compartir el viatge.",
   description: "Descripció",
   descriptionPlaceholder:
     "Explica el pla, el ritme del viatge i qualsevol detall útil.",
@@ -1331,6 +1337,8 @@ const fr: Messages = {
   tripDetails: "Détails du voyage",
   shareTrip: "Partager",
   linkCopied: "Lien copié",
+  copyThisLink: "Copiez ce lien",
+  shareTripError: "Impossible de partager le voyage.",
   description: "Description",
   descriptionPlaceholder:
     "Décrivez le projet, le rythme du voyage et les détails utiles.",
@@ -1707,6 +1715,8 @@ const de: Messages = {
   tripDetails: "Reisedetails",
   shareTrip: "Teilen",
   linkCopied: "Link kopiert",
+  copyThisLink: "Kopiere diesen Link",
+  shareTripError: "Die Reise konnte nicht geteilt werden.",
   description: "Beschreibung",
   descriptionPlaceholder:
     "Beschreibe deinen Plan, das Reisetempo und hilfreiche Details.",
@@ -2084,6 +2094,8 @@ const it: Messages = {
   tripDetails: "Dettagli del viaggio",
   shareTrip: "Condividi",
   linkCopied: "Link copiato",
+  copyThisLink: "Copia questo link",
+  shareTripError: "Impossibile condividere il viaggio.",
   description: "Descrizione",
   descriptionPlaceholder:
     "Descrivi il piano, il ritmo del viaggio e ogni dettaglio utile.",
@@ -2449,6 +2461,8 @@ const pt: Messages = {
   tripDetails: "Detalhes da viagem",
   shareTrip: "Partilhar",
   linkCopied: "Link copiado",
+  copyThisLink: "Copia este link",
+  shareTripError: "Não foi possível partilhar a viagem.",
   description: "Descrição",
   descriptionPlaceholder:
     "Descreve o plano, o ritmo da viagem e quaisquer detalhes úteis.",
@@ -2818,6 +2832,8 @@ const nl: Messages = {
   tripDetails: "Reisdetails",
   shareTrip: "Delen",
   linkCopied: "Link gekopieerd",
+  copyThisLink: "Kopieer deze link",
+  shareTripError: "De reis kon niet worden gedeeld.",
   description: "Beschrijving",
   descriptionPlaceholder:
     "Beschrijf je plan, het reistempo en nuttige details.",

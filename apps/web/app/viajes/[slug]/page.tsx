@@ -93,8 +93,8 @@ export default async function TripDetailPage({
           </>
         ) : null}
         <div className="relative z-10 mx-auto max-w-5xl">
-          <div className="flex items-center justify-between gap-4">
-            <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-[#0857C9]">
+          <div className="flex items-start justify-between gap-4">
+            <span className="mt-2 rounded-full bg-white px-3 py-1 text-sm font-bold text-[#0857C9]">
               {trip.status === "archived"
                 ? t("tripClosed")
                 : trip.visibility === "public"
@@ -106,6 +106,7 @@ export default async function TripDetailPage({
               title={t("tripTo", { destination: trip.destination })}
               label={t("shareTrip")}
               copiedLabel={t("linkCopied")}
+              manualCopyLabel={t("copyThisLink")}
             />
           </div>
           <h1
