@@ -4,6 +4,7 @@ import type { TripCard } from "@viajeroshub/shared";
 import {
   appendUniqueTrips,
   beginSearchGeneration,
+  canLoadMore,
   runForCurrentGeneration,
 } from "./search-results";
 
@@ -106,43 +107,128 @@ describe("runForCurrentGeneration", () => {
 });
 
 describe("beginSearchGeneration", () => {
-  it("resets load-more state while an older page request is still pending", async () => {
-    const page = deferred<string>();
-    const generation = { current: 0 };
-    let loadingMore = true;
-    let loadMoreError: string | null = "previous error";
+  it.each(["old-first", "new-first"] as const)(
+    "blocks stale pagination and keeps the new page when responses finish %s",
+    async (responseOrder) => {
+      const oldPage = deferred<{
+        items: TripCard[];
+        nextCursor: string | null;
+      }>();
+      const newFirstPage = deferred<{
+        items: TripCard[];
+        nextCursor: string | null;
+      }>();
+      const generation = { current: 0 };
+      const state: {
+        trips: TripCard[];
+        nextCursor: string | null;
+        loadingMore: boolean;
+        loadMoreError: string | null;
+      } = {
+        trips: [trip("old first page")],
+        nextCursor: "old cursor",
+        loadingMore: true,
+        loadMoreError: "previous error" as string | null,
+      };
 
-    const request = runForCurrentGeneration({
-      getGeneration: () => generation.current,
-      onError: () => {
-        loadMoreError = "request failed";
-      },
-      onFinally: () => {
-        loadingMore = false;
-      },
-      onSuccess: () => undefined,
-      request: () => page.promise,
-      requestedGeneration: generation.current,
-    });
+      const oldLoadMore = runForCurrentGeneration({
+        getGeneration: () => generation.current,
+        onError: () => {
+          state.loadMoreError = "old request failed";
+        },
+        onFinally: () => {
+          state.loadingMore = false;
+        },
+        onSuccess: (page) => {
+          state.trips = appendUniqueTrips(state.trips, page.items);
+          state.nextCursor = page.nextCursor;
+        },
+        request: () => oldPage.promise,
+        requestedGeneration: generation.current,
+      });
 
-    beginSearchGeneration(
-      generation,
-      (value) => {
-        loadingMore = value;
-      },
-      (error) => {
-        loadMoreError = error;
-      },
-    );
+      beginSearchGeneration(
+        generation,
+        (value) => {
+          state.loadingMore = value;
+        },
+        (error) => {
+          state.loadMoreError = error;
+        },
+        (cursor) => {
+          state.nextCursor = cursor;
+        },
+      );
 
-    expect(generation.current).toBe(1);
-    expect(loadingMore).toBe(false);
-    expect(loadMoreError).toBeNull();
+      expect(state.loadingMore).toBe(false);
+      expect(state.loadMoreError).toBeNull();
+      expect(state.nextCursor).toBeNull();
 
-    page.resolve("old page");
-    await request;
+      const newSearch = runForCurrentGeneration({
+        getGeneration: () => generation.current,
+        onError: () => undefined,
+        onFinally: () => undefined,
+        onSuccess: (page) => {
+          state.trips = page.items;
+          state.nextCursor = page.nextCursor;
+        },
+        request: () => newFirstPage.promise,
+        requestedGeneration: generation.current,
+      });
 
-    expect(loadingMore).toBe(false);
-    expect(loadMoreError).toBeNull();
+      const resolveOldPage = async () => {
+        oldPage.resolve({ items: [trip("old second page")], nextCursor: null });
+        await oldLoadMore;
+      };
+      const resolveNewPage = async () => {
+        newFirstPage.resolve({
+          items: [trip("new first page")],
+          nextCursor: "new cursor",
+        });
+        await newSearch;
+      };
+
+      if (responseOrder === "new-first") {
+        await resolveNewPage();
+        await resolveOldPage();
+      } else {
+        await resolveOldPage();
+        await resolveNewPage();
+      }
+
+      expect(state.trips.map((item) => item.id)).toEqual(["new first page"]);
+      expect(state.nextCursor).toBe("new cursor");
+      expect(state.loadingMore).toBe(false);
+      expect(state.loadMoreError).toBeNull();
+    },
+  );
+});
+
+describe("canLoadMore", () => {
+  it.each([
+    { loading: true, refreshing: false },
+    { loading: false, refreshing: true },
+  ])("blocks pagination during a refresh or first-page load", (state) => {
+    expect(
+      canLoadMore({
+        hasSearch: true,
+        loading: state.loading,
+        loadingMore: false,
+        nextCursor: "stale cursor",
+        refreshing: state.refreshing,
+      }),
+    ).toBe(false);
+  });
+
+  it("allows pagination after the new page supplies a cursor", () => {
+    expect(
+      canLoadMore({
+        hasSearch: true,
+        loading: false,
+        loadingMore: false,
+        nextCursor: "new cursor",
+        refreshing: false,
+      }),
+    ).toBe(true);
   });
 });

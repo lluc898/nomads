@@ -19,11 +19,31 @@ export function beginSearchGeneration(
   generation: { current: number },
   setLoadingMore: (loading: boolean) => void,
   setLoadMoreError: (error: string | null) => void,
+  setNextCursor: (cursor: string | null) => void,
 ): number {
   generation.current += 1;
   setLoadingMore(false);
   setLoadMoreError(null);
+  setNextCursor(null);
   return generation.current;
+}
+
+export function canLoadMore({
+  hasSearch,
+  loading,
+  loadingMore,
+  nextCursor,
+  refreshing,
+}: {
+  hasSearch: boolean;
+  loading: boolean;
+  loadingMore: boolean;
+  nextCursor: string | null;
+  refreshing: boolean;
+}): boolean {
+  return (
+    hasSearch && nextCursor !== null && !loading && !refreshing && !loadingMore
+  );
 }
 
 export async function runForCurrentGeneration<T>({
