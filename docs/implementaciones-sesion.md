@@ -2,6 +2,11 @@
 
 Documento de traspaso para continuar el trabajo de ViajerosHub. Resume las funciones implementadas, sus reglas de negocio, los puntos principales del código y el estado del despliegue.
 
+## Aviso de mensajes nuevos en el chat (issue #134)
+
+- Al leer a más de 120 px del final en web y móvil, una píldora flotante cuenta los mensajes de otras personas recibidos por el chat en directo y mantiene la posición del historial. Se oculta al pulsarla, al volver a la zona final o al enviar un mensaje propio.
+- La carga de historial, las recargas de reconexión y los avisos del sistema conservan el contador. La web mantiene su región viva y móvil anuncia el remitente de los mensajes nuevos con el lector de pantalla.
+
 ## Ficha de un viaje inexistente (issue #133)
 
 - El límite `not-found.tsx` de `/viajes/[slug]` muestra la cabecera de visitante y ofrece explorar o crear viajes. La ruta devuelve HTTP 404 y el mensaje usa el idioma del visitante.
