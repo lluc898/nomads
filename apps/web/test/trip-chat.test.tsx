@@ -112,8 +112,12 @@ describe("TripChat keyboard shortcuts", () => {
   );
 
   it("sends only once when Enter is pressed again during the POST", async () => {
-    const response = Promise.withResolvers<Response>();
-    postMessage.mockReturnValueOnce(response.promise);
+    let resolvePost!: (response: Response) => void;
+    postMessage.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolvePost = resolve;
+      }),
+    );
     const user = userEvent.setup();
     await user.type(messageField(), message.content);
 
@@ -125,7 +129,7 @@ describe("TripChat keyboard shortcuts", () => {
     await user.keyboard("{Enter}");
 
     expect(postMessage).toHaveBeenCalledTimes(1);
-    response.resolve(Response.json(message));
+    resolvePost(Response.json(message));
     await screen.findByText(message.content);
   });
 
