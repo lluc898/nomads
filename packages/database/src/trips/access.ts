@@ -1,7 +1,11 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { Database } from "../client";
 import { tripParticipants, trips } from "../schema";
+import {
+  TRIP_JOIN_LEAVE_COOLDOWN_HOURS,
+  TRIP_JOIN_REJECTION_COOLDOWN_DAYS,
+} from "./membership";
 
 type ViewerMembership =
   "owner" | "none" | (typeof tripParticipants.$inferSelect)["status"];
@@ -22,11 +26,24 @@ export async function getViewerMembership(
   database: Database,
   trip: { id: string; creatorId: string },
   userId?: string | null,
-): Promise<ViewerMembership> {
-  if (!userId) return "none";
-  if (userId === trip.creatorId) return "owner";
+): Promise<{ status: ViewerMembership; joinAvailableAt: string | null }> {
+  if (!userId) return { status: "none", joinAvailableAt: null };
+  if (userId === trip.creatorId) {
+    return { status: "owner", joinAvailableAt: null };
+  }
+  const { status, respondedAt } = tripParticipants;
+  const leaveCooldown = sql`(${TRIP_JOIN_LEAVE_COOLDOWN_HOURS} * interval '1 hour')`;
+  const rejectionCooldown = sql`(${TRIP_JOIN_REJECTION_COOLDOWN_DAYS} * interval '1 day')`;
   const [participant] = await database
-    .select({ status: tripParticipants.status })
+    .select({
+      status,
+      joinAvailableAt: sql`case
+        when ${status} = 'left' and ${respondedAt} >= now() - ${leaveCooldown}
+          then ${respondedAt} + ${leaveCooldown}
+        when ${status} = 'rejected' and ${respondedAt} >= now() - ${rejectionCooldown}
+          then ${respondedAt} + ${rejectionCooldown}
+      end`.mapWith(respondedAt),
+    })
     .from(tripParticipants)
     .where(
       and(
@@ -35,7 +52,10 @@ export async function getViewerMembership(
       ),
     )
     .limit(1);
-  return participant?.status ?? "none";
+  return {
+    status: participant?.status ?? "none",
+    joinAvailableAt: participant?.joinAvailableAt?.toISOString() ?? null,
+  };
 }
 
 export async function canUserAccessTrip(
@@ -53,8 +73,6 @@ export async function canUserAccessTrip(
     .where(eq(trips.id, tripId))
     .limit(1);
   if (!trip) return false;
-  return canViewTripContent(
-    trip.visibility,
-    await getViewerMembership(database, trip, userId),
-  );
+  const { status } = await getViewerMembership(database, trip, userId);
+  return canViewTripContent(trip.visibility, status);
 }

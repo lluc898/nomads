@@ -211,5 +211,19 @@ describe("trip contracts", () => {
       href: "/go/860d88cc-b251-47f5-bc25-93694a854b4d",
     });
     expect(detail.returnDateIsPast).toBe(false);
+    expect(detail.viewerJoinAvailableAt).toBeNull();
+    expect(
+      tripDetailSchema.parse({
+        ...detail,
+        viewerMembershipStatus: "rejected",
+        viewerJoinAvailableAt: "2027-05-01T10:30:00.000Z",
+      }).viewerJoinAvailableAt,
+    ).toBe("2027-05-01T10:30:00.000Z");
+    expect(
+      tripDetailSchema.safeParse({
+        ...detail,
+        viewerJoinAvailableAt: "2027-05-01T10:30:00+02:00",
+      }).success,
+    ).toBe(false);
   });
 });

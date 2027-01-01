@@ -2,6 +2,7 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import {
   apiErrorCodeFrom,
   apiErrorText,
+  formatLocalDateTime,
   formatPlaces,
   formatPrice,
   type TripDetail,
@@ -354,6 +355,22 @@ export default function TripDetailScreen() {
                   <Text className="font-bold text-red-700">
                     {t("tripFull")}
                   </Text>
+                ) : trip.viewerJoinAvailableAt &&
+                  (trip.viewerMembershipStatus === "rejected" ||
+                    trip.viewerMembershipStatus === "left") ? (
+                  <View>
+                    <Text className="font-bold text-amber-700">
+                      {t(
+                        trip.viewerMembershipStatus === "rejected"
+                          ? "requestRejected"
+                          : "youLeftTrip",
+                      )}
+                    </Text>
+                    <Text className="mt-1 text-sm text-slate-600">
+                      {t("joinAvailableFrom")}{" "}
+                      {formatLocalDateTime(trip.viewerJoinAvailableAt, locale)}
+                    </Text>
+                  </View>
                 ) : (
                   <Pressable
                     accessibilityRole="button"

@@ -2,6 +2,7 @@
 
 import {
   formatConversationTime,
+  formatLocalDateTime,
   type SupportedLocale,
 } from "@viajeroshub/shared";
 import { useSyncExternalStore } from "react";
@@ -32,10 +33,7 @@ export function LocalTime({
   const text = mounted
     ? variant === "conversation"
       ? formatConversationTime(value, locale)
-      : new Intl.DateTimeFormat(locale, {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }).format(new Date(value))
+      : formatLocalDateTime(value, locale)
     : "";
   return (
     <time dateTime={value} className={className}>

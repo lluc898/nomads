@@ -244,6 +244,7 @@ export default async function TripDetailPage({
               visibility={trip.visibility}
               tripStatus={trip.status}
               status={trip.viewerMembershipStatus}
+              viewerJoinAvailableAt={trip.viewerJoinAvailableAt}
               isFull={trip.isFull}
               returnDateIsPast={trip.returnDateIsPast}
               pendingRequests={trip.pendingRequests}

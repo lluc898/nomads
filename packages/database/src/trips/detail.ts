@@ -33,7 +33,7 @@ export async function getTripDetail(
     creator,
     origin,
     destination,
-    viewerMembershipStatus,
+    { status: viewerMembershipStatus, joinAvailableAt: viewerJoinAvailableAt },
     members,
   ] = await Promise.all([
     (async () => {
@@ -173,6 +173,7 @@ export async function getTripDetail(
     creator,
     links,
     viewerMembershipStatus,
+    viewerJoinAvailableAt,
     canViewPrivateContent,
     availablePlaces:
       trip.maxParticipants === null

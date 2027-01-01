@@ -22,8 +22,8 @@ import {
 } from "../schema";
 
 // Rejoin and rejected-request cooldowns, plus the per-user hourly join/request quota.
-const TRIP_JOIN_LEAVE_COOLDOWN_HOURS = 1;
-const TRIP_JOIN_REJECTION_COOLDOWN_DAYS = 7;
+export const TRIP_JOIN_LEAVE_COOLDOWN_HOURS = 1;
+export const TRIP_JOIN_REJECTION_COOLDOWN_DAYS = 7;
 const MAX_TRIP_JOINS_PER_USER_PER_HOUR = 10;
 
 export async function leaveTrip(

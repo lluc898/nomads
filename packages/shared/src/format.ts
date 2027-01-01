@@ -55,6 +55,13 @@ export function formatParticipants(count: number, locale: SupportedLocale) {
   );
 }
 
+export function formatLocalDateTime(value: string, locale: SupportedLocale) {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
 /** Formats two ISO calendar dates (YYYY-MM-DD) as "16 dic 2026 – 20 dic 2026". */
 export function formatDateRange(
   start: string,

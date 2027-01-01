@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 
+import { LocalTime } from "@/components/local-time";
 import { UserAvatar } from "@/components/user-avatar";
 
 export function TripMembership({
@@ -18,6 +19,7 @@ export function TripMembership({
   visibility,
   tripStatus,
   status,
+  viewerJoinAvailableAt,
   isFull,
   returnDateIsPast,
   pendingRequests,
@@ -29,6 +31,7 @@ export function TripMembership({
   visibility: TripDetail["visibility"];
   tripStatus: TripDetail["status"];
   status: TripDetail["viewerMembershipStatus"];
+  viewerJoinAvailableAt: TripDetail["viewerJoinAvailableAt"];
   isFull: boolean;
   returnDateIsPast: boolean;
   pendingRequests: TripDetail["pendingRequests"];
@@ -175,6 +178,21 @@ export function TripMembership({
           <p className="font-bold text-amber-800">{t("requestPending")}</p>
         ) : returnDateIsPast ? null : isFull ? (
           <p className="font-bold text-red-700">{t("tripFull")}</p>
+        ) : viewerJoinAvailableAt &&
+          (status === "rejected" || status === "left") ? (
+          <div>
+            <p className="font-bold text-amber-800">
+              {t(status === "rejected" ? "requestRejected" : "youLeftTrip")}
+            </p>
+            <p className="mt-1 text-sm text-slate-600">
+              {t("joinAvailableFrom")}{" "}
+              <LocalTime
+                value={viewerJoinAvailableAt}
+                locale={locale}
+                variant="full"
+              />
+            </p>
+          </div>
         ) : (
           <button
             type="button"
