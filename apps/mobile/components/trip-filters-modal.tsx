@@ -15,6 +15,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { useI18n } from "@/lib/i18n-context";
 import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 type Parsed = Extract<
   ReturnType<typeof parseTripFilterDraft>,
@@ -35,6 +36,7 @@ export function TripFiltersModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const reduceMotion = useReducedMotion();
   const [draft, setDraft] = useState(applied);
   const [error, setError] = useState<"number" | "range" | null>(null);
 
@@ -110,7 +112,11 @@ export function TripFiltersModal({
   }
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible
+      animationType={reduceMotion ? "none" : "slide"}
+      onRequestClose={onClose}
+    >
       <SafeAreaProvider>
         <SafeAreaView className="flex-1 bg-slate-50">
           <KeyboardAvoidingView

@@ -27,6 +27,7 @@ import { useAuth } from "@/lib/auth-context";
 import { loadFeaturedTrips } from "@/lib/featured-trips";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 export default function HomeScreen() {
   const tabBarInset = useTabBarInset();
@@ -35,6 +36,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { profile } = useAuth();
   const { locale, t } = useI18n();
+  const reduceMotion = useReducedMotion();
   const [featuredTrips, setFeaturedTrips] = useState<TripCardData[]>([]);
   const [loadingTrips, setLoadingTrips] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -168,7 +170,10 @@ export default function HomeScreen() {
                   {
                     label: t("navExplore"),
                     onPress: () =>
-                      scrollRef.current?.scrollTo({ y: 0, animated: true }),
+                      scrollRef.current?.scrollTo({
+                        y: 0,
+                        animated: !reduceMotion,
+                      }),
                   },
                   {
                     label: t("navCreate"),

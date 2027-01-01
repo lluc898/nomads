@@ -3,7 +3,6 @@ import { BlurView } from "expo-blur";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useEffect, useState } from "react";
 import {
-  AccessibilityInfo,
   Animated,
   Image,
   Platform,
@@ -19,6 +18,7 @@ import { absoluteMediaUrl } from "@/lib/config";
 import { useI18n } from "@/lib/i18n-context";
 import { useNotifications } from "@/lib/notifications-context";
 import { TAB_BAR_HEIGHT, useTabBarBottomOffset } from "@/lib/tab-bar-inset";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 const icons = {
   index: "home",
@@ -59,28 +59,20 @@ const INACTIVE_COLOR = "#1E293B";
 /** Posición animada de la pestaña activa (índice continuo). */
 function useAnimatedIndex(index: number) {
   const [position] = useState(() => new Animated.Value(index));
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((reduceMotion) => {
-        if (cancelled) return;
-        if (reduceMotion) {
-          position.stopAnimation();
-          position.setValue(index);
-          return;
-        }
-        Animated.spring(position, {
-          toValue: index,
-          ...SPRING,
-          useNativeDriver: false,
-        }).start();
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [index, position]);
+    if (reduceMotion) {
+      position.stopAnimation();
+      position.setValue(index);
+      return;
+    }
+    Animated.spring(position, {
+      toValue: index,
+      ...SPRING,
+      useNativeDriver: false,
+    }).start();
+  }, [index, position, reduceMotion]);
 
   return position;
 }

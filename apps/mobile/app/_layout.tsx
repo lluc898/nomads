@@ -6,10 +6,15 @@ import { LoadingScreen } from "@/components/loading-screen";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { I18nProvider } from "@/lib/i18n-context";
 import { NotificationsProvider } from "@/lib/notifications-context";
+import { preloadReducedMotionPreference } from "@/lib/use-reduced-motion";
 
 import "../global.css";
 
 export default function RootLayout() {
+  useEffect(() => {
+    void preloadReducedMotionPreference();
+  }, []);
+
   return (
     <I18nProvider>
       <AuthProvider>

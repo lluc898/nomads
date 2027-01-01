@@ -16,6 +16,7 @@ import { useI18n } from "@/components/i18n-provider";
 import { PlusIcon, TrashIcon } from "@/components/icons";
 import { LocationCombobox } from "@/components/location-combobox";
 import { TravelDatePicker } from "@/components/travel-date-picker";
+import { scrollBehavior } from "@/lib/scroll-behavior";
 
 import { createTripAction } from "./actions";
 
@@ -70,7 +71,7 @@ export function CreateTripForm() {
     setError(null);
     setErrorStep(null);
     setStep(target);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   }
 
   function advance() {

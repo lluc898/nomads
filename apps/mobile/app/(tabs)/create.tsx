@@ -35,6 +35,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 import {
   missingTripSearchFields,
   type TripSearchField,
@@ -46,6 +47,7 @@ export default function CreateScreen() {
   const tabBarInset = useTabBarInset();
   const { createTrip } = useAuth();
   const { locale, t } = useI18n();
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const originRef = useRef<TextInputInstance>(null);
@@ -85,7 +87,7 @@ export default function CreateScreen() {
     setErrorStep(null);
     setAttemptedRoute(false);
     setStep(next);
-    scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+    scrollRef.current?.scrollTo?.({ y: 0, animated: !reduceMotion });
   }
 
   function advance() {
