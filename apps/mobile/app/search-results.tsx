@@ -30,6 +30,7 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
 import {
   appendUniqueTrips,
+  beginSearchGeneration,
   runForCurrentGeneration,
 } from "@/lib/search-results";
 import { parseTripFilterDraft, type TripFilterDraft } from "@/lib/trip-filters";
@@ -74,7 +75,7 @@ export default function SearchResultsScreen() {
   useEffect(() => {
     if (!search) return;
     let active = true;
-    generation.current += 1;
+    beginSearchGeneration(generation, setLoadingMore, setLoadMoreError);
     api
       .listTrips(tripQuery(search, applied.filters, locale))
       .then((page) => {
@@ -105,8 +106,6 @@ export default function SearchResultsScreen() {
     setFiltering(false);
     setLoading(true);
     setError(null);
-    setLoadingMore(false);
-    setLoadMoreError(null);
     setApplied({ draft: next.draft, filters: next.filters });
   }, []);
 
@@ -122,8 +121,6 @@ export default function SearchResultsScreen() {
 
   const retrySearch = useCallback(() => {
     setLoading(true);
-    setLoadingMore(false);
-    setLoadMoreError(null);
     setError(null);
     setReloadKey((current) => current + 1);
   }, []);
@@ -131,8 +128,6 @@ export default function SearchResultsScreen() {
   const submitEditedSearch = useCallback(
     (nextSearch: TripSearchSelection) => {
       setLoading(true);
-      setLoadingMore(false);
-      setLoadMoreError(null);
       setError(null);
       setSearch({ mode: "search", selection: nextSearch });
       setEditing(false);

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { TripCard } from "@viajeroshub/shared";
 
-import { appendUniqueTrips, runForCurrentGeneration } from "./search-results";
+import {
+  appendUniqueTrips,
+  beginSearchGeneration,
+  runForCurrentGeneration,
+} from "./search-results";
 
 function trip(id: string) {
   return { id } as TripCard;
@@ -98,5 +102,47 @@ describe("runForCurrentGeneration", () => {
 
     expect(errors).toHaveLength(1);
     expect(loadingMore).toBe(false);
+  });
+});
+
+describe("beginSearchGeneration", () => {
+  it("resets load-more state while an older page request is still pending", async () => {
+    const page = deferred<string>();
+    const generation = { current: 0 };
+    let loadingMore = true;
+    let loadMoreError: string | null = "previous error";
+
+    const request = runForCurrentGeneration({
+      getGeneration: () => generation.current,
+      onError: () => {
+        loadMoreError = "request failed";
+      },
+      onFinally: () => {
+        loadingMore = false;
+      },
+      onSuccess: () => undefined,
+      request: () => page.promise,
+      requestedGeneration: generation.current,
+    });
+
+    beginSearchGeneration(
+      generation,
+      (value) => {
+        loadingMore = value;
+      },
+      (error) => {
+        loadMoreError = error;
+      },
+    );
+
+    expect(generation.current).toBe(1);
+    expect(loadingMore).toBe(false);
+    expect(loadMoreError).toBeNull();
+
+    page.resolve("old page");
+    await request;
+
+    expect(loadingMore).toBe(false);
+    expect(loadMoreError).toBeNull();
   });
 });

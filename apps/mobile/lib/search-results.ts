@@ -15,6 +15,17 @@ export function appendUniqueTrips(
   ];
 }
 
+export function beginSearchGeneration(
+  generation: { current: number },
+  setLoadingMore: (loading: boolean) => void,
+  setLoadMoreError: (error: string | null) => void,
+): number {
+  generation.current += 1;
+  setLoadingMore(false);
+  setLoadMoreError(null);
+  return generation.current;
+}
+
 export async function runForCurrentGeneration<T>({
   getGeneration,
   onError,
