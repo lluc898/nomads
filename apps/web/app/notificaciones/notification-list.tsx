@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  apiErrorCodeFrom,
+  apiErrorText,
   notificationText,
   translate,
   type AppNotification,
@@ -14,6 +16,17 @@ import { LocalTime } from "@/components/local-time";
 import { PageHeader } from "@/components/page-header";
 import { UserAvatar } from "@/components/user-avatar";
 
+type ReviewOutcome =
+  | { kind: "success"; action: "accept" | "reject" }
+  | { kind: "error"; code: unknown };
+
+const terminalReviewCodes = new Set([
+  "request_not_found",
+  "trip_owner_required",
+]);
+
+const acceptUnavailableReviewCodes = new Set(["trip_unavailable", "trip_full"]);
+
 export function NotificationList({
   title,
   initialNotifications,
@@ -24,7 +37,9 @@ export function NotificationList({
   locale: SupportedLocale;
 }) {
   const [notifications, setNotifications] = useState(initialNotifications);
-  const [handled, setHandled] = useState<Set<string>>(new Set());
+  const [reviewOutcomes, setReviewOutcomes] = useState<
+    Record<string, ReviewOutcome | undefined>
+  >({});
   const [busy, setBusy] = useState<string | null>(null);
   const t = (key: TranslationKey, values?: Record<string, string | number>) =>
     translate(locale, key, values);
@@ -42,7 +57,7 @@ export function NotificationList({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ notificationId }),
       keepalive: true,
-    });
+    }).catch(() => undefined);
   }
   function markAllRead() {
     setNotifications((current) =>
@@ -52,7 +67,7 @@ export function NotificationList({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ all: true }),
-    });
+    }).catch(() => undefined);
   }
   async function review(
     notification: AppNotification,
@@ -60,6 +75,10 @@ export function NotificationList({
   ) {
     if (!notification.requestId || busy) return;
     setBusy(notification.id);
+    setReviewOutcomes((current) => ({
+      ...current,
+      [notification.id]: undefined,
+    }));
     try {
       const response = await fetch(
         `/api/trips/${notification.tripSlug}/requests/${notification.requestId}`,
@@ -69,9 +88,25 @@ export function NotificationList({
           body: JSON.stringify({ action }),
         },
       );
-      if (!response.ok) throw new Error("Error");
-      setHandled((current) => new Set(current).add(notification.id));
+      const payload = (await response.json().catch(() => null)) as {
+        code?: unknown;
+      } | null;
+      if (!response.ok) {
+        throw Object.assign(new Error(), { code: payload?.code });
+      }
+      setReviewOutcomes((current) => ({
+        ...current,
+        [notification.id]: { kind: "success", action },
+      }));
       markRead(notification.id);
+    } catch (caught) {
+      setReviewOutcomes((current) => ({
+        ...current,
+        [notification.id]: {
+          kind: "error",
+          code: apiErrorCodeFrom(caught),
+        },
+      }));
     } finally {
       setBusy(null);
     }
@@ -95,6 +130,17 @@ export function NotificationList({
       {notifications.length ? (
         <div className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white">
           {notifications.map((notification) => {
+            const reviewOutcome = reviewOutcomes[notification.id];
+            const reviewErrorCode =
+              reviewOutcome?.kind === "error" ? reviewOutcome.code : undefined;
+            const reviewIsTerminal =
+              reviewOutcome?.kind === "error" &&
+              typeof reviewOutcome.code === "string" &&
+              terminalReviewCodes.has(reviewOutcome.code);
+            const acceptIsUnavailable =
+              reviewOutcome?.kind === "error" &&
+              typeof reviewOutcome.code === "string" &&
+              acceptUnavailableReviewCodes.has(reviewOutcome.code);
             const href =
               notification.type === "chat_message"
                 ? `/mensajes/${notification.tripSlug}`
@@ -152,26 +198,58 @@ export function NotificationList({
                     />
                   </Link>
                   {notification.type === "join_request" &&
-                  notification.requestId &&
-                  !handled.has(notification.id) ? (
-                    <div className="mt-4 flex gap-2">
-                      <button
-                        disabled={busy === notification.id}
-                        onClick={() => void review(notification, "accept")}
-                        type="button"
-                        className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
-                      >
-                        {t("accept")}
-                      </button>
-                      <button
-                        disabled={busy === notification.id}
-                        onClick={() => void review(notification, "reject")}
-                        type="button"
-                        className="min-h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-                      >
-                        {t("reject")}
-                      </button>
-                    </div>
+                  notification.requestId ? (
+                    <>
+                      {reviewOutcome?.kind === "success" ? (
+                        <p
+                          role="status"
+                          className="mt-3 font-semibold text-green-700"
+                        >
+                          {t(
+                            reviewOutcome.action === "accept"
+                              ? "requestAccepted"
+                              : "requestRejectedSuccess",
+                          )}
+                        </p>
+                      ) : null}
+                      {reviewOutcome?.kind === "error" ? (
+                        <p
+                          role="alert"
+                          className="mt-3 font-semibold text-red-700"
+                        >
+                          {apiErrorText(
+                            locale,
+                            reviewErrorCode,
+                            t("unexpectedError"),
+                          )}
+                        </p>
+                      ) : null}
+                      {reviewOutcome?.kind !== "success" &&
+                      !reviewIsTerminal ? (
+                        <div className="mt-4 flex gap-2">
+                          {!acceptIsUnavailable ? (
+                            <button
+                              disabled={busy === notification.id}
+                              onClick={() =>
+                                void review(notification, "accept")
+                              }
+                              type="button"
+                              className="min-h-11 cursor-pointer rounded-xl bg-[#0B6EFD] px-5 text-sm font-bold text-white transition hover:bg-[#0857C9] disabled:opacity-50"
+                            >
+                              {t("accept")}
+                            </button>
+                          ) : null}
+                          <button
+                            disabled={busy === notification.id}
+                            onClick={() => void review(notification, "reject")}
+                            type="button"
+                            className="min-h-11 cursor-pointer rounded-xl border border-slate-300 px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            {t("reject")}
+                          </button>
+                        </div>
+                      ) : null}
+                    </>
                   ) : null}
                 </div>
                 {!notification.isRead ? (

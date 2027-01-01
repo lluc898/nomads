@@ -1,5 +1,9 @@
 import { Feather } from "@expo/vector-icons";
-import { notificationText } from "@viajeroshub/shared";
+import {
+  apiErrorCodeFrom,
+  apiErrorText,
+  notificationText,
+} from "@viajeroshub/shared";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -17,6 +21,17 @@ import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
 import { useNotifications } from "@/lib/notifications-context";
 
+type ReviewOutcome =
+  | { kind: "success"; action: "accept" | "reject" }
+  | { kind: "error"; code: unknown };
+
+const terminalReviewCodes = new Set([
+  "request_not_found",
+  "trip_owner_required",
+]);
+
+const acceptUnavailableReviewCodes = new Set(["trip_unavailable", "trip_full"]);
+
 export default function NotificationsScreen() {
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -31,7 +46,9 @@ export default function NotificationsScreen() {
     markAllRead,
   } = useNotifications();
   const [refreshing, setRefreshing] = useState(false);
-  const [handled, setHandled] = useState<Set<string>>(new Set());
+  const [reviewOutcomes, setReviewOutcomes] = useState<
+    Record<string, ReviewOutcome | undefined>
+  >({});
   const [busy, setBusy] = useState<string | null>(null);
   const hasUnread =
     unreadCount > 0 ||
@@ -50,10 +67,25 @@ export default function NotificationsScreen() {
   ) {
     if (busy) return;
     setBusy(notificationId);
+    setReviewOutcomes((current) => ({
+      ...current,
+      [notificationId]: undefined,
+    }));
     try {
       await reviewTripJoinRequest(slug, requestId, action);
-      setHandled((current) => new Set(current).add(notificationId));
-      await markRead(notificationId);
+      setReviewOutcomes((current) => ({
+        ...current,
+        [notificationId]: { kind: "success", action },
+      }));
+      void markRead(notificationId).catch(() => undefined);
+    } catch (caught) {
+      setReviewOutcomes((current) => ({
+        ...current,
+        [notificationId]: {
+          kind: "error",
+          code: apiErrorCodeFrom(caught),
+        },
+      }));
     } finally {
       setBusy(null);
     }
@@ -134,6 +166,19 @@ export default function NotificationsScreen() {
           ) : (
             <View className="overflow-hidden rounded-3xl border border-slate-200 bg-white">
               {notifications.map((notification) => {
+                const reviewOutcome = reviewOutcomes[notification.id];
+                const reviewErrorCode =
+                  reviewOutcome?.kind === "error"
+                    ? reviewOutcome.code
+                    : undefined;
+                const reviewIsTerminal =
+                  reviewOutcome?.kind === "error" &&
+                  typeof reviewOutcome.code === "string" &&
+                  terminalReviewCodes.has(reviewOutcome.code);
+                const acceptIsUnavailable =
+                  reviewOutcome?.kind === "error" &&
+                  typeof reviewOutcome.code === "string" &&
+                  acceptUnavailableReviewCodes.has(reviewOutcome.code);
                 const text = notificationText(notification, t);
                 const date = dateFormatter.format(
                   new Date(notification.createdAt),
@@ -194,50 +239,81 @@ export default function NotificationsScreen() {
                         </Text>
                       </Pressable>
                       {notification.type === "join_request" &&
-                      notification.requestId &&
-                      !handled.has(notification.id) ? (
-                        <View className="mt-3 flex-row gap-2">
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{
-                              disabled: busy === notification.id,
-                            }}
-                            disabled={busy === notification.id}
-                            onPress={() =>
-                              void review(
-                                notification.id,
-                                notification.tripSlug,
-                                notification.requestId!,
-                                "accept",
-                              )
-                            }
-                            className="min-h-11 flex-1 items-center justify-center rounded-xl bg-brand-500 disabled:opacity-50"
-                          >
-                            <Text className="font-bold text-white">
-                              {t("accept")}
+                      notification.requestId ? (
+                        <>
+                          {reviewOutcome?.kind === "success" ? (
+                            <Text
+                              accessibilityLiveRegion="polite"
+                              className="mt-3 font-semibold text-green-700"
+                            >
+                              {t(
+                                reviewOutcome.action === "accept"
+                                  ? "requestAccepted"
+                                  : "requestRejectedSuccess",
+                              )}
                             </Text>
-                          </Pressable>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{
-                              disabled: busy === notification.id,
-                            }}
-                            disabled={busy === notification.id}
-                            onPress={() =>
-                              void review(
-                                notification.id,
-                                notification.tripSlug,
-                                notification.requestId!,
-                                "reject",
-                              )
-                            }
-                            className="min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-300 disabled:opacity-50"
-                          >
-                            <Text className="font-bold text-slate-700">
-                              {t("reject")}
+                          ) : null}
+                          {reviewOutcome?.kind === "error" ? (
+                            <Text
+                              accessibilityRole="alert"
+                              accessibilityLiveRegion="polite"
+                              className="mt-3 font-semibold text-red-700"
+                            >
+                              {apiErrorText(
+                                t,
+                                reviewErrorCode,
+                                t("unexpectedError"),
+                              )}
                             </Text>
-                          </Pressable>
-                        </View>
+                          ) : null}
+                          {reviewOutcome?.kind !== "success" &&
+                          !reviewIsTerminal ? (
+                            <View className="mt-3 flex-row gap-2">
+                              {!acceptIsUnavailable ? (
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityState={{
+                                    disabled: busy === notification.id,
+                                  }}
+                                  disabled={busy === notification.id}
+                                  onPress={() =>
+                                    void review(
+                                      notification.id,
+                                      notification.tripSlug,
+                                      notification.requestId!,
+                                      "accept",
+                                    )
+                                  }
+                                  className="min-h-11 flex-1 items-center justify-center rounded-xl bg-brand-500 disabled:opacity-50"
+                                >
+                                  <Text className="font-bold text-white">
+                                    {t("accept")}
+                                  </Text>
+                                </Pressable>
+                              ) : null}
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityState={{
+                                  disabled: busy === notification.id,
+                                }}
+                                disabled={busy === notification.id}
+                                onPress={() =>
+                                  void review(
+                                    notification.id,
+                                    notification.tripSlug,
+                                    notification.requestId!,
+                                    "reject",
+                                  )
+                                }
+                                className="min-h-11 flex-1 items-center justify-center rounded-xl border border-slate-300 disabled:opacity-50"
+                              >
+                                <Text className="font-bold text-slate-700">
+                                  {t("reject")}
+                                </Text>
+                              </Pressable>
+                            </View>
+                          ) : null}
+                        </>
                       ) : null}
                     </View>
                     {!notification.isRead ? (
