@@ -94,7 +94,7 @@ export function FloatingTabBar({
   const bottomOffset = useTabBarBottomOffset();
   const { profile } = useAuth();
   const { t } = useI18n();
-  const { unreadCount } = useNotifications();
+  const { unreadChatCount } = useNotifications();
   const avatar = absoluteMediaUrl(profile?.image ?? null);
   const [innerWidth, setInnerWidth] = useState(0);
   const tabCount = state.routes.length;
@@ -193,7 +193,7 @@ export function FloatingTabBar({
               const focused = state.index === index;
               const descriptor = descriptors[route.key];
               const label = String(descriptor.options.title ?? route.name);
-              const badge = route.name === "messages" ? unreadCount : 0;
+              const badge = route.name === "messages" ? unreadChatCount : 0;
               const onPress = () => {
                 const event = emitter.emit({
                   type: "tabPress",

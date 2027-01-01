@@ -30,6 +30,7 @@ import {
   markedRead,
   notificationsFor,
   refreshStarted,
+  unreadChatCount as selectUnreadChatCount,
 } from "@/lib/notifications-state";
 import { PUSH_TOKEN_KEY } from "@/lib/push-constants";
 import type { PushPermissionStatus } from "@/lib/push-permission";
@@ -47,6 +48,7 @@ Notifications.setNotificationHandler({
 type NotificationsContextValue = {
   notifications: AppNotification[];
   unreadCount: number;
+  unreadChatCount: number;
   loading: boolean;
   error: boolean;
   refresh: () => Promise<void>;
@@ -81,6 +83,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     state,
     owner,
   );
+  const unreadChatCount = selectUnreadChatCount(notifications);
   const [pushPermission, setPushPermission] = useState<{
     status: PushPermissionStatus;
     canAskAgain: boolean;
@@ -254,6 +257,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     () => ({
       notifications,
       unreadCount,
+      unreadChatCount,
       loading,
       error,
       refresh,
@@ -274,6 +278,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       enablePush,
       refreshPushPermission,
       unreadCount,
+      unreadChatCount,
     ],
   );
   return (
