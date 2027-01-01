@@ -7,6 +7,7 @@ import {
 } from "@viajeroshub/shared";
 import { useEffect, useRef, useState } from "react";
 
+import { scrollBehavior } from "@/lib/scroll-behavior";
 import { ArrowRightIcon } from "./icons";
 import { TripCard } from "./trip-card";
 
@@ -36,7 +37,7 @@ export function FeaturedTripsCarousel({
     if (!element) return;
     element.scrollBy({
       left: direction * element.clientWidth * 0.9,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   }
 

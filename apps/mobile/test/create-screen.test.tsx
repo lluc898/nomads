@@ -48,6 +48,7 @@ vi.mock("@/lib/i18n-context", () => ({
   useI18n: () => ({ locale, t }),
 }));
 vi.mock("@/lib/tab-bar-inset", () => ({ useTabBarInset: () => 0 }));
+vi.mock("@/lib/use-reduced-motion", () => ({ useReducedMotion: () => false }));
 vi.mock("@/lib/trip-search", () => import("../lib/trip-search"));
 
 const origin: TravelLocation = {
