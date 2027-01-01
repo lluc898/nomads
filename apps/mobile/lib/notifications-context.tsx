@@ -18,7 +18,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n-context";
@@ -32,6 +32,7 @@ import {
   refreshStarted,
 } from "@/lib/notifications-state";
 import { PUSH_TOKEN_KEY } from "@/lib/push-constants";
+import type { PushPermissionStatus } from "@/lib/push-permission";
 import { startSseReconnect } from "@/lib/sse-reconnect";
 
 Notifications.setNotificationHandler({
@@ -51,6 +52,9 @@ type NotificationsContextValue = {
   refresh: () => Promise<void>;
   markRead: (notificationId: string) => Promise<void>;
   markAllRead: () => Promise<void>;
+  pushPermission: { status: PushPermissionStatus; canAskAgain: boolean };
+  enablePush: () => Promise<void>;
+  refreshPushPermission: () => Promise<void>;
 };
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(
@@ -77,6 +81,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     state,
     owner,
   );
+  const [pushPermission, setPushPermission] = useState<{
+    status: PushPermissionStatus;
+    canAskAgain: boolean;
+  }>({ status: "undetermined", canAskAgain: true });
 
   const refresh = useCallback(async () => {
     if (status !== "signedIn") return;
@@ -98,6 +106,44 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     },
     [markNotificationRead, owner],
   );
+
+  const registerPushTokenIfSupported = useCallback(async () => {
+    if (!Device.isDevice) return;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId as
+      string | undefined;
+    if (!projectId || (Platform.OS !== "ios" && Platform.OS !== "android"))
+      return;
+    const platform = Platform.OS;
+    const pushToken = await Notifications.getExpoPushTokenAsync({ projectId });
+    await registerPushToken(pushToken.data, platform, locale);
+    await SecureStore.setItemAsync(PUSH_TOKEN_KEY, pushToken.data);
+  }, [locale, registerPushToken]);
+
+  const refreshPushPermission = useCallback(async () => {
+    const current = await Notifications.getPermissionsAsync();
+    const next = {
+      status: current.status as PushPermissionStatus,
+      canAskAgain: current.canAskAgain,
+    };
+    setPushPermission(next);
+    if (status === "signedIn" && next.status === "granted") {
+      await registerPushTokenIfSupported();
+    }
+  }, [registerPushTokenIfSupported, status]);
+
+  const enablePush = useCallback(async () => {
+    const current = await Notifications.getPermissionsAsync();
+    const permission =
+      current.status === "granted" || !current.canAskAgain
+        ? current
+        : await Notifications.requestPermissionsAsync();
+    const next = {
+      status: permission.status as PushPermissionStatus,
+      canAskAgain: permission.canAskAgain,
+    };
+    setPushPermission(next);
+    if (next.status === "granted") await registerPushTokenIfSupported();
+  }, [registerPushTokenIfSupported]);
   const markReadRef = useRef(markRead);
   markReadRef.current = markRead;
   const statusRef = useRef(status);
@@ -157,28 +203,19 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   ]);
 
   useEffect(() => {
-    if (status !== "signedIn" || !Device.isDevice) return;
-    const projectId = Constants.expoConfig?.extra?.eas?.projectId as
-      string | undefined;
-    if (!projectId || (Platform.OS !== "ios" && Platform.OS !== "android"))
-      return;
-    const platform: "ios" | "android" = Platform.OS;
-    Notifications.getPermissionsAsync()
-      .then(async (current) =>
-        current.status === "granted"
-          ? current
-          : Notifications.requestPermissionsAsync(),
-      )
-      .then(async (permission) => {
-        if (permission.status !== "granted") return;
-        const pushToken = await Notifications.getExpoPushTokenAsync({
-          projectId,
-        });
-        await registerPushToken(pushToken.data, platform, locale);
-        await SecureStore.setItemAsync(PUSH_TOKEN_KEY, pushToken.data);
-      })
-      .catch(() => undefined);
-  }, [locale, registerPushToken, status]);
+    if (status === "signedIn") {
+      void refreshPushPermission().catch(() => undefined);
+    }
+  }, [refreshPushPermission, status]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        void refreshPushPermission().catch(() => undefined);
+      }
+    });
+    return () => subscription.remove();
+  }, [refreshPushPermission]);
 
   useEffect(() => {
     if (status === "signedIn") flushPendingReadsRef.current();
@@ -222,6 +259,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       refresh,
       markRead,
       markAllRead,
+      pushPermission,
+      enablePush,
+      refreshPushPermission,
     }),
     [
       error,
@@ -230,6 +270,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       markRead,
       notifications,
       refresh,
+      pushPermission,
+      enablePush,
+      refreshPushPermission,
       unreadCount,
     ],
   );

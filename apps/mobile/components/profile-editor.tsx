@@ -17,6 +17,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -31,6 +32,8 @@ import { absoluteMediaUrl } from "@/lib/config";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n-context";
 import { useTabBarInset } from "@/lib/tab-bar-inset";
+import { getPushPermissionAction } from "@/lib/push-permission";
+import { useNotifications } from "@/lib/notifications-context";
 import { LanguageSelector } from "@/components/language-selector";
 
 type Availability = "idle" | "checking" | "available" | "taken" | "invalid";
@@ -39,6 +42,7 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   const tabBarInset = useTabBarInset();
   const { t } = useI18n();
   const { profile, saveProfile, signOut, signOutEverywhere } = useAuth();
+  const { pushPermission, enablePush } = useNotifications();
   const [username, setUsername] = useState(profile?.username ?? "");
   const [instagram, setInstagram] = useState(
     instagramHandleFromUrl(profile?.instagramUrl ?? null),
@@ -48,9 +52,15 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [everywhereError, setEverywhereError] = useState(false);
+  const [pushPending, setPushPending] = useState(false);
+  const [pushError, setPushError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const usernameIsFixed = Boolean(profile?.username);
   const avatarUrl = photo?.uri ?? absoluteMediaUrl(profile?.image ?? null);
+  const pushAction = getPushPermissionAction(
+    pushPermission.status,
+    pushPermission.canAskAgain,
+  );
 
   useEffect(() => {
     if (usernameIsFixed) return;
@@ -187,6 +197,23 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
     } finally {
       setPending(false);
     }
+  }
+
+  async function activatePushNotifications() {
+    setPushError(false);
+    setPushPending(true);
+    try {
+      await enablePush();
+    } catch {
+      setPushError(true);
+    } finally {
+      setPushPending(false);
+    }
+  }
+
+  function openNotificationSettings() {
+    setPushError(false);
+    void Linking.openSettings().catch(() => setPushError(true));
   }
 
   if (!profile) return null;
@@ -341,6 +368,72 @@ export function ProfileEditor({ mandatory = false }: { mandatory?: boolean }) {
               </Text>
             )}
           </Pressable>
+
+          {!mandatory ? (
+            <View className="mt-4 rounded-3xl border border-slate-200 bg-white p-5">
+              <View className="flex-row items-start justify-between gap-4">
+                <View className="flex-1">
+                  <Text className="text-base font-bold text-slate-900">
+                    {t("pushNotifications")}
+                  </Text>
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    className="mt-1 text-sm font-semibold text-slate-700"
+                  >
+                    {t(
+                      pushPermission.status === "granted"
+                        ? "pushNotificationsEnabled"
+                        : "pushNotificationsDisabled",
+                    )}
+                  </Text>
+                  <Text className="mt-2 text-sm leading-5 text-slate-600">
+                    {t("pushNotificationsHelp")}
+                  </Text>
+                </View>
+                {pushAction !== "none" ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t(
+                      pushAction === "request"
+                        ? "enablePushNotifications"
+                        : "openNotificationSettings",
+                    )}
+                    accessibilityState={{
+                      disabled: pushPending,
+                      busy: pushPending,
+                    }}
+                    disabled={pushPending}
+                    onPress={
+                      pushAction === "request"
+                        ? activatePushNotifications
+                        : openNotificationSettings
+                    }
+                    className="min-h-11 items-center justify-center rounded-xl bg-brand-500 px-4 disabled:opacity-50"
+                  >
+                    {pushPending ? (
+                      <ActivityIndicator color="white" />
+                    ) : (
+                      <Text className="font-bold text-white">
+                        {t(
+                          pushAction === "request"
+                            ? "enablePushNotifications"
+                            : "openNotificationSettings",
+                        )}
+                      </Text>
+                    )}
+                  </Pressable>
+                ) : null}
+              </View>
+              {pushError ? (
+                <Text
+                  accessibilityRole="alert"
+                  className="mt-3 text-sm font-semibold text-red-700"
+                >
+                  {t("pushNotificationsError")}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
 
           {!mandatory ? (
             <Pressable
