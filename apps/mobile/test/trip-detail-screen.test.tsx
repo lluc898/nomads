@@ -4,13 +4,17 @@ import {
   type TripDetail,
 } from "@viajeroshub/shared";
 import { act } from "react";
+import type { Alert } from "react-native";
 import { createRoot } from "test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import TripDetailScreen from "../app/trips/[slug]";
 
-const { getTrip } = vi.hoisted(() => ({
+const { alert, archiveTrip, getTrip, leaveTrip } = vi.hoisted(() => ({
+  alert: vi.fn<typeof Alert.alert>(),
+  archiveTrip: vi.fn(),
   getTrip: vi.fn<() => Promise<TripDetail>>(),
+  leaveTrip: vi.fn(),
 }));
 const locale = "ca";
 const t = (key: TranslationKey, values?: Record<string, string | number>) =>
@@ -30,7 +34,7 @@ vi.mock("@expo/vector-icons", () => ({
   MaterialCommunityIcons: "MaterialCommunityIcons",
 }));
 vi.mock("react-native", () => ({
-  Alert: {},
+  Alert: { alert },
   Image: "Image",
   KeyboardAvoidingView: "KeyboardAvoidingView",
   Linking: {},
@@ -50,7 +54,9 @@ vi.mock("@/components/content-state", () => ({
   DetailSkeleton: "DetailSkeleton",
   ErrorState: "ErrorState",
 }));
-vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ getTrip }) }));
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ archiveTrip, getTrip, leaveTrip }),
+}));
 vi.mock("@/lib/config", () => ({ WEB_URL: "https://example.test" }));
 vi.mock("@/lib/i18n-context", () => ({ useI18n: () => ({ locale, t }) }));
 vi.mock("@/lib/trip-availability", () => import("../lib/trip-availability"));
@@ -81,10 +87,11 @@ const detail: TripDetail = {
   pendingRequests: [],
 };
 
-describe("TripDetailScreen join cooldown", () => {
+describe("TripDetailScreen", () => {
   let root: ReturnType<typeof createRoot>;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     root = createRoot({ textComponentTypes: ["Text"] });
   });
@@ -150,6 +157,43 @@ describe("TripDetailScreen join cooldown", () => {
       expect(buttons).toHaveLength(1);
       expect(buttons[0]?.children).toContain(t(label));
       expect(buttons[0]?.parent?.props.disabled).toBe(false);
+    },
+  );
+
+  it.each([
+    ["owner", "closeTrip", "closeTripConfirm"],
+    ["approved", "leaveTrip", "leaveTripConfirm"],
+  ] as const)(
+    "dismisses the %s trip confirmation with the translated Cancel button",
+    async (viewerMembershipStatus, action, confirmMessage) => {
+      await renderTrip({ viewerMembershipStatus });
+
+      const actionLabel = texts().find(
+        (node) =>
+          node.parent?.props.accessibilityRole === "button" &&
+          node.children.includes(t(action)),
+      );
+      await act(async () => actionLabel?.parent?.props.onPress());
+
+      expect(alert).toHaveBeenCalledExactlyOnceWith(
+        t(action),
+        t(confirmMessage),
+        expect.arrayContaining([
+          expect.objectContaining({ text: t(action), style: "destructive" }),
+        ]),
+      );
+
+      const cancelButton = alert.mock.calls[0]?.[2]?.find(
+        (button) => button.style === "cancel",
+      );
+      expect(cancelButton?.text).toBe(t("cancel"));
+      expect(cancelButton?.text).not.toBe(t("close"));
+
+      await act(async () => cancelButton?.onPress?.());
+
+      expect(cancelButton).not.toHaveProperty("onPress");
+      expect(archiveTrip).not.toHaveBeenCalled();
+      expect(leaveTrip).not.toHaveBeenCalled();
     },
   );
 });
